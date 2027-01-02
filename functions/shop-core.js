@@ -133,12 +133,15 @@ export const FOUNDER_GIFT = (() => {
    the Founder's Package or the Chancery Club. The choice is kept in shopXGift/{uid}. */
 export const XMAS_GIFT = (() => {
   const g = CAT.xmasGift || {}, t = v => { const x = Date.parse(v); return Number.isFinite(x) ? x : 0; };
-  return { from: t(g.from), until: t(g.until) };
+  return { from: t(g.from), until: t(g.until), not: Array.isArray(g.not) ? g.not : [] };
 })();
 export const xmasPacks = now => GRANTABLE.filter(p => {
   const P = CAT.products[p], from = Date.parse(P.from), until = Date.parse(P.until);
   return !P.giftOnly && !P.choose && !(now < from) && !(now >= until);
 });
+/* what the present covers: those, but the packs that came out while it was still being unwrapped (xmasGift.not): the Once Upon
+   a Nation Pack went on sale on 2 January 2027, six days before the last choice */
+export const xgiftPacks = now => xmasPacks(now).filter(p => !XMAS_GIFT.not.includes(p));
 /* The Signature Set (the owner, 27 December 2026: a premium starter set; on sale beside the Founder's Package since the 28th): its own
    pieces, the Card Pack (includes) and packs of the buyer's choice (choose), chosen after it is paid for (functions/shop.js,
    step spick; shopSet/{uid} {p: {pack: when}}) and owned while the set is. One who holds the Card Pack another way chooses

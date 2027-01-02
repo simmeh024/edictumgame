@@ -114,7 +114,7 @@ try {
       T.pt10Mod(); for (let i = 0; i < 100 && !T.ptHook(); i++) await new Promise(r => setTimeout(r, 100));
       if (!T.ptHook()) return { bad: ['the drawings never arrived'] };
       const rows = Object.fromEntries(T.PT_ROWS.map(r => [r[0], r[2]]));
-      for (const k of ['h', 'e', 'w', 'd', 'x', 's']) if (rows[k].length !== P[k] + 10 + ({ h: 5, w: 31, d: 19, x: 25, s: 1 }[k] || 0) /* the Stained Glass Pack's halo and spectacles, the Club's three helmets and wreaths, the State Banquet Pack's chef's hat and napkin, the Floating World Pack's sedge hat and fox mask, the Medieval Pack's coif and crown, the Saga Pack's cloak, the Retro Pack's headphones and sunglasses, the Nation Identity Card Pack's lanyard, the Signature Set's pen in the pocket; and round two of 31 December: twenty free and forty-four of the Shop's packs */ || rows[k].slice(P[k], P[k] + 10).join() !== N[k].join()) bad.push(k + ': ten new names after the older ' + P[k]);
+      for (const k of ['h', 'e', 'w', 'd', 'x', 's']) if (rows[k].length !== P[k] + 10 + ({ h: 5, w: 33, d: 19, x: 26, s: 1 }[k] || 0) /* the Stained Glass Pack's halo and spectacles, the Club's three helmets and wreaths, the State Banquet Pack's chef's hat and napkin, the Floating World Pack's sedge hat and fox mask, the Medieval Pack's coif and crown, the Saga Pack's cloak, the Retro Pack's headphones and sunglasses, the Nation Identity Card Pack's lanyard, the Signature Set's pen in the pocket; and round two of 31 December: twenty free and forty-four of the Shop's packs; the Once Upon a Nation Pack's bonnet, hood and nose */ || rows[k].slice(P[k], P[k] + 10).join() !== N[k].join()) bad.push(k + ': ten new names after the older ' + P[k]);
       const seed = 'Ottoline Varga', b0 = T.ptBust(seed, { h: 0 }, false), b0s = T.ptBust(seed, { h: 0, s: 3 }, false);
       for (const k of ['h', 'e', 'w', 'd', 'x', 's']) for (let v = P[k]; v < P[k] + 10; v++) {
         const L = k === 's' ? { h: 0, s: v } : k === 'h' ? { [k]: v } : { h: 0, [k]: v }, b = T.ptBust(seed, L, false);
@@ -137,7 +137,7 @@ try {
       if (K.ink !== 'turquoise') bad.push('office ink ' + K.ink);
       const core = await (await fetch('/office/leader-core.json')).json(), tq = await (await fetch('/office/leader-turquoise.json')).json();
       if (!core.s[look.s] || !core.h.dark[look.h] || !core.e.grey[look.e] || !core.w[look.w] || !core.x[look.x] || !tq.d[look.d]) bad.push('office pictures');
-      if ([core.s.length, core.h.early.length, core.e.dark.length, core.w.length, core.x.length, tq.d.length].join() !== [P.s + 10, P.h + 15, P.e + 10, P.w + 41, P.x + 35, P.d + 29].join()) bad.push('office rows');
+      if ([core.s.length, core.h.early.length, core.e.dark.length, core.w.length, core.x.length, tq.d.length].join() !== [P.s + 10, P.h + 15, P.e + 10, P.w + 43, P.x + 36, P.d + 29].join()) bad.push('office rows');
       return { n: 60, bad };
     });
     check('ten more of everything (19 Dec): each piece draws once its drawings arrive, with the rings, inks and nicknames, open to all and worn in the Office', p10.bad.length === 0, p10);

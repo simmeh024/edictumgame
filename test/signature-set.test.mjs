@@ -39,7 +39,7 @@ test('which packs can be chosen with it: every pack on sale but the ones inside,
   /* beside the Founder's Package and the Christmas present, until 1 February and 7 January: neither opens a way to the other */
   const xm = Date.UTC(2026, 11, 29); assert.ok(xm > Date.parse(P.from) && xm < XMAS_GIFT.until && xm < Date.parse(C.founder.until));
   assert.ok(!setPacks(xm).includes('founder') && !setPacks(xm).includes('signpack')); assert.ok(setPacks(xm).includes('winterpack'), 'on sale until the 30th, so it can be chosen until then');
-  assert.ok(!xmasPacks(xm).includes('signpack') && !xmasPacks(xm).includes('founder'), 'a €4.99 set is no Christmas present'); assert.ok(!FOUNDER_GIFT.packs.includes('signpack'));
+  assert.ok(!xmasPacks(xm).includes('signpack') && !xmasPacks(xm).includes('founder'), 'a €4.99 set is no Christmas present'); assert.ok(setPacks(Date.UTC(2027, 0, 3)).includes('talepack'), 'a pack kept out of the present can still be chosen with the set'); assert.ok(!FOUNDER_GIFT.packs.includes('signpack'));
 });
 
 test('the page counts as the server does', () => {
@@ -55,7 +55,7 @@ test('the page counts as the server does', () => {
 test('every piece is registered with its kind and its name, told about on its page, and the set known everywhere', () => {
   for (const [id, k] of Object.entries(KINDS)) assert.match(src, new RegExp(`['(]${id}','${k}',?'`), `${id} is a ${k}`);
   const say = cut('const SHP_SAY=', '\n};'); for (const id of Object.keys(KINDS).filter(id => !['t-signatory', 'e-goldnib'].includes(id))) /* an epithet says its own, an emblem that it is the charge’s twin */ assert.ok(new RegExp(`['{,]${id}':['"]`).test(say), `${id}: its line`);
-  assert.match(src, /const SHOP_ORDER=\['signpack','founder',/, 'first: its card takes the whole width, and after another it would leave that one alone on its row'); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'signpack','pppass'\]/); assert.ok(src.includes('SHOP_IDS.signpack')); assert.ok(src.includes('shopNsWorn(n,c)'));
+  assert.match(src, /const SHOP_ORDER=\['signpack','founder',/, 'first: its card takes the whole width, and after another it would leave that one alone on its row'); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'signpack','pppass',/); assert.ok(src.includes('SHOP_IDS.signpack')); assert.ok(src.includes('shopNsWorn(n,c)'));
 });
 
 test('each piece is drawn, and what the styles wait for is handed over', () => {

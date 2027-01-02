@@ -217,7 +217,7 @@ test('every room has its picture, its light and its places for the flags, the ar
   }
   const core = JSON.parse(readFileSync(new URL('../src/office/leader-core.json', import.meta.url), 'utf8'));
   /* every portrait piece up to the ten more of 19 December 2026 (scripts/office-leader-pieces.mjs, test/portrait-ten.test.mjs) */
-  assert.deepEqual([core.s.length, core.w.length, core.x.length], [19, 72, 56], 'the leader\'s skin, headwear and details, those of 31 December 2026 the last (scripts/office-leader-pieces-two.mjs)');
+  assert.deepEqual([core.s.length, core.w.length, core.x.length], [19, 74, 57], 'the leader\'s skin, headwear and details, the Once Upon a Nation Pack\'s bonnet, hood and nose the last (scripts/office-leader-pieces.mjs)');
   for (const hc of ['dark', 'early', 'grey']) { assert.equal(core.h[hc].length, 41, `hair in ${hc}`); assert.equal(core.e[hc].length, 20, `facial hair in ${hc}`); }
   assert.equal(Object.keys(K('OFC_INKS')).length, 20, 'twenty inks');
   for (const ink of Object.keys(K('OFC_INKS'))) {

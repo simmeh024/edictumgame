@@ -38,9 +38,9 @@ const LOOKS = {
   paper: 'letter paper', seal: 'the wax seal on letters', sign: 'the signature on letters', postmark: 'the postage stamp on letters',
   inscription: 'the passport’s inscription', ppshape: 'the shape of a passport stamp',
   plate: 'the plate behind the nation’s name in the chat', dome: 'a landmark beside the colony on the Moon and Mars, for show', ppback: 'the back of the nation’s Par Pari cards',
-  /* the Retro Pack's Split-Flap Board (24 December 2026), the first motto frame sold, the Medieval Pack's Illuminated Initial, the Floating World Pack's Shop Curtain, the State Banquet Pack's Specials Board and the Stained Glass Pack's Donor Panel: the others are earned */
+  /* the Retro Pack's Split-Flap Board (24 December 2026), the first motto frame sold, the Medieval Pack's Illuminated Initial, the Floating World Pack's Shop Curtain, the State Banquet Pack's Specials Board, the Stained Glass Pack's Donor Panel and the Once Upon a Nation Pack's Golden Braid: the others are earned */
   motto: 'the frame round the nation’s motto on its page',
-  /* the Saga Pack's (23 December 2026), the Retro Pack's a day later the Medieval Pack's (25 December 2026), the Floating World Pack's (28 December 2026), the State Banquet Pack's (29 December 2026) and the Stained Glass Pack's (30 December 2026), read with the owner's OK to sell one of each: a room's furniture, and how an anthem sounds */
+  /* the Saga Pack's (23 December 2026), the Retro Pack's a day later the Medieval Pack's (25 December 2026), the Floating World Pack's (28 December 2026), the State Banquet Pack's (29 December 2026), the Stained Glass Pack's (30 December 2026) and the Once Upon a Nation Pack's (2 January 2027), read with the owner's OK to sell one of each: a room's furniture, and how an anthem sounds */
   office: 'a complete office for Redecorate: its floor, walls and furniture', anthem: 'a musical style in the Anthem Studio',
   cunote: 'a banknote engraving', custrip: 'a banknote’s strip', cupor: 'a banknote’s portrait', cumetal: 'a coin’s metal', cushape: 'a coin’s shape',
 };
@@ -124,7 +124,7 @@ test('every field of a product is one the audit has read; one that sounds like t
   only(CATALOGUE.sale, ['pct', 'from', 'until', 'kinds', 'products', 'name'], 'sale');
   only(CATALOGUE.bundle, ['tiers', 'except', 'name'], 'bundle');
   only(CATALOGUE.founderGift, ['until', 'packs'], 'founderGift');
-  only(CATALOGUE.xmasGift, ['from', 'until'], 'xmasGift');
+  only(CATALOGUE.xmasGift, ['from', 'until', 'not'], 'xmasGift');
 });
 
 test('the Club’s comforts stay what the audit read', () => {

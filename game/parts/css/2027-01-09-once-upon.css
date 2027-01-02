@@ -1,0 +1,58 @@
+/* ── the Once Upon a Nation Pack (1 January 2027; js/2027-01-09-once-upon.js draws the rest, game/lazy/ouart.js the pictures: they
+   arrive as --ou-far, --ou-apple, --ou-post, --ou-page and the others, and each place has its own colours until then) ── */
+/* Witch's Brew, an accent for the whole game */
+:root[data-accent="witchbrew"]{--accent:#4b5d16;--accent-hi:#36440d;--accent-ink:#ffffff;--accent-soft:#eaf1cf;--guill:#4b5d16}
+@media (prefers-color-scheme: dark){:root[data-accent="witchbrew"]:not([data-theme="light"]){--accent:#c5f24a;--accent-hi:#d8fa78;--accent-ink:#1d2705;--accent-soft:#333d1b;--guill:#c5f24a}}
+:root[data-accent="witchbrew"][data-theme="dark"]{--accent:#c5f24a;--accent-hi:#d8fa78;--accent-ink:#1d2705;--accent-soft:#333d1b;--guill:#c5f24a}
+.cz-asw[data-a="witchbrew"]{background:#4b5d16}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="witchbrew"]{background:#c5f24a}}
+:root[data-theme="dark"] .cz-asw[data-a="witchbrew"]{background:#c5f24a}
+/* Far, Far Away, a card: a morning sky, and along the foot, as wide as the card, the valley; its hills go on to the left for as long as
+   the card does (a nation's own card is a tall one, so the sky goes on above them) */
+.hero.cd-faraway{--id-red:#9c2231;--sheet:#fff6e0;--sheet-2:#f3e2bd;--ink:#2b2138;--ink-2:#3d3150;--ink-3:#554a69;--rule:#bcd5d2;--rule-2:#86a5a6;--accent:#8c1f2d;--accent-hi:#6d1622;--accent-ink:#fff6e0;--accent-soft:#fbe5dc;--sheet-ink:#2b2138;color-scheme:light;
+  container-type:inline-size;background:linear-gradient(#bfe3ea,#fff3d2);border-color:#2b2138}
+.hero.cd-faraway::after,.hero.cd-faraway .hero-in,.hero.cd-faraway .id-seal{--ou-sh:max(190px,30.6cqi + 14px)}
+.hero.cd-faraway::after{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:var(--ou-far,linear-gradient(rgba(255,255,255,0) 78%,#4f9a4a 78%)) 100% 100%/auto var(--ou-sh) no-repeat}
+.hero.cd-faraway .hero-in{z-index:1;padding-bottom:calc(var(--ou-sh)*.9 - 14px)}
+.hero.cd-faraway .hero-name{color:#2b2138;font-family:'Bodoni Moda',Georgia,serif;font-weight:600;letter-spacing:0;font-variation-settings:"opsz" 26;font-size:max(22px,min(clamp(30px,5.2vw,54px),calc(100cqi / (var(--lw,8) * .62))))}
+.hero.cd-faraway .hero-name .hero-ep,.hero.cd-faraway .cz-ep{color:#8c1f2d}
+.hero.cd-faraway .hero-pre{color:#2b2138}
+.hero.cd-faraway .id-seal{top:calc(50% - var(--ou-sh)*.44)}
+.hero.cd-faraway .czp,.hero.cd-faraway .id-guill{opacity:.1;color:#2c6b41}
+.shop-cm.cd-faraway{background:var(--ou-far,none) 100% 100%/auto 96% no-repeat,linear-gradient(#bfe3ea,#fff3d2);color:#2b2138;border-color:#2b2138;line-height:1.25}
+.shp-tile .shop-cm.cd-faraway{background:var(--ou-far,none) 100% 100%/auto 78% no-repeat,linear-gradient(#bfe3ea,#fff3d2)}
+.shop-cm.cd-faraway b{color:#2b2138;font-family:'Bodoni Moda',Georgia,serif;font-weight:600}
+/* the Golden Braid, a motto frame: a ring of plait round a night sky, the motto in it, and the tower it is let down from at the left.
+   The tower is as tall as it is and stands on the foot of the frame; the ring is as large as the motto makes it */
+.hero-motto.mf-braid,.cz-mf.mf-braid{--ou-b:11px;--ou-t:74px;display:inline-flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;position:relative;isolation:isolate;box-sizing:border-box;max-width:100%;min-width:min(100%,13em);min-height:calc(var(--ou-t)*1.05);margin-top:calc(var(--ou-t)*.3);margin-left:calc(var(--ou-t)*.16);padding:20px 26px 21px calc(var(--ou-t)*.62);border:0 solid transparent;border-image:var(--ou-braid,linear-gradient(#efb93f,#efb93f)) 33/calc(var(--ou-b)*1.5)/calc(var(--ou-b)*.5) round;overflow:visible;
+  background:var(--ou-night,linear-gradient(#232a5c,#3a4488)) 100% 50%/cover no-repeat;font:italic 600 1.36em/1.18 'Bodoni Moda',Georgia,serif;font-variation-settings:"opsz" 28;letter-spacing:.005em;text-align:center;white-space:normal;text-wrap:balance;color:#fff6e0}
+.hero-motto.mf-braid::before,.cz-mf.mf-braid::before{content:"";position:absolute;z-index:1;left:calc(var(--ou-t)*-.24);bottom:calc(var(--ou-b)*-.6);width:var(--ou-t);aspect-ratio:206/270;background:var(--ou-tower,none) 0 100%/100% auto no-repeat;pointer-events:none}
+.hero-motto.mf-braid::after,.cz-mf.mf-braid::after{content:"";position:absolute;z-index:-1;right:calc(var(--ou-b)*1.1);top:calc(var(--ou-b)*1);width:calc(var(--ou-t)*.4);aspect-ratio:64/44;background:var(--ou-moon,none) 50%/contain no-repeat;pointer-events:none}
+@container (min-width:430px){.hero-motto.mf-braid{--ou-b:14px;--ou-t:100px;min-width:min(100%,16em);margin-top:calc(var(--ou-t)*.42);padding:31px 38px 33px calc(var(--ou-t)*.72)}}
+.hero.cd-faraway .hero-motto.mf-braid,.shp-pv .cz-mf.mf-braid{color:#fff6e0}
+.cz-mf.mf-braid{font-size:15px}
+.shp-pv .cz-mf.mf-braid{--ou-b:16px;--ou-t:140px;max-width:calc(100% - 92px);margin-left:34px;font-size:23px;padding:50px 40px 50px 100px}
+.shp-tile .cz-mf.mf-braid{--ou-b:6px;--ou-t:44px;min-width:0;margin-left:8px;padding:14px 12px 14px 30px;font-size:9.5px;line-height:1.14}
+.rc-ul-mf.mf-braid,.pru-mf.mf-braid{min-width:0;color:#fff6e0}
+/* Home by Midnight, its colours in the Shop's little picture */
+.shop-ins-mini.shop-ins-mini.shop-ins-mini.ou{display:block;color:#2b2138}.shop-ins-mini.ou svg{display:block;width:100%;height:auto}.shp-tile .shop-ins-mini.ou{width:100%;box-sizing:border-box;padding:9px 5px}
+/* Chapter One, a letter paper: the page with its binding, its double line and its folded corner; the chapter over the letter, the wood
+   and the number of the page under it */
+.bub.lpx.lp-i-chapter{isolation:isolate;min-width:min(290px,100%);min-height:200px;padding:58px 36px 88px 60px;background:none;border-color:transparent;font-optical-sizing:auto}
+.bub.lpx.lp-i-chapter.has-pm{padding-top:106px}.bub.lpx.lp-i-chapter.has-pm::after{background-position:calc(50% + 12px) 78px,calc(50% + 13px) calc(100% - 6px)}.bub.lpx.lp-i-chapter.has-pm .dm-pm{top:28px;right:32px}
+.bub.lpx.lp-i-chapter::before{content:'';position:absolute;z-index:-1;inset:0;border:0 solid transparent;border-image:var(--ou-page,linear-gradient(90deg,#d9bd8c,#fff6e0 30%,#fff8e8)) 90 90 64 110 fill/60px 60px 42px 73px/0 stretch}
+.bub.lpx.lp-i-chapter::after{content:'';position:absolute;z-index:-1;inset:0;background:var(--ou-chap,none) calc(50% + 12px) 33px/min(230px,calc(100% - 150px)) auto no-repeat,var(--ou-wood,none) calc(50% + 13px) calc(100% - 6px)/min(400px,calc(100% - 78px)) auto no-repeat;pointer-events:none}
+.bub.lpx.lp-i-chapter p:not(.dm-note-h){font-weight:500;line-height:1.52}
+/* the Poisoned Apple, set down on the edge of the letter */
+.dm-wax.ls-ou-apple{width:56px;height:58px;right:-8px;bottom:-16px;border-radius:0;background:var(--ou-apple,radial-gradient(circle,#c32b2f 58%,transparent 60%)) center/100% 100% no-repeat;box-shadow:none;transform:none}
+.shp-a[data-k="seal"]>.dm-wax.ls-ou-apple{zoom:calc(var(--s)*1/60)}.cz-g-ls .dm-wax.ls-ou-apple,.prc-seal .dm-wax.ls-ou-apple,.cz-nw .dm-wax.ls-ou-apple{width:39px;height:40px}
+/* The End, for Now */
+.dm-sig.ou-theend svg{display:block;margin:2px 0 2px auto;color:inherit;max-width:100%}
+.lg-sw .dm-sig.ou-theend svg,.shp-paper>.dm-sig.ou-theend svg{width:118px;height:36px;margin:2px auto 3px}
+/* Wolf Post */
+.dm-pm.lm-wolfpost .dm-pm-st{width:47px;height:37.3px;padding:0;background:var(--ou-post,#fffaf0) center/100% 100% no-repeat}
+.dm-pm.lm-wolfpost .dm-pm-st svg{display:block;width:100%;height:100%}
+/* Under the Covers, a nameplate: a quilt, and who is in it; the same by day and by night */
+.np-covers,.rgc-lw .rgc-nm.np-covers{--np-b:transparent;--np-i:#2b2138;--np-g:transparent;border:0;padding:8px 24px 8px 39px;min-width:52px;text-align:center;font:700 1.02em/1.2 'Bodoni Moda',Georgia,serif;font-optical-sizing:auto;letter-spacing:.01em;background:none;border-image:var(--ou-plate,linear-gradient(#fff6e0,#fff6e0)) 0 30 0 54 fill/0 19px 0 34px/0 round stretch}
+.shp-tile .shp-chat .np-covers{font-size:11.5px;padding:5px 15px 5px 27px;border-image-width:0 13px 0 24px}
+@media (max-width:600px){.shp-pv .shop-pv-hero:has(.cd-faraway){zoom:.36}.shp-pv .shp-a[data-k="paper"]:has(.lp-i-chapter){zoom:.66}.shp-pv .cz-mf.mf-braid{--ou-t:104px;--ou-b:13px;max-width:calc(100% - 56px);margin-left:22px;font-size:18px;padding:36px 28px 36px 74px}}

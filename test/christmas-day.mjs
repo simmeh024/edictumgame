@@ -33,8 +33,9 @@ const check = (name, ok, info) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(f, ms = 9000) { const t = Date.now(); for (;;) { let v; try { v = await f(); } catch (e) { v = false; } if (v || Date.now() - t > ms) return v; await sleep(120); } }
 const T = (y, m, d, h = 0, mi = 0) => new Date(y, m, d, h, mi).getTime();
-const ON = ['founder', 'winterpack', 'sparpack', 'beastpack', 'sailpack', 'afripack', 'mayapack', 'idpack', 'orpack', 'tulippack', 'cartopack', 'cbpack', 'embpack', 'sagapack', 'retropack', 'medpack', 'floatpack', 'banqpack', 'glasspack'];
-const PACKS = ON.length - 1;
+const ON = ['founder', 'winterpack', 'sparpack', 'beastpack', 'sailpack', 'afripack', 'mayapack', 'idpack', 'orpack', 'tulippack', 'cartopack', 'cbpack', 'embpack', 'sagapack', 'retropack', 'medpack', 'floatpack', 'banqpack', 'glasspack', 'talepack'];
+const CAT = JSON.parse(fs.readFileSync(new URL('../functions/shop-catalogue.json', import.meta.url), 'utf8')), NOT = CAT.xmasGift.not || [];
+const PACKS = ON.filter(p => p !== 'founder' && !NOT.includes(p)).length;
 
 async function start({ vp, theme, motion = 'no-preference', linked, at }) {
   const ctx = await browser.newContext({ viewport: vp, colorScheme: theme, reducedMotion: motion, hasTouch: vp.width < 700 }), page = await ctx.newPage(), errors = [];
@@ -124,8 +125,9 @@ for (const r of RUNS) {
   /* ── the Shop ── */
   await p.click('#xdp-go'); await p.waitForSelector('.xd-banner');
   await until(() => p.evaluate(() => { const i = [...document.querySelectorAll('.shp .shp-bg')]; return i.length > 5 && i.every(x => x.complete); }));
-  const shop = await p.evaluate(() => ({ take: [...document.querySelectorAll('.shop-cd .xd-take')].map(b => b.dataset.p), cards: document.querySelectorAll('.shop-cd').length, h: document.getElementById('xd-bn-h').textContent, big: [...document.querySelectorAll('.xd-take')].every(b => b.offsetHeight >= 36) }));
+  const shop = await p.evaluate(() => ({ take: [...document.querySelectorAll('.shop-cd .xd-take')].map(b => b.dataset.p), cards: document.querySelectorAll('.shop-cd').length, h: document.getElementById('xd-bn-h').textContent, big: [...document.querySelectorAll('.xd-take')].every(b => b.offsetHeight >= 36), not: [...document.querySelectorAll('.shop-cd-open')].map(b => b.dataset.p) }));
   check(`${tag}: in the Shop “Take it free” is on every pack, never on the Founder’s Package or a gift of the Club`, shop.take.length === PACKS && !shop.take.includes('founder') && !shop.take.includes('giftvip') && shop.big, shop);
+  check(`${tag}: a pack that came out while the present was still being chosen is there to buy, not to take, and the present says so`, NOT.length > 0 && NOT.every(k => shop.not.includes(k) && !shop.take.includes(k) && got.p.includes(`The ${CAT.products[k].name} is new and not part of the present.`)), { NOT, shown: shop.not, p: got.p.slice(-300) });
   check(`${tag}: nothing wider than the screen, in the Shop`, await wide(p) <= 0, await wide(p));
   await shot('7-shop');
   if (tag === 'phone') { /* a guest buys with an address; the Club needs a sign-in */

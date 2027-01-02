@@ -116,7 +116,7 @@ import { almCalPath, almCalServe } from './almanac.js';
 import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
 import { validEmail } from './mail-core.js';
 import { ppRecord, ppLapisUp, ppRungs, ppClubIds, ppClubOld, ppClubRise, ppSeasonEnd } from './parpari-core.js';
-import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod, addMonths, CASES, caseOpens, caseCloses, caseAnswers, caseDone, PERKS, SET, setPicks, setPacks, PASS, passSeasons, passNext, passFrom, clubRuns } from './shop-core.js';
+import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, xgiftPacks, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod, addMonths, CASES, caseOpens, caseCloses, caseAnswers, caseDone, PERKS, SET, setPicks, setPacks, PASS, passSeasons, passNext, passFrom, clubRuns } from './shop-core.js';
 /* the version of what each product grants (the catalogue's grantsV): an account settled under an older one is settled again */
 const P0until = p => { const u = CATALOGUE.products[p] && CATALOGUE.products[p].until; const t = u ? Date.parse(u) : NaN; return isFinite(t) ? t : 0; };
 /* a product sold from a day on (the catalogue's from, as the Winter Pack from 1 December): no checkout opens before it */
@@ -824,7 +824,8 @@ async function xmasGift(cfg, who, d) {
   const uid = who.uid, p = typeof d.p === 'string' ? d.p : '', now = clock(cfg), name = k => (CATALOGUE.products[k] && CATALOGUE.products[k].name) || 'pack';
   if (now < XMAS_GIFT.from) refuse('xgift_early', 'The label says: do not open until the 25th.');
   if (now >= XMAS_GIFT.until) refuse('xgift_ended', 'The Christmas present could be chosen until 7 January.');
-  if (!xmasPacks(now).includes(p)) throw new HttpsError('invalid-argument', 'Choose one of the packs on sale.');
+  if (XMAS_GIFT.not.includes(p)) throw new HttpsError('invalid-argument', `The ${name(p)} is new and not part of the Christmas present. Choose another pack.`);
+  if (!xgiftPacks(now).includes(p)) throw new HttpsError('invalid-argument', 'Choose one of the packs on sale.');
   const mail = guestMail(who, d);
   await pace(uid, 's', 2000);
   const db = getFirestore(), ref = db.doc('shopXGift/' + uid), shopRef = db.doc('shop/' + uid);

@@ -115,8 +115,10 @@ function xdPull(){
 /* ── the present ── */
 const xdOpt=()=>{const n=S.nation,x=n&&n.xd;return x?XD_ISSUES[0].o[x.k-1]:null;};
 function xdPacks(){const c=shopCat();return c?SHOP_PRODUCTS.filter(xdPackOk):[];}
-/* a pack the present covers and the nation does not own yet: the server's own rule (shop-core.js, xmasPacks) */
-function xdPackOk(p){const P=shopCatP(p);return !!P&&P.kind==='once'&&!P.giftOnly&&!P.choose&&p!=='founder'&&shopWin(p)&&!shopOwns(p)&&!shopIncl(p);}
+/* a pack the present covers and the nation does not own yet: the server's own rule (shop-core.js, xgiftPacks). xdNot: packs that
+   came out while the present was still being unwrapped (the catalogue's xmasGift.not) */
+const xdNot=()=>{const c=shopCat(),g=c&&c.xmasGift;return g&&g.not||[];};
+function xdPackOk(p){const P=shopCatP(p);return !!P&&!xdNot().includes(p)&&P.kind==='once'&&!P.giftOnly&&!P.choose&&p!=='founder'&&shopWin(p)&&!shopOwns(p)&&!shopIncl(p);}
 /* the present is there to choose: the edict answered, nothing chosen yet, and the server still taking a choice */
 function xdOpenGift(){
   const n=S.nation,d=SHOP.doc,c=shopCat(),g=c&&c.xmasGift,t=xdTest()?xdNow():shopNow();
@@ -147,11 +149,11 @@ const xdCard=(p,i,a)=>`<span class="xdp-card" style="--i:${i-(a.length-1)/2};--n
 function xdArt(){for(const e of document.querySelectorAll('.xdp-art[data-w]')){const s=e.dataset.w&&pkBackSvg(e.dataset.w);if(s){e.innerHTML=s;e.removeAttribute('data-w');}}}
 function xdGotHTML(){
   const n=S.nation,ps=xdPacks(),known=!!(shopCat()&&SHOP.doc&&!SHOP.cached),all=known&&!ps.length;
-  if(all)return `<p class="eyebrow">Merry Christmas from the Edictum team</p><h2 class="xdp-big">You already own every pack</h2><p>So this box is full of ribbon and gratitude. Thank you for backing Edictum.</p><div class="row xdp-row"><button type="button" class="btn xdp-go" id="xdp-ok">Merry Christmas</button></div>`;
+  if(all)return `<p class="eyebrow">Merry Christmas from the Edictum team</p><h2 class="xdp-big">You already own every pack it could hold</h2><p>So this box is full of ribbon and gratitude. Thank you for backing Edictum.</p><div class="row xdp-row"><button type="button" class="btn xdp-go" id="xdp-ok">Merry Christmas</button></div>`;
   const cards=ps.slice(-5).map(xdCard).join('');
   return `${cards?`<div class="xdp-cards" aria-hidden="true">${cards}</div>`:''}<p class="eyebrow">Merry Christmas from the Edictum team</p><h2 class="xdp-big">Choose a free pack from the Shop</h2>
     <p>One pack of your choice, for ${esc(n.name)} to keep.${known?` ${ps.length===1?'One is':cap1(ps.length>10?String(ps.length):shopNumW(ps.length))+' are'} waiting for you, until 7 January.`:' You can choose until 7 January.'}</p>
-    <div class="row xdp-row"><button type="button" class="btn xdp-go" id="xdp-go">Choose my free pack</button></div><p class="xdp-small">Any pack on sale. The Founder’s Package, the Signature Set and the Chancery Club are not packs, so they stay in the Shop.</p>`;
+    <div class="row xdp-row"><button type="button" class="btn xdp-go" id="xdp-go">Choose my free pack</button></div><p class="xdp-small">Any pack on sale. The Founder’s Package, the Signature Set and the Chancery Club are not packs, so they stay in the Shop.${xdNot().map(p=>shopCatP(p)).filter(Boolean).map(P=>` The ${esc(P.name)} is new and not part of the present.`).join('')}</p>`;
 }
 function xdOpenBox(){
   const el=document.getElementById('xdp'),n=S.nation;if(!el||el.classList.contains('open')||!n||!n.xd)return;

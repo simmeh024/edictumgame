@@ -70,8 +70,9 @@ async function run(theme, viewport, tag) {
 
   /* ── its page: the case, the packs laid in it, the pieces ── */
   await page.click('.nss-cd .shop-cd-open'); await page.waitForSelector('.shop-dr .nss-pv .nsc'); await sleep(400); await shot('page');
-  const offer = await G(() => ({ packs: [...document.querySelectorAll('.shop-dr .nss-pk')].map(b => b.dataset.p), tiles: document.querySelectorAll('.shop-dr .shp-tile').length, text: document.querySelector('.shop-dr').textContent.replace(/\s+/g, ' ') }));
-  check(`${tag}: every pack on sale can be chosen, but not the Card Pack inside it or the set itself`, offer.packs.length === SOLD.filter(p => !['signpack', 'idpack'].includes(p)).length && !offer.packs.includes('idpack') && !offer.packs.includes('signpack') && offer.tiles === offer.packs.length, { n: offer.packs.length, tiles: offer.tiles });
+  const offer = await G(() => ({ packs: [...document.querySelectorAll('.shop-dr .nss-pk')].map(b => b.dataset.p), tiles: document.querySelectorAll('.shop-dr .shp-tile').length, bare: [...document.querySelectorAll('.shop-dr .nss-pk')].filter(b => !b.querySelector('.shp-th svg, .shp-th img')).map(b => b.dataset.p), text: document.querySelector('.shop-dr').textContent.replace(/\s+/g, ' ') }));
+  check(`${tag}: every pack on sale can be chosen, but not the Card Pack inside it or the set itself`, offer.packs.length === SOLD.filter(p => !['signpack', 'idpack'].includes(p)).length && !offer.packs.includes('idpack') && !offer.packs.includes('signpack') && !offer.bare.length, { n: offer.packs.length, bare: offer.bare });
+  check(`${tag}: its own pieces and the case have a tile each`, offer.tiles === CAT.signpack.grants.length + 1, offer.tiles);
   check(`${tag}: the page says what it costs and what comes with it, and promises no saving`, /€4\.99/.test(offer.text) && /The whole Nation Identity Card Pack/.test(offer.text) && !/worth|save/i.test(offer.text.replace(/saved for later|Save it for later/gi, '')), offer.text.slice(0, 600));
   const pick = async p => { await page.click(`[data-act="ns-pick"][data-p="${p}"]`); await sleep(120); };
   await pick('sagapack'); await pick('glasspack');

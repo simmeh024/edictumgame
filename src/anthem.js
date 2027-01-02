@@ -53,6 +53,9 @@
  *
  * Table Music (29 December 2026), the State Banquet Pack's in the Shop, comes after it: a quick waltz played on what is on the
  * table. The tune is rung on glasses filled to pitch, over a copper pot, a lobster's castanets and the dinner gong.
+ *
+ * Midnight Galop (9 January 2027), the Once Upon a Nation Pack's in the Shop, comes last: a musical box has the tune, the chords
+ * are plucked between the beats over a pair of hooves, and the clock in the tower strikes twelve, the last stroke on the last chord.
  */
 (function(root){
 'use strict';
@@ -60,7 +63,7 @@ const VERSION=2,TPB=12;
 
 /* ── what a player can choose ── */
 const STYLES=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk',
-  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall','skald','rink','macabre','matsuri','tablemusic'];
+  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall','skald','rink','macabre','matsuri','tablemusic','galop'];
 const CLUB_STYLES=['chorale','fanfare','waltz'];
 const MOODS=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious','energetic','dark','playful','hopeful','nostalgic','defiant','romantic'];
 const INSTS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord',
@@ -80,7 +83,7 @@ const NAMES={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremon
   revolutionary:'Revolutionary',classical:'Classical',modern:'Modern ceremonial',chorale:'Cathedral chorale',fanfare:'Grand fanfare',waltz:'Court waltz',
   rock:'Rock anthem',kpop:'K-pop',cyberpunk:'Cyberpunk',
   baroque:'Baroque',shanty:'Sea shanty',lullaby:'Lullaby',opera:'Opera',bigband:'Big band',tango:'Tango',
-  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',skald:'Skald’s Hall',rink:'Roller Rink',macabre:'Danse Macabre',matsuri:'Summer Festival',tablemusic:'Table Music',
+  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',skald:'Skald’s Hall',rink:'Roller Rink',macabre:'Danse Macabre',matsuri:'Summer Festival',tablemusic:'Table Music',galop:'Midnight Galop',
   triumphant:'Triumphant',peaceful:'Peaceful',solemn:'Solemn',patriotic:'Patriotic',imperial:'Imperial',melancholic:'Melancholic',heroic:'Heroic',mysterious:'Mysterious',
   energetic:'Energetic',dark:'Dark',playful:'Playful',hopeful:'Hopeful',nostalgic:'Nostalgic',defiant:'Defiant',romantic:'Romantic',
   brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel',
@@ -340,7 +343,15 @@ const YPROG={
     B:[['IV I VV7 V7',2.5,'tablemusic'],['vi iii IV V7',2,'tablemusic'],['iii vi VV7 V7',2,'tablemusic']],
     R:[['I IV I.V7 I',2.5,'tablemusic'],['IV I ii.V7 I',2,'tablemusic'],['vi VV7 V7 I',1.5,'tablemusic']],
     E2:[['V7 I',2.5,'tablemusic'],['IV I',1.5,'tablemusic']],
-    E3:[['ii V7 I',2.5,'tablemusic'],['VV7 V7 I',2,'tablemusic']]}
+    E3:[['ii V7 I',2.5,'tablemusic'],['VV7 V7 I',2,'tablemusic']]},
+  /* Midnight Galop (9 January 2027): a ballroom's chords in a hurry, with a long way round to the dominant */
+  galop:{
+    A:[['I I ii V7',2.5,'galop'],['I VI7 ii V7',2.5,'galop'],['I IV I V7',2,'galop'],['I vi VV7 V7',2,'galop']],
+    C:[['I I ii.V7 I',2.5,'galop'],['I VI7 ii.V7 I',2.5,'galop'],['IV I V7 I',2,'galop'],['I VV7 V7 I',1.5,'galop']],
+    B:[['vi III7 vi V7',2.5,'galop'],['IV I VV7 V7',2,'galop'],['vi ii VV7 V7',2,'galop']],
+    R:[['I7 IV I.V7 I',2.5,'galop'],['IV I ii.V7 I',2,'galop'],['VI7 ii V7 I',2,'galop']],
+    E2:[['V7 I',2.5,'galop'],['ii.V7 I',2,'galop']],
+    E3:[['ii V7 I',2.5,'galop'],['IV V7 I',2,'galop']]}
 };
 
 /* ── the styles ── */
@@ -388,6 +399,8 @@ const RH={
   matsuri:{u:3,m:['3 1 4 4 4','4 4 3 1 4','3 1 3 1 4 4','4 3 1 8'],f:['4 4 4 4','3 1 3 1 8','4 3 1 4 4','3 1 3 1 3 1 4'],h:['8 8','4 4 8','12 4'],e:['16','8 8','4 12'],p:['3 1','4','4 4']},
   /* Table Music's: three taps to a bar, a run of short ones, and a long one while the spoon goes round the rim */
   tablemusic:{u:3,m:['4 4 4','4 2 2 4','2 2 4 4','8 4','6 2 4'],f:['2 2 2 2 4','2 2 2 2 2 2','4 2 2 2 2'],h:['8 4','12'],e:['12','4 8'],p:['4','2 2']},
+  /* Midnight Galop's: long, short-short, and no time to look behind */
+  galop:{u:3,m:['2 1 1 2 2 4 4','2 2 2 2 4 4','4 2 1 1 4 4','4 2 2 2 2 4','2 1 1 4 2 2 4'],f:['2 1 1 2 1 1 2 2 4','2 2 2 2 2 2 4','2 1 1 2 2 2 2 2 2'],h:['4 4 8','2 2 4 8','8 8'],e:['16','4 12'],p:['2 2','2 1 1','4']},
   /* the time signatures a player sets over any style (MT): six to the bar in two, five in three and two, seven in 2+2+3 */
   m68:{u:4,m:['2 1 2 1','3 3','2 1 3','3 2 1','1 1 1 3'],f:['2 1 2 1','3 2 1','1 1 1 2 1','2 1 1 1 1'],h:['3 3','6','2 1 3'],e:['6','3 3'],p:['1','2 1']},
   m54:{u:3,m:['6 2 4 4 4','4 4 4 8','8 4 4 4','4 2 2 4 4 4','6 2 8 4'],f:['4 4 4 4 4','2 2 4 4 4 4','6 2 4 8','4 4 2 2 8'],h:['8 4 8','12 8','4 4 12'],e:['20','12 8'],p:['4','2 2']},
@@ -570,6 +583,15 @@ Object.assign(ST,{
       marimba:'arp',koto:'arp',steeldr:'arp',flute:'counter',panflute:'counter',sax:'counter',pipes:'drone',sitar:'drone',glock:'dbl',bells:'peal'},
     bp:'waltz',dr:'tablemusic',kt:'tablemusic',intro:'vamp',pick:.6,peak:0,lift:.5,glass:1}
 });
+/* Midnight Galop (9 January 2027), after it for the same reason. hurry: the plucked chords fall between the beats, a bass note
+   on each; box: the kit doubles the tune on a musical box (keys 1 to 32); twelve: the tower clock, whose last stroke is the
+   last chord's. The box, the hooves and the clock are the kit's, so they come and go with it */
+Object.assign(ST,{
+  galop:{bpb:4,sub:2,rh:'galop',dens:1.7,yp:1,tags:{galop:3},lead:firsts(['harp','harpsi','marimba','flute','mandolin','piano','strings','koto','accord','panflute','banjo','guitar'],ALL_LEAD),
+    bass:firsts(['bassgtr','strings','piano','organ','brass','harp'],ALL_BASS),acc:{strings:'oompah',accord:'oompah',mandolin:'oompah',banjo:'oompah',guitar:'oompah',piano:'oompah',harpsi:'oompah',harp:'oompah',brass:'stab',horns:'stab',trumpet:'stab',organ:'pad',choir:'pad',synpad:'pad',
+      marimba:'arp',koto:'arp',steeldr:'arp',flute:'counter',panflute:'counter',sax:'counter',pipes:'drone',sitar:'drone',glock:'dbl',bells:'peal'},
+    bp:'march',dr:'galop',kt:'galop',intro:'vamp',pick:.7,peak:1,lift:.5,hurry:1,box:1,twelve:1}
+});
 /* a time signature set over a style (ts): its beats and how they divide, the rhythms of its bars, where a bar's second
    chord comes (half), its strong beats (str), the claps' beats (cl) and the drums' and the kit's patterns. The style keeps
    everything else: its chords, instruments, intro and how much the drums play */
@@ -628,7 +650,7 @@ const ART={lead:0,pad:1,drone:1,counter:1,dbl:0,stab:2,block:2,pulse:2,arp:3,alb
 
 /* the drums, in sixteenths (in 12/8 eighths): x accented, o plain, - a ghost, r a roll (two strokes); lanes B bass drum,
    S snare, T tabor, F frame drum. g1 the quiet groove, g2 the full one, f the fill that ends a phrase */
-const DRUM_K={B:35,S:38,T:45,F:41,C:49,R:37,H:42,O:46,K:39,U:50,W:76,G:81,N:80,P:47,X:75,Y:52};
+const DRUM_K={B:35,S:38,T:45,F:41,C:49,R:37,H:42,O:46,K:39,U:50,W:76,G:81,N:80,P:47,X:75,Y:52,V:77,Z:78};
 const DR={
   march:{g1:{S:'x.-- o.-. o.-- o.-.',B:'x... .... o... ....'},g2:{S:'x.oo x.o. x.oo xooo',B:'x... o... x... o...'},f:{S:'x.oo x.o. rrrr x...',B:'x... .... x... ....'},cr:1,min:0},
   rev:{g1:{S:'.... x... .... x...',B:'x... .... x... ....'},g2:{S:'o.o. x.o. o.o. x.oo',B:'x... x... x... x...'},f:{S:'x.x. x.x. rrrr rrrr',B:'x... x... x... x...'},cr:1,min:0},
@@ -665,7 +687,9 @@ const DR={
   /* Summer Festival's: the bass drum walks, the frame drum answers with the skip */
   matsuri:{g1:{B:'x... .... x... ....'},g2:{B:'x... .... x... ....',F:'.... x..o .... x..o'},f:{B:'x... x... x... x...',F:'.... x..o x..o xxxx'},cr:0,min:0},
   /* Table Music's: one on the bass drum, two and three on the tabletop */
-  tablemusic:{g1:{F:'x... .... ....'},g2:{F:'x... o... o...'},f:{F:'x... x... x.x.'},cr:0,min:0}
+  tablemusic:{g1:{F:'x... .... ....'},g2:{F:'x... o... o...'},f:{F:'x... x... x.x.'},cr:0,min:0},
+  /* Midnight Galop's: four light feet to a bar, and a scramble up the steps */
+  galop:{g1:{F:'x... o... x... o...'},g2:{F:'x.oo o.oo x.oo o.oo'},f:{F:'x.oo x.oo x.x. xxxx'},cr:0,min:0}
 };
 /* the drum kit, a style's own groove (ST[..].kt): B kick, S snare, K clap, H closed hi-hat, O open hi-hat, T and U toms,
    R a light snare (a brush's tap) and W a woodblock (Music hall's) */
@@ -702,7 +726,10 @@ const KIT={
   matsuri:{g1:{G:'x... .... x... ....',N:'.... o..o .... o..o'},g2:{B:'x... .... ..x. ....',G:'x... .... x... ....',N:'.... o..o .... o..o',W:'..o. ..o. ..o. ..o.'},f:{B:'x... x... x... ....',G:'x... x... x... ....',N:'...o ...o .... oooo',W:'.... .... .... x.xx'},cr:0,min:0,fin:'G'},
   /* Table Music's: the copper pot on one (P), the lobster on two and three (X), who cannot let a phrase end without a rattle;
      the good tray (Y) for each chorus and for the last bar */
-  tablemusic:{g1:{P:'x... .... ....',X:'.... x... x...'},g2:{P:'x... .... ..o.',X:'.... x.oo x.o.'},f:{P:'x... x... ....',X:'..oo x.oo xoxo'},cr:1,crk:'Y',min:0,fin:'Y'}
+  tablemusic:{g1:{P:'x... .... ....',X:'.... x... x...'},g2:{P:'x... .... ..o.',X:'.... x.oo x.o.'},f:{P:'x... x... ....',X:'..oo x.oo xoxo'},cr:1,crk:'Y',min:0,fin:'Y'},
+  /* Midnight Galop's: two pairs of hooves, the near ones on one and three (V), the off ones on two and four (Z), a trot that
+     becomes a gallop, and one late hoof after the clock */
+  galop:{g1:{V:'x... .... x... ....',Z:'.... x... .... x...'},g2:{B:'x... .... x... ....',V:'x.oo .... x.oo ....',Z:'.... x.oo .... x.oo'},f:{B:'x... .... x... ....',V:'x.oo .... x.x. xx..',Z:'.... x.oo .x.x ..xx'},cr:0,min:0,fin:'V'}
 };
 
 /* ── the composer, version 1 ── */
@@ -969,6 +996,10 @@ function compose1(c){
       if(role==='stab'||role==='oompah'){const vv=voice(ch,R.pad[0],R.pad[1],3,prevV);prevV=vv;
         const offs=[];for(let t=beat;t<d;t+=beat)if(S.str?!S.str.includes(mod(t0+t,barT)):(bpb===3||mod(t0+t,2*beat)!==0))offs.push(t);
         if(fin){for(const m of vv)add(i,t0,d,m,v,1);continue;}
+        /* hurry (Midnight Galop): a bass note on every beat, the root and its fifth in turn, and the chord plucked after it */
+        if(S.hurry&&!S.mt){const b=role==='oompah'&&i!==bassI?bassNote(ch,R.bass[0],R.bass[1],prevB):null;if(b!=null)prevB=b;
+          const f=b==null?0:fifthOf(ch,b),f5=f-12>=R.bass[0]?f-12:f<=R.bass[1]?f:b;
+          for(let t=0,j=0;t<d;t+=beat,j++){if(b!=null)add(i,t0+t,beat*.4,j%2?f5:b,v*(j%2?.92:1.05),2);for(const m of vv)add(i,t0+t+beat/2,beat*.3,m,v*.85,2);}continue;}
         if(role==='oompah'&&i!==bassI){const b=bassNote(ch,R.bass[0],R.bass[1],prevB);if(b!=null){prevB=b;
           /* ob (Music hall): the bass on every strong beat of the chord, the root and then the fifth below (above, where
              the range ends) */
@@ -1040,7 +1071,7 @@ function compose1(c){
     const play=(pat,b0,vm)=>{if(!pat)return;for(const [L,str] of Object.entries(pat)){const p=str.replace(/ /g,'');for(let k=0;k<p.length&&k<per;k++){const x=p[k];if(x==='.')continue;
       add('kit',b0+k*u,u,DRUM_K[L],vm*(x==='x'?1:x==='o'?.62:.35),2);}}};
     for(let b=0;b<N-1;b++){const t0=b*barT,s=segAt(t0),vm=M.vel*(.72+.28*s.int)*(M.loud?1:.85);
-      if(s.k==='intro'){if(b===intro-1)play(D.f,t0,vm*.85);else play(D.g1.H?{H:D.g1.H}:D.g1.G?{G:D.g1.G,N:D.g1.N}:D.g1.P?{P:D.g1.P,X:D.g1.X}:{B:D.g1.B},t0,vm*(.4+.4*b/Math.max(1,intro)));continue;}
+      if(s.k==='intro'){if(b===intro-1)play(D.f,t0,vm*.85);else play(D.g1.H?{H:D.g1.H}:D.g1.G?{G:D.g1.G,N:D.g1.N}:D.g1.P?{P:D.g1.P,X:D.g1.X}:D.g1.V?{V:D.g1.V,Z:D.g1.Z}:{B:D.g1.B},t0,vm*(.4+.4*b/Math.max(1,intro)));continue;}
       const inPh=b-s.b0,lastBar=inPh===3&&s.k!=='coda';
       if(s.int<D.min&&!(lastBar&&s.int>=D.min-.25))continue;
       play(lastBar?D.f:s.int>=.75?D.g2:D.g1,t0,vm);
@@ -1051,6 +1082,12 @@ function compose1(c){
     if(S.toll){const at=(t,lf,v)=>add('kit',t,barT,84+mod(T+lf,12),v,3),lf1=liftAt>=0?lift:0;
       for(const s of segs)if(s.k==='intro')for(let b=s.b0;b<s.b1;b++)at(b*barT,0,.95);else if(s.k!=='coda')at(s.b0*barT,s.lf||0,.7);
       for(const [k,v] of [[0,1],[1,.8],[2,.62]])if(finT+k*barT/3<endT)at(finT+k*barT/3,lf1,v);}
+    /* the clock of a style that has one (twelve): twelve strokes of the keynote, two to a bar where the anthem has the room and
+       one on every beat where it is short, and the twelfth is the last chord's */
+    if(S.twelve){const st2=finT>=14*barT?barT/2:TPB,lf1=liftAt>=0?lift:0;for(let j=0;j<12;j++){const t=finT-(11-j)*st2;if(t>=0)add('kit',t,j<11?barT:endT-t,84+mod(T+lf1,12),j<11?.5+.025*j:1,3);}}
+    /* the musical box of a style that has one (box): the tune, brought into its two and a half octaves (72 to 103, keys 1 to 32) */
+    if(S.box&&tracks[lead]){const top=new Map();for(const n of tracks[lead]){const o=top.get(n[0]);if(!o||n[2]>o[2])top.set(n[0],n);}
+      for(const [t,d,m,v] of top.values()){let g=m;while(g<79)g+=12;while(g>103)g-=12;add('kit',t,Math.max(d,TPB),g-71,Math.min(1,v*1.1),3);}}
     /* the tuned glasses of a style that has them (glass): the tune itself, brought into the glasses' two and a half octaves */
     if(S.glass&&tracks[lead]){const top=new Map();for(const n of tracks[lead]){const o=top.get(n[0]);if(!o||n[2]>o[2])top.set(n[0],n);}
       for(const [t,d,m,v] of top.values()){let g=m;while(g<72)g+=12;while(g>103)g-=12;add('kit',t,Math.max(d,TPB),g+24,Math.min(1,v*1.1),3);}}}
@@ -1268,6 +1305,14 @@ const V={
     if(k>=96){const f=mtof(k-24),L=clamp(2.6-(k-96)*.045,1.1,2.6),g2=c.createGain(),lo=osc(S,'sine',4.6+(k%5)*.3,t,t+L),lg=c.createGain();lg.gain.value=.12;lo.connect(lg);lg.connect(g2.gain);
       [[1,1,1],[2.32,.3,.5],[4.25,.16,.22],[6.63,.07,.1]].forEach(([r,w,e])=>{const o=osc(S,'sine',Math.min(15000,f*r),t,t+L),h=c.createGain();h.gain.setValueAtTime(.0001,t);h.gain.linearRampToValueAtTime(w,t+.002);h.gain.setTargetAtTime(0,t+.003,L*e/4);o.connect(h);h.connect(g2);});
       const hp=filt(S,'highpass',5200,.8),ng=c.createGain();noise(S,t,t+.03).connect(hp);hp.connect(ng);ng.gain.setValueAtTime(.3,t);ng.gain.setTargetAtTime(0,t,.005);ng.connect(g2);g2.connect(g);g.gain.value=.2*(.4+.6*v);return;}
+    /* a tooth of a musical box's comb (1 to 32, Midnight Galop's), its key 71 under the note: a steel tongue plucked by a pin, its
+       overtones far apart and soon gone, and the tick of the pin */
+    if(k>=1&&k<=32){const f=mtof(k+71),L=clamp(1.9-k*.03,.8,1.9),g2=c.createGain();
+      [[1,1,1],[2.01,.2,.7],[5.4,.26,.2],[8.9,.1,.09]].forEach(([r,w,e])=>{if(f*r>15000)return;const o=osc(S,'sine',f*r,t,t+L),h=c.createGain();h.gain.setValueAtTime(.0001,t);h.gain.linearRampToValueAtTime(w,t+.0015);h.gain.setTargetAtTime(0,t+.002,L*e/4.5);o.connect(h);h.connect(g2);});
+      const bp=filt(S,'bandpass',3900,2),ng=c.createGain();noise(S,t,t+.02).connect(bp);bp.connect(ng);ng.gain.setValueAtTime(.4,t);ng.gain.setTargetAtTime(0,t,.003);ng.connect(g2);g2.connect(g);g.gain.value=.2*(.4+.6*v);return;}
+    /* hooves on a road (77 the near pair, 78 the off pair, a little higher): a hollow clop with the stone under it */
+    if(k===77||k===78){const f0=k===77?560:720,o=osc(S,'sine',f0*1.25,t,t+.14),bp=filt(S,'bandpass',f0*1.9,3),ng=c.createGain(),og=c.createGain();o.frequency.setValueAtTime(f0*1.25,t);o.frequency.exponentialRampToValueAtTime(f0,t+.018);
+      og.gain.setValueAtTime(.8,t);og.gain.setTargetAtTime(0,t+.003,.021);o.connect(og);og.connect(g);noise(S,t,t+.05).connect(bp);bp.connect(ng);ng.gain.setValueAtTime(1.1,t);ng.gain.setTargetAtTime(0,t,.009);ng.connect(g);g.gain.value=.34*v;return;}
     /* the dinner gong (52): a silver tray, struck in the middle, that swells before it fades */
     if(k===52){const g2=c.createGain();[[98,1,1.5],[147.5,.7,1.2],[211,.55,.9],[293,.5,.8],[402,.34,.6],[587,.22,.45],[829,.14,.3]].forEach(([f,w,e],j)=>{const o=osc(S,'sine',f*1.012,t,t+4),h=c.createGain();o.frequency.setTargetAtTime(f,t,.12);h.gain.setValueAtTime(.0001,t);h.gain.linearRampToValueAtTime(w,t+.006+j*.012);h.gain.setTargetAtTime(0,t+.02+j*.012,e);o.connect(h);h.connect(g2);});
       const bp=filt(S,'bandpass',900,.7),ng=c.createGain();noise(S,t,t+1.4).connect(bp);bp.connect(ng);ng.gain.setValueAtTime(.02,t);ng.gain.linearRampToValueAtTime(.24,t+.09);ng.gain.setTargetAtTime(0,t+.09,.28);ng.connect(g2);g2.connect(g);g.gain.value=.17*v;return;}

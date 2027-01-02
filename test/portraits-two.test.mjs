@@ -88,7 +88,7 @@ test('outfits: three a sitter, clothes only, private, and nothing else kept', ()
 
 test('the Office wears every new piece, the coat in its own colour and the hair in its own', () => {
   const core = JSON.parse(file('src/office/leader-core.json')), gold = JSON.parse(file('src/office/leader-gold.json'));
-  assert.deepEqual([core.h.dark.length, core.w.length, core.x.length, gold.d.length], [41, 72, 56, 55]);
+  assert.deepEqual([core.h.dark.length, core.w.length, core.x.length, gold.d.length], [41, 74, 57, 55]);
   for (const p of [...core.h.dark.slice(36), ...core.h.grey.slice(36), ...core.w.slice(50), ...core.x.slice(37), ...gold.d.slice(36)]) { assert.ok(p.length > 60, 'a drawing'); assert.ok(!/NaN|undefined|Infinity/.test(p)); }
   const c = game(), at = l => run(c, `ofcLook({rpt:{l:${JSON.stringify(l)}}})`); assert.equal(at({ t: 3 }).ink, 'navy'); assert.equal(at({}).ink, 'gold'); assert.deepEqual([at({ a: 4 }).a, at({ a: 4 }).hc], [4, 'dark']); assert.equal(at({ w: 50 }).h, 4, 'under a hijab the hair is cropped');
   const dark = core.h.dark.slice(0, 41).join(''); for (const h of lit(own, 'PT_OFC_HAIR')) assert.ok(dark.includes('#' + h), 'the dark hair is drawn in #' + h);
