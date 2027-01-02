@@ -6,7 +6,7 @@ Below an admin there are two staff roles. **A moderator can always do everything
 | | Ambassador (claim `amb`) | Moderator (claim `mod`) |
 |---|---|---|
 | Portal | opens on **Your round**; the Ambassador pill and the header open it | opens on Reports |
-| Ambassador's desk | round, newly founded, quiet rooms, silences, passed to staff, commendations (3 a week), what players ask | the same, but **Passed to staff** (they read those as Ambassadors' notes); 5 commendations a week |
+| Ambassador's desk | round, newcomers ([newcomers.md](newcomers.md)), quiet rooms, silences, passed to staff, commendations (3 a week), what players ask | the same, but **Passed to staff** (they read those as Ambassadors' notes); 5 commendations a week |
 | Mentor Desk | every tool | every tool (`mtRole` → `mod`, `mtAmbGate` lets a moderator in) |
 | Observing a nation | with its player’s permission, asked for in Messages ([observe.md](observe.md)) | the same |
 | Help queries | read, reply in the game (no email, no address shown, signed "An Edictum ambassador") | also mark answered, close, reopen, delete; email the reply when the player gave an address. Tickets by email, and blocking a sender's address, stay an admin's (the Inbox), and so does the tab The guide (what readers say of How to play) |

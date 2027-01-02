@@ -5,7 +5,7 @@
    Ambassador's desk as its first group, and a moderator sees every page an ambassador sees and more
    (test/role-parity.test.mjs holds the two lists, the server's ops and the client's pages, together).
 
-   An ambassador:  the desk (round, newly founded, quiet rooms, silences, passed to staff, commendations, what players
+   An ambassador:  the desk (round, newcomers, quiet rooms, silences, passed to staff, commendations, what players
                    ask); help queries to answer (a reply, never an address); their region's reports, every chat, a
                    nation's public side, who is online, the fading and the dissolved, the Council, the Colloquium and
                    the flag uploads, to read and to pass on to a moderator with a note; lifting a silence they set;

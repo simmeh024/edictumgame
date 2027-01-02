@@ -71,7 +71,9 @@ export const RP_KEEP = [
   /* the record of gifts already received, so none is given twice: nation gifts, New Year, Christmas, Google sign-in,
      recruits, riddles, Supply Caches, news and polls read, days of presence */
   'm50', 'm100', 'm200', 'm300', 'm400', 'm500', 'm750', 'm1000', 'ny27', 'cz83', 'xm', 'glk', 'rcb', 'rcgp', 'rch', 'rcnu', 'rcp', 'rdo', 'rdp', 'sco',
-  'nwr', 'nwvn', 'nwd', 'nwp', 'stk'
+  'nwr', 'nwvn', 'nwd', 'nwp', 'stk',
+  /* and the halves of a mentor's gift box that were opened (functions/newcomers.js) */
+  'nwb'
 ];
 /* the nation's three records as one, as the game joins them (src/shim.js joinNation) */
 export function rpWhole(pub, ext, own) {

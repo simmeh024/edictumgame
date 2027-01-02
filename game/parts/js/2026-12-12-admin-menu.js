@@ -34,7 +34,7 @@ const ADM_NAV=[
     ['admin-online','Online players',()=>ADMX.online&&ADMX.online.players.length,'info','a']]},
   {g:'amb',l:'Ambassador’s desk',items:[
     ['amb','Your round',()=>ambWaiting(),'','a'],
-    ['amb-welcome','Newly founded',()=>ambNew().length,'','a'],
+    ['amb-welcome','Newcomers',()=>ambNew().length,'','a'],
     ['amb-rooms','Quiet rooms',()=>AMB.d?(AMB.d.rooms||[]).filter(ambQuiet).length:0,'','a'],
     ['amb-silences','Silences',()=>AMB.d?(AMB.d.silences||[]).filter(s=>s.mine).length:0,'info','a'],
     ['amb-passed','Passed to staff',null,'','A'],

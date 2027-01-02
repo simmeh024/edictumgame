@@ -97,7 +97,7 @@ await M.evaluate(() => { location.hash = '#admin-stats'; }); await sleep(800);
 check('a moderator’s page by its address shows nothing of it', /not an ambassador’s/.test(await text(M, '.adm-main')) && !/Statistics/.test(await text(M, '.adm-main h1')), await text(M, '.adm-main'));
 /* the Mentor Desk keeps its tabs, and its ambassador's row leads into the portal */
 await M.evaluate(() => { location.hash = '#mentors'; });
-check('an ambassador has the mentor tabs and their own', await until(async () => { const t = await text(M, '.mtr-desk'); return /Queue/.test(t) && /Second opinion/.test(t) && /Applications/.test(t) && /Newly founded/.test(t) && /Quiet rooms/.test(t) && /Commendations/.test(t) && !/Banned players/.test(t) && !/Reports/.test(t); }, 15000), await text(M, '.mtr-desk'));
+check('an ambassador has the mentor tabs and their own', await until(async () => { const t = await text(M, '.mtr-desk'); return /Queue/.test(t) && /Second opinion/.test(t) && /Applications/.test(t) && /Newcomers/.test(t) && /Quiet rooms/.test(t) && /Commendations/.test(t) && !/Banned players/.test(t) && !/Reports/.test(t); }, 15000), await text(M, '.mtr-desk'));
 await M.click('.mtr-tabs2 [data-v="amb"]');
 check('its round opens in the portal', await until(async () => /Your round/.test(await text(M, '.adm-main h1')), 15000), await text(M, 'main h1'));
 check('a player who is not an ambassador gets no desk at that address', await (async () => { await B.evaluate(() => { location.hash = '#amb'; }); await sleep(800); const got = !(await B.$('.adm-main')) && !(await B.$('.adm-nav')) && !(await B.$('.mtr-tabs2')) && !(await B.$('.amb-note')); await B.evaluate(() => { location.hash = '#nation'; }); await sleep(300); return got; })());

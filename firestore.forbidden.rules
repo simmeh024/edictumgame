@@ -43,7 +43,9 @@ rules_version = '2';
 //                            in the game); only the server writes it (functions/admin.js, setWiki), everyone reads it
 //   commended/{uid}          {t, until, x, why, by, nm, reg}: an ambassador commended this nation, and its card
 //                            carries the mark until `until`; only the server writes it (functions/ambassador.js)
-//   ambGreet/, ambNotes/,    the rest of the Ambassador's Desk: who has been greeted, what is waiting for a
+//   ambGreet/{uid}           a new nation's welcome, its gift box and its mentor (docs/newcomers.md): read by the
+//                            nation and by the mentor who wrote it; the server writes it
+//   ambNotes/,               the rest of the Ambassador's Desk: what is waiting for a
 //   ambAsks/, ambCred/       moderator, the questions tallied, the week's commendations. Server only, both ways.
 //   frRole/{uid}             {t, name, ok?}: the Forbidden Reach role (functions/forbidden.js, beside the claim fr):
 //                            the holder reads their own; the server writes it, but for the holder's "I understand" (ok)
@@ -1378,7 +1380,11 @@ service cloud.firestore {
     // The Ambassador's Desk (functions/ambassador.js). The server writes every one of these and no player reads
     // them: who has been greeted, the notes waiting for a moderator, the questions tallied, and how many
     // commendations an ambassador has left this week.
-    match /ambGreet/{uid} { allow read, write: if frIn() && (false); }
+    // a new nation's welcome from a mentor (functions/newcomers.js): the nation itself and the mentor who wrote read it
+    match /ambGreet/{uid} {
+      allow read: if frIn() && (isSelf(uid) || signedIn() && resource != null && resource.data.by == request.auth.uid);
+      allow write: if frIn() && (false);
+    }
     match /ambNotes/{id} { allow read, write: if frIn() && (false); }
     match /ambAsks/{key} { allow read, write: if frIn() && (false); }
     match /ambCred/{uid} { allow read, write: if frIn() && (false); }

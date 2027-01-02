@@ -780,6 +780,20 @@
       ]
     },
     {
+      "collectionGroup": "summaries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "reg",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "f",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "posts",
       "queryScope": "COLLECTION",
       "fields": [
@@ -840,6 +854,14 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "hq", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ambGreet",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "by", "order": "ASCENDING" },
         { "fieldPath": "t", "order": "DESCENDING" }
       ]
     },
