@@ -401,6 +401,25 @@ test('a capital that falls while its nation has another city: the government mov
   assert.equal(r2.fell, true);assert.equal(r2.doc.ni, undefined);assert.ok(r2.doc.m && r2.doc.foes, 'its monument and its enemies');
   assert.deepEqual(await siege(g, { d: foe.uid, c: 66 }), { ok: false, why: 'gone' }, 'fallen with its last capital');
 });
+/* and a government that moves it by itself after that (2 Jan 2027; docs/move-capital.md) */
+test('a capital its government moved after a fall is the one besieged, and the city it had fled to can take it in again', async () => {
+  const g = await guest(), foe = await guest(), now = Date.now(), founded = now - 90 * 86400000, H = 3600000;
+  const A = { id: 'a', c: 62, t: 3, b: [] }, B = { id: 'b', c: 64, nm: 'Brill', t: 5, b: [{ k: 'farm', d: 1 }, { k: 'market', d: 1 }] }, C = { id: 'c', c: 66, nm: 'Corve', t: 4, b: [{ k: 'farm', d: 1 }] };
+  const rec = { founded, name: 'Vesad', wars: { [g.uid]: { t: now - 50 * 86400000, g: 'c' } } }, backdate = (id, f) => doc('sieges/' + id + '?' + Object.keys(f).map(k => 'updateMask.fieldPaths=' + k).join('&'), { method: 'PATCH', body: JSON.stringify({ fields: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, { integerValue: String(v) }])) }) });
+  const take = async c => { let r;for (let i = 0; i < 6 && !(r && r.win); i++) r = await battle(g, { d: foe.uid, c, cap: 1 });return r; };
+  await nation(g.uid, {}, 1000);
+  await nation(foe.uid, { ...rec, capital: 'Adler', cities: [{ id: 'cap', c: 60, b: [] }, { ...A, nm: 'Alm' }, B, C] }, 1);
+  const s = await siege(g, { d: foe.uid, c: 60 });await backdate(s.id, { t: Date.now() - 25 * H });
+  const r = await take(60);assert.equal(r.doc.ni, 'b', JSON.stringify(r));
+  /* the fall lies 40 days back, and since then the nation has saved its own move from Brill to Alm */
+  await backdate(s.id, { t: now - 41 * 86400000, ft: now - 40 * 86400000 });
+  await nation(foe.uid, { ...rec, capital: 'Alm', capAt: now - 2 * 86400000, cpm: [{ c: 64, s: now - 40 * 86400000, t: now - 2 * 86400000 }], cities: [A, B, C] }, 1);
+  const s2 = await siege(g, { d: foe.uid, c: 62 });
+  assert.equal(s2.ok, true, JSON.stringify(s2));assert.equal(s2.doc.cn, 'Alm', 'named for the capital it has, not the one it fled to');
+  await backdate(s2.id, { t: Date.now() - 25 * H });
+  const r2 = await take(62);
+  assert.equal(r2.fell, true, JSON.stringify(r2));assert.equal(r2.doc.ci, 'a', 'the capital taken');assert.equal(r2.doc.ni, 'b', 'Brill again, the biggest of what is left');
+});
 test('no siege in a border war or a raid, against a nation risen again or in its grace, or after a surrender', async () => {
   const g = await guest(), now = Date.now(), mk = async rec => { const f = await guest(); await nation(f.uid, rec, 1); return f; };
   await nation(g.uid, {}, 1000);

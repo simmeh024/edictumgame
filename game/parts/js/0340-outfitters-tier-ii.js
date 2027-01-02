@@ -581,7 +581,8 @@ function blkBonus(n){const b=n&&n.blk,v=k=>b&&typeof b==='object'?clamp(Math.rou
 
 /* ── milestone blocks (2026-11-11), on top of the curve and the edicts' bonus, all within BLK_MAX. Worked out from the
    records each time, so the only thing saved is a city's title (record field ti, 1–3, which only ever goes up):
-   - age: +1 when a city has stood 5, 15 and 45 years (10, 30 and 90 days); a capital counts from its nation's founding
+   - age: +1 when a city has stood 5, 15 and 45 years (10, 30 and 90 days); a capital counts from its nation's founding,
+     unless its government moved there (capMoves): then from its own
    - gold: +1 for every 3 of its buildings upgraded to gold, at most +2
    - high-rise flats: +1 while its Housing Estates are upgraded to gold
    - titles: Village, Small Town, Town, City, Great City, Metropolis, Megalopolis and World City, +1 each but the last (a
@@ -608,10 +609,11 @@ const blkTiOld=l=>l>=6?3:l>=5?2:l>=3?1:0;
 const blkTiB=l=>BLK_TI.slice(0,l).reduce((s,t)=>s+t.b,0);
 /* a title's step, by its name: the achievements and the tests read the ladder this way */
 const blkTiAt=nm=>BLK_TI.findIndex(t=>t.n===nm)+1;
-/* when a city was founded: its record's t, or its nation's founding for a capital and for a record without one */
+/* when a city was founded: its record's t, or its nation's founding for a capital (one it did not move to) and for a
+   record without one */
 function blkBorn(ct){
   const r=ct&&ct.rec,f=ct&&ct.fn&&Number.isFinite(ct.fn.founded)?ct.fn.founded:0;if(!r)return 0;
-  return ct.cap||!(r.t>0)?f||r.t||0:r.t;
+  return ct.cap&&!capMoves(ct.fn).length||!(r.t>0)?f||r.t||0:r.t;
 }
 /* one city's milestones: v, the blocks they add; for each kind, g the blocks it gives, have the figure it counts and
    nx the next step (a time for age, a count for gold and edicts, a title) */

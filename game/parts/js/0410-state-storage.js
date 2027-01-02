@@ -29,6 +29,7 @@ function normGames(d){
   if(typeof g5GamesClean==='function')g5GamesClean(g,out);
   return out;
 }
+/* a city's name: 30 characters as the player types it, and up to 40 for one that was the capital (cmvInto) */
 function normCities(d){
   if(d.cv!==undefined&&d.cv!==MAP_VER)return [];
   const cap=cellOf(d.loc);if(cap<0)return [];
@@ -44,7 +45,7 @@ function normCities(d){
     /* a captured city (the capital taken, cq: the nation it was taken from) counts for nothing against MAX_CITIES; cut at
        CQ_HARD, not at what the nation may hold now (cqCap), so one that lost its Hall of Keys keeps the cities it has */
     if(cq?out.filter(x=>x.cq).length>=CQ_HARD:out.filter(x=>!x.cq).length>=MAX_CITIES)continue;
-    out.push(Object.assign({id,c:c.c,nm:typeof c.nm==='string'?c.nm.trim().slice(0,30):'',t:nm(c.t,0),b:bs},cxCityExtras(c,true),cq?{cq,...ccFrom(c)}:{}));
+    out.push(Object.assign({id,c:c.c,nm:typeof c.nm==='string'?c.nm.trim().slice(0,40):'',t:nm(c.t,0),b:bs},cxCityExtras(c,true),cq?{cq,...ccFrom(c)}:{}));
   }
   const ci=out.findIndex(c=>c.c===cap);
   if(ci<0)out.unshift({id:'cap',c:cap,nm:'',t:nm(d.founded,0),b:[]});else if(ci>0)out.unshift(out.splice(ci,1)[0]);

@@ -25,6 +25,7 @@ function load(){
     c3CleanName:s=>s,CX_TRAITS:{},paidClean:()=>null,esc:s=>s};
   vm.createContext(ctx);
   vm.runInContext([
+    line('const landFrom='),line('const CAP_MV0='),cut('function capMoves(n){','/* the hex nation n'),
     cut('const BLK_MAX=','/* a city population, in millions'),
     cut('function blkOf(','function blkUsed('),
     cut('/* city titles: a save that finds','/* the achievement No Vacancies'),
@@ -57,6 +58,8 @@ test('age: +1 at 5, 15 and 45 years (10, 30 and 90 days), a capital counting fro
   assert.equal(at(95).nx,null,'nothing after 45 years');
   assert.equal(G.blkMs(city({cap:true,t:NOW-DAY,founded:NOW-31*DAY}),null,NOW).age.g,2,'the capital is as old as the nation');
   assert.equal(G.blkMs(city({t:0,founded:NOW-11*DAY}),null,NOW).age.g,1,'a record without a time counts from the founding');
+  const moved=city({cap:true,t:NOW-12*DAY,founded:NOW-95*DAY});moved.fn.cpm=[{c:3,s:NOW-95*DAY,t:NOW-DAY}];
+  assert.equal(G.blkMs(moved,null,NOW).age.g,1,'one its government moved to is as old as the city (docs/move-capital.md)');
 });
 
 test('buildings in gold: +1 for every three, up to +2; gold Housing Estates +1 more',()=>{

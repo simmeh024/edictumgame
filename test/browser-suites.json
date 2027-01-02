@@ -115,6 +115,7 @@
  {"suite":"deep-links","name":"Deep links: notices, tasks and requirements land on the thing itself","script":"test:deep-links","secs":22},
  {"suite":"city-alerts","name":"Cities that need you, in the bell","script":"test:city-alerts","secs":25},
  {"suite":"city-page","name":"The Cities page, redrawn","script":"test:city-page","secs":23},
+ {"suite":"move-capital","name":"Moving the capital to another city: the button, the land, the save and the Dispatch","script":"test:move-capital","secs":60},
  {"suite":"cities-plus","name":"Cities: one at a time, upgrades, walls, mayors, matters, the queue","script":"test:cities","secs":55},
  {"suite":"military-buildings","name":"Drill Ground, Arsenal, Naval Dockyard, Military Hospital","script":"test:military-buildings","secs":10},
  {"suite":"factory-tiers","name":"Factory tier II, the retool and its three lines","script":"test:factory-tiers-page","secs":14},

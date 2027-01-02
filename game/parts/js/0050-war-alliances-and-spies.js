@@ -157,7 +157,8 @@ function capWrong(list,ev){
   for(const x of list){
     /* a capital its government fled to (the capital moves) was its city already: one it had taken in war stands on an
        older claim of the nation it was taken from, which took the whole nation off the map (24 December 2026) */
-    if(x.npc||x.id==='draft'||x.falls)continue;const es=at.get(x.cap);if(!es)continue;const since=capSince(x.n);
+    /* one its own government moved is judged by the first, where its land began, as it was before the move */
+    if(x.npc||x.id==='draft'||x.falls)continue;const es=at.get(x.seats?x.seats[0][0]:x.cap);if(!es)continue;const since=x.since0||capSince(x.n);
     if(!by)by=new Map(list.map(z=>[z.id,z]));
     const pend=[];
     for(const e of es){
@@ -375,19 +376,54 @@ function landMoved(base,over,L){
    capital's fall moves the capital's hex and no other now: the core stays where it grew, and the new capital grows one
    of its own on free land, so there is a ring round it to take when it is besieged in its turn.
    A capital that fell before SEAT_AT had its land laid out the old way since, and others may have settled there: that
-   layout stands, and the old core comes back only on what is still free. */
+   layout stands, and the old core comes back only on what is still free.
+   A capital its own government moves (2 January 2027, 2027-01-13-move-capital.js) takes no land along and gains none: the
+   core stays where it grew, and the city that becomes the capital is held as the city it was. */
 const SEAT_AT=Date.UTC(2026,11,25);
+/* since when nation n's land is what it is: its last move to another region, or the last time it woke from a sleep */
+const landFrom=n=>Math.max(n.mvAt||0,Array.isArray(n.dorm)&&n.dorm.length?n.dorm[n.dorm.length-1].b||0:0);
+/* the capitals nation n's own government left for another of its cities (n.cpm), oldest first, since its land last began:
+   {c: the hex it left, s: since when the capital stood there, t: when it left} */
+const CAP_MV0=[];
+function capMoves(n){
+  const L=n&&!n.npc&&Array.isArray(n.cpm)?n.cpm:CAP_MV0;if(!L.length)return CAP_MV0;
+  const from=Math.max(landFrom(n),n.founded||0);return L.filter(m=>m.t>from);
+}
+/* the hex nation n's own core grows from: its first capital, or the one it has */
+function capHome(n){const M=capMoves(n);return M.length?M[0].c:cellOf(n&&n.loc);}
 /* the falls that moved nation x's capital, oldest first, since its land last began (founded, moved region, or woke) */
 function capFalls(x,FL){
-  const n=x.n,f=n.founded||0,d=Array.isArray(n.dorm)&&n.dorm.length?n.dorm[n.dorm.length-1].b||0:0,from=Math.max(n.mvAt||0,d);
+  const n=x.n,f=n.founded||0,from=landFrom(n);
   return FL.filter(F=>F.ni&&F.d===x.id&&(F.df?F.df===f:f<=F.ft)&&F.ft>from);
 }
 /* the hexes x's cores grow from, [hex, when], in the order they grow: the first with every other nation's core, the
-   others after them, on free land. The first is the capital it had at SEAT_AT, or its first one since */
+   others after them, on free land. The first is the capital it had at SEAT_AT, or its first one since. L: every time the
+   capital went, oldest first, by a fall or (v) by its own government: where that took it no core grows, and only the one
+   it has now is among them, marked 1, held since it became a city */
 function capSeats(x,L){
   let k=L.findIndex(F=>F.ft>=SEAT_AT);if(k<0)k=L.length;
-  const at=[...L.map(F=>F.c),x.cap],seen=new Set();
-  return [k,...at.keys()].map(j=>[at[j],j<k?L[j].ft:j?L[j-1].ft:0]).filter(([c])=>!seen.has(c)&&seen.add(c));
+  const at=[...L.map(F=>F.c),x.cap],seen=new Set(),out=[];
+  for(const j of [k,...at.keys()]){
+    const c=at[j],v=j>k&&L[j-1].v;if(seen.has(c)||v&&c!==x.cap)continue;seen.add(c);
+    if(v){const q=(Array.isArray(x.n.cities)?x.n.cities:[]).find(q=>q&&q.c===c);out.push([c,q&&q.t||0,1]);}
+    else out.push([c,j<k?L[j].ft:j?L[j-1].ft:0]);
+  }
+  return out;
+}
+/* the capitals of nation x until now, as the map of this moment (TERR_AT; null: now) needs them: falls, those it lost; mvs,
+   those its government left; seats, where its cores grow; since0, since when the first of them stood, while the record
+   knows only the last (capSince). At a moment before a move the capital is the one it had then (stood: since when). FM: the
+   falls that moved a capital, up to that moment */
+function capPast(x,FM){
+  if(x.npc||x.id==='draft')return;
+  let M=capMoves(x.n);const F=FM.length?capFalls(x,FM):CAP_MV0;
+  if(M.length){x.since0=M[0].s;
+    if(TERR_AT!=null&&M[M.length-1].t>TERR_AT){
+      const E=[...capFalls(x,wrFallsAt(null)).map(f=>({c:f.c,t:f.ft})),...M].filter(m=>m.t>TERR_AT).sort((a,b)=>a.t-b.t)[0];
+      x.cap=E.c;if(E.s)x.stood=E.s;M=M.filter(m=>m.t<=TERR_AT);}
+  }
+  if(F.length)x.falls=F;if(M.length)x.mvs=M;
+  if(F.length||M.length)x.seats=capSeats(x,M.length?[...F,...M.map(m=>({c:m.c,ft:m.t,v:1}))].sort((a,b)=>a.ft-b.ft):F);
 }
 /* one more core for nation i, round hex cap: laid out as if its other cores were not there (they may overlap), held what
    it holds beside them, and taken up where base is free (open: hexes of a computer nation that had fallen by then are) */
@@ -418,8 +454,8 @@ function npcSettle(g,id,base,over,how,nat,spoil){
     else if(b===g&&how.get(c)===2){how.set(c,1);nat.set(c,o);spoil.set(c,id);}
   }
 }
-/* hex c, held since t, lies within reach of a capital x had then and has lost since */
-const capReached=(x,c,t)=>!!x.falls&&x.falls.some(F=>F.ft>=SEAT_AT&&t<=F.ft&&hexDist(c,F.c)<=CAP_REACH);
+/* hex c, held since t, lies within reach of a capital x had then and has lost, or left, since */
+const capReached=(x,c,t)=>!!x.falls&&x.falls.some(F=>F.ft>=SEAT_AT&&t<=F.ft&&hexDist(c,F.c)<=CAP_REACH)||!!x.mvs&&x.mvs.some(m=>t<=m.t&&hexDist(c,m.c)<=CAP_REACH);
 /* when a nation's capital took its place: its founding, or its settling since (n.capAt), which since the founding
    edict can come hours later. A claim made before then stays, even within 2 hexes of the capital; the later of the
    two counts, so a record cannot date its capital back before its founding. */
@@ -513,7 +549,7 @@ function sleptRec(id,t){
 /* the conquests of ev made from such nations, in a war on record or without one where none was needed, and the hexes they
    gave to others. at: by hex; of: by event, {e, d: the sleeper, on: all that happened to the hex, ct: the first time the
    sleeper is known to have held it (Infinity: never, as with its core), cq: the last time it got it from another nation
-   before then (0: never), cap: its capital, a and b: when that life of its land began and ended, z: when it fell asleep}.
+   before then (0: never), cap: its capital, or the first it had, where its core is (capHome), a and b: when that life of its land began and ended, z: when it fell asleep}.
    One the sleeper had back before it slept, won or handed over, is left out: the hex went with it. Kept for as long as the
    records are the same (ev.rd), a copy of the entries made for a region's story included */
 const SLEPT0={at:new Map(),of:new Map(),sig:''},sleptMemo=new WeakMap(),SLEPT_CORE=6;
@@ -534,7 +570,7 @@ function sleptWins(ev){
       if(e.w!=='~abandoned'&&e.w!=='~fade'&&!warCovers(e.src,d,e.t)&&!(e.w&&(warCovers(e.src,e.w,e.t)||warCovers(e.w,d,e.t))))continue;}
     const r=land(D,d),ct=r.cl.get(e.c),b=z?z.b:Infinity;let a=0;if(Array.isArray(n.dorm))for(const q of n.dorm)if(q&&q.b<=e.t&&q.b>a)a=q.b;
     const got=z?r.cq.get(e.c)||[]:(r.cq.get(e.c)||[]).filter(q=>sealed(d,q,n)).map(q=>q.t);
-    const x={e,d,on:[],ct:ct<=e.t?ct:Infinity,cq:0,cap:z?(Number.isInteger(z.c)?z.c:-1):cellOf(n.loc),a,b,z:z?z.z||Math.min(z.b,z.a+FADE.dormant*DAY):dozeAt(n),got:got.filter(t=>t>a&&t<b)};
+    const x={e,d,on:[],ct:ct<=e.t?ct:Infinity,cq:0,cap:z?(Number.isInteger(z.h)?z.h:Number.isInteger(z.c)?z.c:-1):capHome(n),a,b,z:z?z.z||Math.min(z.b,z.a+FADE.dormant*DAY):dozeAt(n),got:got.filter(t=>t>a&&t<b)};
     const l=at.get(e.c);if(l)l.push(x);else at.set(e.c,[x]);
   }
   if(at.size)for(const e of ev.list){const l=at.get(e.c);if(l)for(const x of l){x.on.push(e);if(e.bx&&e.o===x.d&&e.t>x.a&&e.t<x.b)x.got.push(e.t);}}
@@ -586,9 +622,8 @@ function territory(extra){
      its government (the capital moves: the records as read have it at its new city), so it does not count here */
   const FL=wrEndsAt(TERR_AT),FM=wrFallsAt(TERR_AT).filter(F=>F.ni),MV=new Map(FM.map(F=>[F.c,F]));
   if(FL.length)for(let i=list.length-1;i>=0;i--){const x=list[i];if(!x.hid&&wrFellOf(x.id,x.n,FL))list.splice(i,1);}
+  for(const x of list)capPast(x,FM);
   for(const x of list){x.cm=!x.npc&&(x.id==='draft'||Array.isArray(x.n.claims));x.budget=x.cm?CORE_HEXES:x.npc?npcLandOf(x.n,x.pop):budgetOf(x.pop);x.w=x.npc?npcWeight(x.pop):weightOf(x.pop);x.col=nationColor(x.n);}
-  /* the capitals it lost, and the hexes its cores grow from */
-  if(FM.length)for(const x of list){const L=x.npc||x.id==='draft'?[]:capFalls(x,FM);if(L.length){x.falls=L;x.seats=capSeats(x,L);}}
   const ev=collectConquests(TERR_AT),slept=sleptWins(ev);
   /* dormant decay: the hexes whose turn to lapse has come (fadeLapFor) */
   let FL0=null;if(TERR_AT==null)try{FL0=fadeLapFor(list,now);}catch(e){FL0=null;}
@@ -598,21 +633,21 @@ function territory(extra){
   const wrong=capWrong(list,ev);
   if(wrong.size)for(let i=list.length-1;i>=0;i--)if(wrong.has(list[i].id))list.splice(i,1);
   const csig=list.map(x=>x.npc||!Array.isArray(x.n.cities)?'':x.n.cities.map(c=>c.c).join('.')).join(',');
-  const key=list.map(x=>x.id+'@'+x.cap+'#'+x.budget+'~'+x.w.toFixed(2)+x.col+(x.me?'*':'')+(x.cm?'c':'')+(x.n.grc&&x.n.grc.t?'g'+x.n.grc.t:'')+(x.n.shd?'s'+x.n.shd:'')+(x.seats?'^'+x.seats.join('.'):'')).join('|')+'|'+ev.sig+'|'+csig+(FL.length?'|F'+FL.map(f=>f.id).join('.'):'')+(TERR_AT==null?'':'@'+TERR_AT)+(wrong.size?'|w'+[...wrong.keys()].join('.'):'')+(wrong.pend&&wrong.pend.size?'|p'+[...wrong.pend].join('.'):'')+(typeof fcSig==='function'?'|'+fcSig():'')+(FP.size?'|L'+[...FP].map(([id,p])=>id+':'+p.k).join('.'):'')+(slept.sig&&'|z'+slept.sig);
+  const key=list.map(x=>x.id+'@'+x.cap+'#'+x.budget+'~'+x.w.toFixed(2)+x.col+(x.me?'*':'')+(x.cm?'c':'')+(x.n.grc&&x.n.grc.t?'g'+x.n.grc.t:'')+(x.n.shd?'s'+x.n.shd:'')+(x.seats?'^'+x.seats.join('.'):'')+(x.mvs?'%'+x.mvs.map(m=>m.c+':'+m.s+':'+m.t).join('.'):'')).join('|')+'|'+ev.sig+'|'+csig+(FL.length?'|F'+FL.map(f=>f.id).join('.'):'')+(TERR_AT==null?'':'@'+TERR_AT)+(wrong.size?'|w'+[...wrong.keys()].join('.'):'')+(wrong.pend&&wrong.pend.size?'|p'+[...wrong.pend].join('.'):'')+(typeof fcSig==='function'?'|'+fcSig():'')+(FP.size?'|L'+[...FP].map(([id,p])=>id+':'+p.k).join('.'):'')+(slept.sig&&'|z'+slept.sig);
   const TC=TERR_AT==null?terrCache:atlasCache,hit=TC.get(key);
   if(hit){hit.list.forEach((x,i)=>{x.n=list[i].n;x.pop=list[i].pop;});return hit;}
   /* the computer nations that fell, last in the list until the borders are drawn (npcLaid). late: when each hex held
      before any core grows was taken up */
   const real=list.length,late=new Map();
   if(FL.length)for(const x of npcLaid(FL)){x.late=late;list.push(x);}
-  if(list.length>real)for(const x of list)if(!x.npc)x.since=x.id==='draft'?Infinity:capSince(x.n);
+  if(list.length>real)for(const x of list)if(!x.npc)x.since=x.id==='draft'?Infinity:x.since0||capSince(x.n);
   const N=MAP.N,L=list.length,byId=Object.fromEntries(list.map((x,i)=>[x.id,i]));
   const isCap=new Uint8Array(N);list.forEach(x=>{if(!x.gone)isCap[x.cap]=1;});
   const cityOver=new Map();
   list.forEach((x,i)=>{if(x.npc||!Array.isArray(x.n.cities))return;for(const c of x.n.cities){const cc=c.c;if(TERR_AT!=null&&(c.t||0)>TERR_AT)continue;if(!(cc>=0&&cc<N)||isCap[cc]||MAP.T[cc]<2||cityOver.has(cc)||hexDist(cc,x.cap)>CAP_REACH&&!capReached(x,cc,c.t||0))continue;cityOver.set(cc,i);late.set(cc,c.t||0);}});
   for(const [c,id] of RECL.owner){const i=byId[id];if(i===undefined||isCap[c]||cityOver.has(c))continue;if(TERR_AT!=null&&(RECL.time.get(c)||0)>TERR_AT)continue;cityOver.set(c,i);late.set(c,RECL.time.get(c)||0);}
   /* a core that stays where it grew: the capitals since were cities then, held beside it */
-  list.forEach((x,i)=>{if(x.seats&&x.seats[0][0]!==x.cap)for(const [c,t] of x.seats)if(t>=SEAT_AT&&!cityOver.has(c)){cityOver.set(c,i);late.set(c,t);}});
+  list.forEach((x,i)=>{if(x.seats&&x.seats[0][0]!==x.cap)for(const [c,t,v] of x.seats)if((v||t>=SEAT_AT)&&!cityOver.has(c)){cityOver.set(c,i);late.set(c,t);}});
   /* claims are held from the moment they are made, before any core grows, so a later core or a
      growing computer nation cannot take them; a claim under the claimer's own later city still counts */
   const used=new Int32Array(L),how=new Map(),nat=new Map(),near=capsNear(list);
@@ -636,7 +671,11 @@ function territory(extra){
   /* a conquest from a nation this region has no record of any more (it moved to another region, after a sleep or not, or it
      was deleted): the referee's seal names it, so the hex was won, and it stays won while nobody else holds it */
   const leftHere=e=>!!S.db&&S.mode==='world'&&e.t>=SEAL2_AT&&typeof e.d==='string'&&byId[e.d]===undefined&&!e.d.startsWith('npc-')&&!docOf(e.d)&&!hidDoc(e.d)&&!dormRec(e.d);
-  const claimFits=(oi,e)=>(inReach(list[oi],e.c)||capReached(list[oi],e.c,e.t))&&!(near.get(e.c)||[]).some(j=>{const y=list[j];return j!==oi&&!(y.gone&&e.t>y.gone)&&e.t>Math.max(capSince(y.n),y.falls?y.falls[y.falls.length-1].ft:0);});
+  /* the capitals their governments have left since: what others claimed beside one while it stood there still does not count */
+  const left=list.flatMap((x,j)=>(x.mvs||CAP_MV0).map(m=>({cap:m.c,j,m}))),nearL=left.length?capsNear(left):null;
+  const claimFits=(oi,e)=>(inReach(list[oi],e.c)||capReached(list[oi],e.c,e.t))&&!(near.get(e.c)||[]).some(j=>{const y=list[j];return j!==oi&&!(y.gone&&e.t>y.gone)&&e.t>Math.max(y.stood||capSince(y.n),y.falls?y.falls[y.falls.length-1].ft:0);})
+    &&!(nearL&&(nearL.get(e.c)||[]).some(k=>{const q=left[k];return q.j!==oi&&e.t>q.m.s&&e.t<=q.m.t;}));
+  const paid=new Set();
   for(const e of ev.list){
     if(!e.claim)continue;const oi=byId[e.o];if(oi===undefined||!list[oi].cm)continue;
     if(fadeTk.size){const F=fadeTk.get(e.c);if(F&&F.o!==e.o&&e.t>F.t)continue;}
@@ -646,6 +685,8 @@ function territory(extra){
     /* a claim under a capital that stands only until the claim's server time is read (capWrong's pend) holds no land
        yet, but keeps its credit until that time says the capital came first */
     if(isCap[e.c]&&wrong.pend&&wrong.pend.has(e.src+':'+e.c)&&claimLand(e.c))used[oi]++;
+    /* a city on land its nation had claimed keeps its credit when it becomes the capital, as under any other city */
+    if(isCap[e.c]&&list[oi].cap===e.c&&list[oi].mvs&&!paid.has(oi)&&claimLand(e.c)&&list[oi].seats.some(([c,,v])=>v&&c===e.c)){paid.add(oi);if(mine)again.add(e.c);else used[oi]++;}
     if(!(e.c>=0&&e.c<N)||isCap[e.c]||!claimLand(e.c))continue;
     if(cityOver.has(e.c)){if(cityOver.get(e.c)===oi&&!how.has(e.c)){if(mine)again.add(e.c);else used[oi]++;how.set(e.c,1);nat.set(e.c,oi);}continue;}
     if(!claimFits(oi,e))continue;
@@ -666,7 +707,7 @@ function territory(extra){
      nation whose core had spread there would lose those hexes to the captor and end smaller than it was */
   const shut=slept.sig?new Set([...slept.at].filter(([,l])=>l.some(x=>byId[x.e.o]!==undefined&&sleptHad(x))).map(([c])=>c)):null;
   const base=grow(list.map(x=>x.seats&&x.seats[0][0]!==x.cap?{...x,cap:x.seats[0][0],seat:1}:x),cityOver.size?cityOver:null,shut);
-  for(const [i,c,t] of list.flatMap((x,i)=>x.seats?x.seats.slice(1).map(([c,t])=>[i,c,t]):[]).sort((a,b)=>a[2]-b[2]))growSeat(base,i,list[i],c,cityOver,shut,L>real?o=>!!list[o].gone&&list[o].gone<t:null);
+  for(const [i,c,t] of list.flatMap((x,i)=>x.seats?x.seats.slice(1).filter(q=>!q[2]).map(([c,t])=>[i,c,t]):[]).sort((a,b)=>a[2]-b[2]))growSeat(base,i,list[i],c,cityOver,shut,L>real?o=>!!list[o].gone&&list[o].gone<t:null);
   const over=new Map(cityOver),rate=new Map(),tk=new Float64Array(N);let moved=false;
   /* the lapses of hex c due by t, among the conquests: a hex the fading nation claimed becomes nobody's, one it had taken
      goes back to the nation it was taken from, and what is its core or its city stays */
