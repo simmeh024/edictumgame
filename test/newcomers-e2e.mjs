@@ -123,4 +123,10 @@ check('no second box for a nation that had its own', /has had its gift box/.test
 await X.screenshot({ path: OUT + '/newcomers-portal.png', fullPage: true });
 await X.click('[data-nwm="ex"][data-v="1"]'); await X.fill('#nwm-p', 'I heard you were looking for iron.'); await X.click('#nwm-ed [data-nwm="send"]');
 check('its letter opens on the nation’s screen, and it is their mentor now', await until(async () => /Strangia wrote to you/.test(await text(N, '#nwm')) && /looking for iron/.test(await text(N, '.nwm-x')) && !!await N.$('#nwm-re'), 30000) && await (async () => { await N.click('#nwm [data-nwm-me="close"]'); return until(async () => /Your mentor: Strangia/.test(await text(N, '.nwm-bar')), 8000); })(), await text(X, '#nwm-ed .err') + await text(N, '.nwm-bar'));
+
+/* ── a mentor who loses the role (functions/mentors.js, mtLeftDesk) ── */
+await admin('ambGreet/' + uidN, { sw: int(Date.now()), left: { booleanValue: true } }, '?updateMask.fieldPaths=sw&updateMask.fieldPaths=left');
+check('the Nation page says that its mentor has stopped', await until(async () => /Your mentor has stopped.*Strangia is no longer a mentor/.test(await text(N, '.nwm-bar')), 15000), await text(N, '.nwm-bar')); await N.screenshot({ path: OUT + '/newcomers-stopped.png' });
+await X.evaluate(() => { location.hash = '#nation'; }); await sleep(300); await X.evaluate(() => { location.hash = '#amb-welcome'; });
+check('and the list has it again, for anyone', await until(async () => /Its mentor has stopped/.test(await text(X, '#nwm-r-' + uidN)) && !!await X.$(`#nwm-r-${uidN} [data-nwm="hold"]`), 90000), await text(X, '#nwm-r-' + uidN));
 await finish();

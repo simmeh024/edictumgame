@@ -52,8 +52,10 @@ pattern (`p-lantern`), which only a mentor's box gives.
 - The letter opens on its screen, with the box and a field to write back, so nobody has to find Messages first. It is an
   ordinary letter as well, so push and email work as for any other.
 - For two weeks a bar on the Nation page names its mentor: write to them, open the box, ask for another mentor, or report.
-- **Another mentor** puts the nation back on the desk's list, for anyone but the mentor it had. So does a mentor stepping
-  down. **A report** makes a support ticket with the letter in it.
+- **Another mentor** puts the nation back on the desk's list, for anyone but the mentor it had. **A report** makes a support ticket with the letter in it.
+- **When its mentor stops** (a mentor removed or away too long, an ambassador or a moderator who loses the role) the nation
+  goes back on the list too, marked `left`, unless that player still has another role on the desk (`mtLeftDesk`). The bar
+  says so, and the box can still be opened.
 
 ## Fair play
 
