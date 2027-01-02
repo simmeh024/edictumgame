@@ -17,6 +17,9 @@ const source=gameSource();
 const code=source.slice(source.indexOf('<script>')+8,source.lastIndexOf('</script>'));
 /* the section runs to the next section (a later one follows it now) or the end of the script's sections */
 const SEC=(()=>{const a=code.indexOf('/* ───────── landing parties and colonies (27 November 2026)'),n=code.indexOf('/* ───────── ',a+20),m=code.indexOf('/* Keep the moderator preview',a),b=n>a&&(m<0||n<m)?n:m;assert.ok(a>0&&b>a,'the section');return code.slice(a,b);})();
+/* the game's own rings of hexes, and which city works which hex (a copy here once had the same fault as the game) */
+const CUT=(a,b)=>{const i=code.indexOf(a),j=code.indexOf(b,i);assert.ok(i>=0&&j>i,a);return code.slice(i,j);};
+const RINGS=CUT('const ringMemo=','function cityList(')+CUT('function mpAssignDistricts(','/* Population uses the established');
 const J=v=>JSON.parse(JSON.stringify(v));
 const OUT='None of their hexes are within reach yet. Your army can strike up to 3 hexes beyond your border or your allies’ borders, and your border moves outward each time you spend land credits on the map.';
 const DAY=864e5,NOW=Date.UTC(2026,10,27,12);
@@ -26,13 +29,12 @@ function load(over={}){
   const W=40,H=12,N=W*H,nbr=new Int32Array(N*6).fill(-1),dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
   for(let r=0;r<H;r++)for(let q=0;q<W;q++)dirs.forEach(([dq,dr],d)=>{const x=q+dq,y=r+dr;if(x>=0&&x<W&&y>=0&&y<H)nbr[(r*W+q)*6+d]=y*W+x;});
   const ax=c=>[c%W,Math.floor(c/W)],hexDist=(a,b)=>{const [q1,r1]=ax(a),[q2,r2]=ax(b),dq=q1-q2,dr=r1-r2;return (Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2;};
-  const ringMemo=new Map(),ringCells=(c,R)=>{const key=c*8+R;let v=ringMemo.get(key);if(v)return v;v=[[c,0]];const seen=new Set([c]);let f=[c];for(let d=1;d<=R;d++){const nx=[];for(const a of f)for(let e=0;e<6;e++){const nb=nbr[a*6+e];if(nb<0||seen.has(nb))continue;seen.add(nb);nx.push(nb);v.push([nb,d]);}f=nx;}ringMemo.set(key,v);return v;};
   const landPatches=(T,j)=>{const own=new Set(),id=new Map();for(let c=0;c<N;c++)if(T.owner[c]===j)own.add(c);let k=0;for(const c of own){if(id.has(c))continue;const st=[c];id.set(c,k);while(st.length){const x=st.pop();for(let d=0;d<6;d++){const y=nbr[x*6+d];if(y>=0&&own.has(y)&&!id.has(y)){id.set(y,k);st.push(y);}}}k++;}return id;};
   const stub=()=>{},wrap=()=>function(){return '';};
   const ctx={Math,Object,Number,String,Array,Set,Map,WeakMap,JSON,Promise,Date:class extends Date{static now(){return NOW;}},isFinite,
     MAP:{N,nbr,T:new Uint8Array(N).fill(2),comp:new Int32Array(N).fill(-1),comps:[],cx:new Float64Array(N),cy:new Float64Array(N)},DAY,RES:['food','timber','iron','oil','goods'],
     CELL_RES:{food:new Float64Array(N).fill(2),timber:new Float64Array(N).fill(1),iron:new Float64Array(N).fill(.5),oil:new Float64Array(N)},
-    clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),num0:v=>Number(v)||0,hexDist,ringCells,landPatches,cityList:n=>(n&&n.cities)||[],esc:s=>String(s),
+    clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),num0:v=>Number(v)||0,hexDist,landPatches,cityList:n=>(n&&n.cities)||[],esc:s=>String(s),
     NORM_HOOKS:[],inReach:()=>false,landCredits:()=>5,claimRoom:()=>7000,claimShortWhy:(c,cr,r)=>`room for ${r}`,frontier:T=>T._fr||new Map(),conqCap:()=>'',BATTLE_MODS:[],FIX_EPOCH:0,fmtDur:ms=>Math.round(ms/60000)+' min',
     BUILDINGS:{},MILESTONES:[{p:10,b:['dockyard']}],DC_GLYPH:{},DC_GEO:{},BLD_ICO:{},NOTIF_SOURCES:[],NOTIF_K:{},warNotice:()=>'',mpMapToolbar:()=>'',
     MAP_PANEL_TOP:[],MAP_PANEL:[],MAP_CLICK:[],MAP_TIP:[],MAP_CONTROLS:[],MAP_LEGEND:[],MAP_LAYERS:[],document:{addEventListener:stub},tick:stub,
@@ -45,7 +47,8 @@ function load(over={}){
     COL_CITIES:6,MAX_CITIES:82,maxCities:()=>3,
     ...over};
   ctx.globalThis=ctx;vm.createContext(ctx);
-  vm.runInContext(SEC.replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={LND_RULES,LND_TY,LND_AB,LND_ISSUES,lndCleanV,lndCleanC,lndGeo,lndActive,lndSlots,lndFar,lndCost,lndUpkeepOf,lndBdfCost,lndHarbours,lndDue,lndReserved,lndSourceCol,lndColRow,lndLandingAt,lndBdfLv,lndAway,lndThreats,lndThreatCard,lndDigIn,lndBase,lndColBlock,lndWarPreview,lndBlockHTML,lndRtNext,lndRtCost,lndRtWhy,lndRetype,lndRtForm,lndWho,lndTargets,lndPlan,lndWhyNot,lndSeaTo,lndSouth,lndSouthTo,lndSailed,lndPath,lndSend,lndBlocked,lndCityCols,lndCityMore,maxCities,lndProvinceTry,lndProvinceHome,LND_OVS};',ctx);
+  vm.runInContext(RINGS,ctx);
+  vm.runInContext(SEC.replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={LND_RULES,lndReachOf,LND_TY,LND_AB,LND_ISSUES,lndCleanV,lndCleanC,lndGeo,lndActive,lndSlots,lndFar,lndCost,lndUpkeepOf,lndBdfCost,lndHarbours,lndDue,lndReserved,lndSourceCol,lndColRow,lndLandingAt,lndBdfLv,lndAway,lndThreats,lndThreatCard,lndDigIn,lndBase,lndColBlock,lndWarPreview,lndBlockHTML,lndRtNext,lndRtCost,lndRtWhy,lndRetype,lndRtForm,lndWho,lndTargets,lndPlan,lndWhyNot,lndSeaTo,lndSouth,lndSouthTo,lndSailed,lndPath,lndSend,lndBlocked,lndCityCols,lndCityMore,maxCities,lndProvinceTry,lndProvinceHome,LND_OVS};',ctx);
   return {ctx,X:ctx.X,W,N,cell:(q,r)=>r*W+q};
 }
 
@@ -254,6 +257,43 @@ test('claim reach: within eight hexes of a colony\'s landing hex, as well as the
   const {ctx,cell}=load(),col=cell(30,5),x={n:{cln:[{id:'l1',c:col,t:NOW,ty:'t',h:0,d:30}]}};
   assert.ok(ctx.inReach(x,cell(37,5)),'eight hexes off');assert.ok(!ctx.inReach(x,cell(39,5)),'nine is too far');
   assert.ok(!ctx.inReach({n:{}},cell(31,5)),'no colony, no reach');
+});
+
+/* 2 January 2027: a ring of ten hexes round one hex and a ring of two round the hex east of it were kept under the same
+   key, and whichever was asked for first answered for both. Only a colony's claim reach is that wide: eight hexes, and
+   one more each for Overseas Dominions and The Whole Map */
+const reach=k=>({rsFxN:()=>new Proxy({},{get:(o,f)=>f==='ch'?k:0})});
+test('a ring of hexes is the same, whatever ring was asked for before it',()=>{
+  for(const back of [false,true]){
+    const {ctx,N}=load(),asks=[];
+    for(let R=0;R<=12;R++)for(let c=0;c<N;c++)asks.push([c,R]);
+    if(back)asks.reverse();
+    for(const [c,R] of asks){
+      const v=ctx.ringCells(c,R);let all=0;for(let i=0;i<N;i++)if(ctx.hexDist(c,i)<=R)all++;
+      assert.equal(v.length,all,`ring ${R} of hex ${c}`);assert.ok(v.every(([i,d])=>d===ctx.hexDist(c,i)));
+    }
+  }
+});
+
+test('a colony with both reach technologies keeps its far land, with a city just east of its landing',()=>{
+  for(const k of [1,2]){
+    const {X,ctx,cell,N}=load(reach(k)),owner=new Int16Array(N).fill(-1),cap=cell(1,5),col=cell(16,5),town=cell(17,5),far=cell(16+8+k,5);
+    for(const c of [cap,col,town,far])owner[c]=0;
+    ctx.ringCells(town,1);ctx.ringCells(town,2);
+    const n={cln:[{id:'l1',c:col,t:NOW,ty:'t',h:cap,d:15,nm:'Port'}],cities:[{id:'c1',c:town,nm:'Portside'}]};
+    const G=X.lndGeo({list:[{id:'me',n,cap}],owner,byId:{me:0},count:[4]},0);
+    assert.deepEqual(J(G.cols[0].cells).sort((a,b)=>a-b),[col,town,far],`reach ${8+k}`);
+  }
+});
+
+test('a city just east of a landing works two hexes, not the colony\'s reach',()=>{
+  for(const k of [1,2]){
+    const {X,ctx,cell,N}=load(reach(k)),owner=new Int16Array(N).fill(0),col=cell(16,5),town=cell(17,5),T={owner};
+    ctx.ringCells(col,X.lndReachOf({}));
+    const ct={c:town,hi:0,active:true};ctx.mpAssignDistricts([ct],T,()=>2);
+    assert.equal(ct.dist.length,19,`reach ${8+k}`);
+    assert.equal(ctx.ringCells(town,1).length,7,`and its neighbours are six, reach ${8+k}`);
+  }
 });
 
 test('a Harbour\'s landing reach: 28, 4 a block (20 for a Grand Port), 12 with a navy, research, never past 70',()=>{
