@@ -69,9 +69,9 @@ COMMIT_HOOKS.push((n,old,now)=>{
   const best=got.slice().sort((a,b)=>ACH_TIER[b.t].p-ACH_TIER[a.t].p);
   let txt=got.length===1?`Achievement earned: ${achQ(got[0].n)} (${achTierWord(got[0].t)}, ${pts} prestige).`:got.length<=3?`${got.length} achievements earned: ${list(got.map(a=>achQ(a.n)))} (+${pts} prestige).`:`${got.length} achievements earned, among them ${list(best.slice(0,2).map(a=>achQ(a.n)))} (+${fmt0(pts)} prestige).`;
   if(ul.length)txt+=` Unlocked: ${ul.length<=3?list(ul):ul.slice(0,2).join(', ')+' and '+(ul.length-2)+' more'}.`;
-  {const lc=got.reduce((s,a)=>s+achLc(a),0);if(lc)txt+=got.length===1?` It pays ${lc} land credits.`:` Between them they pay ${lc} land credits.`;}
+  {const lc=got.reduce((s,a)=>s+achLc(a),0);if(lc)txt+=got.length===1?` It pays ${hrLand(lc)}.`:` Between them they pay ${hrLand(lc)}.`;}
   if(r1.i>r0.i){const k=r1.i-r0.i;try{const st=stockNow(n,now);for(const r in RANK_GIFT)st[r]=stockLimit(n,r,num0(st[r])+RANK_GIFT[r]*k,st[r]);n.stock=roundStock(st);n.stockAt=now;}catch(e){}
-    txt+=` Your rank is now ${r1.name}, worth ${k*ACH_RANK_CREDITS} land credits, ${k*RANK_GIFT.iron} iron and ${k*RANK_GIFT.goods} goods.`;}
+    txt+=` Your rank is now ${r1.name}, worth ${hrLand(k*ACH_RANK_CREDITS)}, ${k*RANK_GIFT.iron} iron and ${k*RANK_GIFT.goods} goods.`;}
   /* and the next step, every time (5 Dec 2026): Bronze to Gold toasts said only the prestige, never what it leads to */
   {const nx=r1.next,togo=nx?nx.at-after:0;if(nx&&togo>0)txt+=r1.i>r0.i?` Next: ${nx.name}, ${fmt0(togo)} prestige away.`:` ${fmt0(togo)} more prestige to ${nx.name}, which brings ${hrRankWords()}.`;}
   return [{m:txt,links:rewardRefs('achievement',got)}];
@@ -233,7 +233,7 @@ function hrHow(){
   const T=['b','s','g','p','x','o'],first=ACH_RANKS[0][1],last=ACH_RANKS[ACH_RANKS.length-1][1];
   return `<section class="hr-how" aria-labelledby="hr-how-h"><h2 class="hr-how-h" id="hr-how-h">How honours pay</h2><ol class="hr-steps">
     <li><p class="hr-st"><span class="hr-n" aria-hidden="true">1</span>Achievements give prestige</p>
-      <table class="hr-tt"><thead><tr><th scope="col">Tier</th><th scope="col" class="num">Prestige</th><th scope="col" class="num">Land credits</th></tr></thead><tbody>${T.map(t=>`<tr class="at-${t}"><th scope="row">${achMedal(t)}${ACH_TIER[t].n}</th><td class="num">${fmt0(ACH_TIER[t].p)}</td><td class="num">${ACH_TIER_LC[t]?'+'+ACH_TIER_LC[t]:'<span class="hr-none" aria-hidden="true">–</span><span class="u-sr">none</span>'}</td></tr>`).join('')}</tbody></table></li>
+      <table class="hr-tt"><thead><tr><th scope="col">Tier</th><th scope="col" class="num">Prestige</th><th scope="col" class="num">Land credits</th></tr></thead><tbody>${T.map(t=>`<tr class="at-${t}"><th scope="row">${achMedal(t)}${ACH_TIER[t].n}</th><td class="num">${fmt0(ACH_TIER[t].p)}</td><td class="num">${ACH_TIER_LC[t]?'+'+parseFloat(hrLand(ACH_TIER_LC[t])):'<span class="hr-none" aria-hidden="true">–</span><span class="u-sr">none</span>'}</td></tr>`).join('')}</tbody></table></li>
     <li><p class="hr-st"><span class="hr-n" aria-hidden="true">2</span>Prestige raises your rank</p><p class="hint">${ACH_RANKS.length} ranks, from ${esc(first)} to ${esc(last)}. Each needs a little more prestige than the one before.</p></li>
     <li><p class="hr-st"><span class="hr-n" aria-hidden="true">3</span>Every new rank pays</p>${hrChips([['land',hrLand(ACH_RANK_CREDITS)],['iron',`${fmt0(RANK_GIFT.iron)} iron`],['goods',`${fmt0(RANK_GIFT.goods)} goods`],['bd','A new card border']],'hr-sm')}
       <p class="hint">A few ranks also bring a title or a design. Beyond these rewards, prestige adds no strength to your economy or your armies.</p></li></ol></section>`;

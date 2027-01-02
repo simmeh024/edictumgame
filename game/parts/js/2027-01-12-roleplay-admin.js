@@ -21,8 +21,8 @@ function rpaDays(rows,now,open){
 /*@lazy-view*/
 function rpaView(){
   const d=RPA.d,nm=esc(regName('storiedrealms'));if(!d&&!RPA.busy&&!RPA.err)setTimeout(rpaLoad,0);
-  const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Roleplay sign-ups</h1>
-    <p class="lede">Players who signed up for ${nm} on their Nation page, and promised to join in with fair roleplay. The sign-up closes by itself when the region opens, on 1 February 2027. It moves nobody.</p>`;
+  const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Roleplay region</h1>
+    <p class="lede">Players who signed up for ${nm} on their Nation page, and promised to join in with fair roleplay. The sign-up closes by itself when the region opens, on 1 February 2027. It moves nobody: once the region is open, each of them gets a bar with the move.</p>${rppTabs()}`;
   if(RPA.err)return admShell('admin-roleplay',head+`<p class="err" role="alert">${esc(RPA.err)} <button type="button" class="linkish" data-act="rpa-load">Try again</button></p>`);
   if(!d)return admShell('admin-roleplay',head+'<p class="hint">Fetching the sign-ups…</p>');
   const R=d.rows,since=ms=>R.filter(r=>d.at-r.t<ms).length,left=Math.max(0,Math.ceil((d.open-d.at)/864e5)),more=v=>(d.n>R.length&&v===R.length?'at least ':'')+stN(v);

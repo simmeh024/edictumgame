@@ -325,6 +325,8 @@
   /* the recordings made for this nation that its player took off (anthRX, game/edictum.html "recorded anthems"): the
      player's own business. The recording itself (anthR) stays shared, so the region can play it */
   NX_KEYS.anthRX = 1;
+  /* the designs kept when the nation moved into or out of the roleplay region (rpu, game/parts/js/2027-01-13-roleplay-land.js) */
+  NX_KEYS.rpu = 1;
   /* fields this build's game kept without knowing them (a newer build's: game/edictum.html, normalize, d._fk) go to the
      private half, so a newer build's private field never turns public by way of an older tab; _fk itself is not saved */
   /* The update's fields on the record (functions/ca-gate.js CA_FIELDS: Doctrina's gv, ih, inm, dc and dct, #960) are the

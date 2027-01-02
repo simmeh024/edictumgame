@@ -24,9 +24,11 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { nationText } from './nationtext.js';
 import { registered } from './eligibility.js';
+import { rpRestored } from './roleplay-move.js';
 
 export const GONE_DAYS = 8;
-export const GONE_HOW = ['dissolve', 'restart', 'switch', 'delete'];
+/* 'rp': moved into or out of the roleplay region, which founds the nation anew (functions/roleplay-move.js) */
+export const GONE_HOW = ['dissolve', 'restart', 'switch', 'delete', 'rp'];
 const DAY = 86400000, PARTS = ['nations', 'nationx', 'nationp', 'summaries', 'space'];
 /* a document holds at most 1 MiB: a copy larger than this is filed without its documents (copy false) */
 const COPY_MAX = 900000;
@@ -45,21 +47,25 @@ function cells(n) {
 
 /* accounts({op: 'gone', how}) from the player's own browser, just before it deletes the nation → {ok} */
 export async function noteGone(db, uid, d) {
-  const how = GONE_HOW.includes(d?.how) ? d.how : 'dissolve';
+  const how = GONE_HOW.includes(d?.how) && d.how !== 'rp' ? d.how : 'dissolve';
   const snaps = await db.getAll(...PARTS.map(c => db.doc(c + '/' + uid)));
-  const nation = snaps[0];
-  if (!nation.exists) return { ok: false };
-  const n = record(nation.data()) || {}, created = nation.createTime.toMillis(), now = Date.now();
+  if (!snaps[0].exists) return { ok: false };
+  const [id, doc] = goneRecord(uid, snaps, how, Date.now());
+  await db.doc('gone/' + id).set(doc);
+  return { ok: true };
+}
+/* the record of a nation about to go, from its five documents as read (PARTS): [its name in gone/, its content] */
+export function goneRecord(uid, snaps, how, now) {
+  const nation = snaps[0], n = record(nation.data()) || {}, created = nation.createTime.toMillis();
   /* deleted with its account: the line alone */
   const docs = how === 'delete' ? {} : Object.fromEntries(PARTS.map((c, i) => [c, snaps[i].exists ? snaps[i].data() : null]).filter(([, v]) => v));
   const copy = how !== 'delete' && size(docs) <= COPY_MAX;
   /* one record per founding: a second call for the same nation (a retry) files its latest copy in the same place */
-  await db.doc(`gone/${uid}_${created}`).set({
+  return [`${uid}_${created}`, {
     uid, name: text(nation.get('name') || n.name, 80), reg: text(nation.get('reg') || n.reg, 40), founded: Number(n.founded) || 0,
     pop: Number(nation.get('pop') ?? n.pop) || 0, rev: Number(nation.get('rev')) || 0, how, at: now, exp: Timestamp.fromMillis(now + GONE_DAYS * DAY),
     created, copy, ...(copy ? { docs } : {})
-  });
-  return { ok: true };
+  }];
 }
 
 /* the account's copies go with the account (functions/accounts.js, close); their lines stay until they expire */
@@ -122,6 +128,7 @@ export async function goneRestore(db, actor, d) {
   const ai = db.doc('accountIdentity/' + uid), a = await ai.get();
   const born = a.exists && a.get('nationGeneration') === g.get('created') && a.get('nationAt') ? a.get('nationAt') : Number(n.founded) || g.get('created');
   await ai.set({ nationGeneration: res[0].writeTime.toMillis(), nationAt: born }, { merge: true });
+  await rpRestored(db, uid, reg);
   await ref.update({ restoredAt: Date.now(), restoredBy: actor });
   await db.collection('adminAudit').add({ actor, action: 'restore', target: uid, name, reason: text(d?.reason, 300) || 'Restored a dissolved nation',
     outcome: 'completed', at: FieldValue.serverTimestamp() });

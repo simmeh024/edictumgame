@@ -42,6 +42,7 @@ import { mentors, isMtOp } from './mentors.js';
 import { looks, isLookOp } from './looks.js';
 import { newcomers, isNwOp } from './newcomers.js';
 import { roleplay, isRoleplayOp } from './roleplay.js';
+import { rpMover, isRpMoveOp, rpGate, rpLanded } from './roleplay-move.js';
 import { supply, isSupplyOp } from './supply.js';
 import { land, isLandOp } from './land.js';
 import { venture, isVentureOp } from './ventures.js';
@@ -299,6 +300,9 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   if ((e.saved.get('rev') || 0) !== follows) refuse('save_conflict', 'Another device saved this nation.');
   const control = await read('regionStatus/' + p.reg);
   if (regionClosed(control, p.reg) && !who.admin) refuse('region_disabled', regionMessage(control));
+  /* the border of the roleplay region (functions/roleplay-move.js): a nation crosses it only by the region's own move, which
+     founds it anew. Read only for a record that is new or changes its region */
+  const rpx = !inFr() && (!e.saved.exists || (e.n && e.n.reg !== p.reg)) ? await rpGate(tx, db, { uid: who.uid, saved: e.saved.exists, from: e.n && e.n.reg, to: p.reg, n, pop: p.pop, now: Date.now(), admin: who.admin === true }) : null;
   /* The room the region has (functions/efo.js, the Frontier Orchestrator). Read only when the record is new, so an
      ordinary save reads nothing more than it did; read here, inside this transaction, so the check and the count that
      follows it are one atomic step with the create and two players racing for the last place cannot both have it.
@@ -308,7 +312,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     const cfg = await efoCfg(db);
     if (cfg.monitor || cfg.enforce) {
       room = { ...(await efoRoom(tx, db, p.reg, cfg, read)), cfg };
-      if (cfg.enforce && room.full && !who.admin) efoRefuseFull(p.reg, room.cap);
+      if (cfg.enforce && room.full && !who.admin && !(rpx && rpx.free)) efoRefuseFull(p.reg, room.cap);
     }
   }
   const actor = await read('assemblyRegions/' + p.reg + '/actors/' + who.uid);
@@ -459,6 +463,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     /* the wars it begins without a casus belli (#843, functions/ca-undeclared.js): told once the save has landed */
     if (caWar.list.length) caBare = casusWarNote(tx, db, who.uid, { reg: p.reg, parts, ...caWar, sf: caGrown ? caGrown.sf : 0, now });
   }
+  if (rpx) rpx.note(tx);
   if (caWars) warSavesNote(tx, db, caWars);
   if (caSpies) spyNote(tx, db, caSpies);
   if (carry) tx.set(carry.carry, { hw: { ...carry.fh, to: who.uid } }, { mergeFields: ['hw'] });
@@ -476,7 +481,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (m && !m.i && isId(m.w) && m.w !== who.uid && !npcIds.has(m.w) && !/^(npc|office)-/.test(m.w) && typeof m.x === 'string' && m.x.trim() && Number.isSafeInteger(m.t) && m.t > 0)
       tx.set(db.doc('letters/' + who.uid + '~' + m.w + '~' + m.t), { by: who.uid, to: m.w, x: m.x.slice(0, 500), t: m.t, ts: FieldValue.serverTimestamp(), exp: Timestamp.fromMillis(now + 365 * DAY) });
   const result = { j: JSON.stringify(n), reg: p.reg, name: p.name, pop, army: p.army, cl: p.cl, updatedAt: p.updatedAt, rev: follows + 1 };
-  return { e, extra, before, result, sk: raceKeys(n, before), spKept, cqKept, xmKept, rsKept, bqKept, founded, pvp, most, now, from, room, caBare };
+  return { e, extra, before, result, sk: raceKeys(n, before), spKept, cqKept, xmKept, rsKept, bqKept, founded, pvp, most, now, from, room, caBare, rpNa: rpx && rpx.free ? rpx.na : 0 };
 }
 
 /* ── the save in one trip (src/shim.js, saveNation) ──
@@ -566,7 +571,7 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
   const paths = saveReads(uid, p.reg);
   /* the salt the founding ledger groups by (functions/efo.js): read once an instance, and only for a founding */
   const salt = d.rev === 0 ? await efoSalt(db).catch(() => '') : '';
-  let bare = [], sizes = [];
+  let bare = [], sizes = [], rpNa = 0;
   const out = await db.runTransaction(async tx => {
     const [got, who] = await Promise.all([tx.getAll(...paths.map(path => db.doc(path))), whoP]);
     const early = new Map(paths.map((path, i) => [path, got[i]]));
@@ -580,7 +585,7 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
       return { rev: sid && saved.exists && have === d.rev + 1 && saved.get('permit') === sid ? have : d.rev, at: countsFrom(Number(saved.get('pf')), millisOf(saved.get('ts'))), ...(xs.t !== undefined && x.exists ? { half: { was: x.get('j'), now: xs.t } } : {}) };
     }, early);
     const { e, result, now } = s, saved = e.saved;
-    bare = s.caBare;
+    bare = s.caBare; rpNa = s.rpNa;
     /* a private half sent as a fingerprint keeps the text stored, which must be the text the page last saved (another
        device's, or none at all, is not): otherwise the page sends the text */
     const xNow = x.exists ? x.get('j') : null, oNow = o.exists ? o.get('j') : '{}';
@@ -636,6 +641,7 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
   });
   if (bare.length) await begunTell(db, bare);
   sizeTell(uid, p.reg, sizes);
+  if (rpNa) await rpLanded(db, uid, rpNa);
   return out;
 }
 
@@ -1553,7 +1559,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   const came = Date.now();
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isRoleplayOp(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isLookOp(op) && !isNwOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isStandOp(op) && !isLeaveOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isDrillOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isRoleplayOp(op) && !isRpMoveOp(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isLookOp(op) && !isNwOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isStandOp(op) && !isLeaveOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isDrillOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1590,6 +1596,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     ...(isNwOp(op) ? [['nw:' + uid, 15, 1 / 3]] : []),
     // signing up for the roleplay region (roleplay.js): asked for twice a day at most, and a press or two
     ...(isRoleplayOp(op) ? [['rp:' + uid, 10, 1 / 5]] : []),
+    // and its move (roleplay-move.js): asked at a page's start, and a move files and clears a whole nation
+    ...(isRpMoveOp(op) ? [['rpm:' + uid, 12, 1 / 5], ...(op === 'rpMove' ? [['rpgo:' + uid, 4, 1 / 60]] : [])] : []),
     ...(isMtOp(op) ? [['mt:' + uid, 20, 1 / 2]] : []), ...(op === 'mtAsk' ? [['mta:' + uid, 5, 1 / 60]] : []),
     ...(op === 'mtReply' || op === 'mtAnswer' ? [['mtr:' + uid, 8, 1 / 10]] : []), ...(op === 'mtApply' || op === 'mtReport' ? [['mtp:' + uid, 3, 1 / 300]] : []),
     // the World Assembly Council (council.js): the page asks every minute while open; a vote, a reply or a motion is a
@@ -1780,6 +1788,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isLookOp(d.op)) return looks(db, who, d);
   if (isNwOp(d.op)) return newcomers(db, who, d);
   if (isRoleplayOp(d.op)) return roleplay(db, who, d);
+  if (isRpMoveOp(d.op)) return rpMover(db, who, d);
   if (isCouncilOp(d.op)) return council(db, who, d, { regions, eligibility, delegateOf: reg => councilDelegate(db, reg), flagsOf: ids => councilFlags(db, ids) });
   if (isSupplyOp(d.op)) return supply(db, who, d);
   if (isLandOp(d.op)) return land(db, who, d);

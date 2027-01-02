@@ -193,11 +193,12 @@ function nwmSent(r,x){
 /* from a bell, or a row of the ambassador's round: the list, with that nation shown */
 function nwmGo(uid,portal){NWM.want=uid||'';NWM.deskAt=0;MTR.tab='new';go(portal?'amb-welcome':'mentors');nwmLoad(true);}
 
-/* ── a call for mentors, in a region where many nations are founded and no mentor lives ── */
+/* ── a call for mentors, in a region where many nations are founded and no mentor lives; not in the roleplay region, whose
+   nations have all moved in ── */
 function nwmCallKept(){let v=NWM.call;if(!v)try{v=JSON.parse(localStorage.getItem('edictum.nwm.call')||'null');}catch(e){}return v&&v.u===myId()&&v.reg===REG.id?(NWM.call=v):null;}
 function nwmCallKeep(){try{localStorage.setItem('edictum.nwm.call',JSON.stringify(NWM.call));}catch(e){}}
 function nwmCallMay(now=Date.now()){
-  const n=S.nation,me=myId();if(!n||n.npc||OBS||PV||S.mode!=='world'||!S.db||typeof S.db.count!=='function'||!(now-num0(n.founded)>=3*DAY)||!(S.mentors instanceof Set)||!(S.ambs instanceof Set)||mtrMay())return false;
+  const n=S.nation,me=myId();if(!n||n.npc||rpIn(n)||OBS||PV||S.mode!=='world'||!S.db||typeof S.db.count!=='function'||!(now-num0(n.founded)>=3*DAY)||!(S.mentors instanceof Set)||!(S.ambs instanceof Set)||mtrMay())return false;
   if(!S.google&&!civicRegistered())return false;
   for(const [,m] of MTR.mentors)if(m.reg===REG.id)return false;
   for(const id of S.ambs)if(findNation(id))return false;

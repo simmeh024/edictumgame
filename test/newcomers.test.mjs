@@ -186,3 +186,17 @@ test('how it is wired in, and the game says what the server pays', () => {
   assert.match(js, /NWM_NEXT=20\*36e5/); assert.match(js, /NWM_FAIR=7\*DAY/); assert.equal(NW_NEXT, 20 * 3600000); assert.match(core, /^\/\*@eager: /);
   assert.match(read('functions/regionchat.js'), /if \(out\.id\) await nwFounded\(db, who\.uid, out\.reg, out\.nm\)/); assert.match(read('functions/accounts.js'), /'ambGreet\/'/);
 });
+
+/* docs/roleplay-region.md: a move into or out of The Crownlands founds the nation anew */
+test('a nation that moved into or out of the roleplay region is no newcomer', async () => {
+  const db = base(); on(db, 'men');
+  nation(db.D, 'moved', { reg: 'storiedrealms' }); db.D.set('rpMember/moved', { in: true, at: Date.now() - MIN });
+  nation(db.D, 'back'); db.D.set('rpMember/back', { in: false, at: Date.now() - MIN, left: Date.now() - MIN });
+  nation(db.D, 'long'); db.D.set('rpMember/long', { in: false, at: Date.now() - 20 * DAY, left: 1 });
+  const r = await newcomers(db, MEN, { op: 'nwDesk' });
+  assert.deepEqual(r.rows.map(x => x.uid).sort(), ['long', 'new1'], 'only those whose last move was long before this founding');
+  for (const uid of ['moved', 'back']) { await no(newcomers(db, MEN, { op: 'nwHold', uid }), 'nw_old'); await no(newcomers(db, MEN, { op: 'nwSend', uid, x: WORDS, box: 'b' }), 'nw_old'); }
+  await nwFounded(db, 'moved', 'storiedrealms', 'Moved'); assert.equal(bells(db, 'men').length, 0, 'nobody is told of a move'); assert.ok(!db.D.has('rcHello/moved'));
+  await nwFounded(db, 'new1', 'meridian', 'Newland'); assert.equal(bells(db, 'men').length, 1, 'and of a founding, as before');
+  nwReset(); const f = await newcomers(db, MEN, { op: 'nwFigures' }); assert.equal(f.all.n, 2, 'nor is it in the figures');
+});

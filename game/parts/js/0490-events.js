@@ -247,14 +247,19 @@ let modTold=false;
 function modNotice(){
   const due=!!renDue();if(due!==REN.on){REN.on=due;quietRender();}
   const m=S.mod&&S.mod[S.uid];if(OBS||!m||!S.nation)return;
-  if(m.removed&&(S.nation.founded||0)<m.removed){modRemoved(m);return;}
+  if(m.removed&&(S.nation.founded||0)<m.removed&&!modMoved(m,S.nation)){modRemoved(m);return;}
   if(due&&!renDue().clash){renNotice(m);return;}
   if(!m.hidden||modTold)return;modTold=true;
   toast(`A moderator has hidden ${S.nation.name} from other players${m.note?': '+m.note:''}. If you think this is a mistake, create a support ticket on the Help page or write to ${CONTACT}.`);
 }
+/* a nation founded with the ticket the mark speaks of (m.rp, a move into or out of the roleplay region) is the new one,
+   whatever this device's clock says */
+const modMoved=(m,n)=>!!(m.rp&&n.rp&&n.rp.k===m.rp);
 function modRemoved(m){
   const nm=S.nation?S.nation.name:'Your nation';
   S.nation=null;saveLocal(null);S.view='nation';S.draft=newDraft();
+  /* gone because it moves: the founding page in the other region takes over (rpmResume, 2027-01-13-roleplay-move.js) */
+  if(m.rp){S.rpw=m.rp;render();return;}
   setTimeout(()=>toastFirst(`A moderator removed ${nm}${m.note?': '+m.note:''}. ${S.banned?'This account is banned from Edictum.':'You can found a new nation.'} If you think this is a mistake, create a support ticket on the Help page or write to ${CONTACT}.`),0);
   render();
 }

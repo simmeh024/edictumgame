@@ -78,7 +78,7 @@ const ADM_NAV=[
     ['admin-regions','Region control'],
     ['admin-forbidden','Forbidden Reach'],
     ['admin-efo','Frontier Orchestrator'],
-    ['admin-roleplay','Roleplay sign-ups']]},
+    ['admin-roleplay','Roleplay region',null,'','m']]},
   {g:'publish',l:'Publishing',items:[
     ['admin-news','Development news'],
     ['admin-edicts','All edicts'],
@@ -126,7 +126,7 @@ const ADM_NAV_WORDS={
   'admin-regions':'regions region control maintenance open close front page default newcomers',
   'admin-forbidden':'forbidden reach test region testers',
   'admin-efo':'frontier orchestrator new land map expansion',
-  'admin-roleplay':'roleplay role play rp crownlands sign up signups signed list promise',
+  'admin-roleplay':'roleplay role play rp crownlands sign up signups signed list promise warn warning move out ban unban region players',
   'admin-news':'news development devnews posts announcements write',
   'admin-edicts':'edicts issues all edicts',
   'admin-srvpages':'pages server kept packs versions switch upload research furthest nations',

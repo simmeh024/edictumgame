@@ -17,7 +17,9 @@ founded" list.
 
 - **The list** (Mentor Desk › Newcomers; the portal's Ambassador's desk › Newcomers) has every nation founded in the last
   three days: its region, when it was founded and last online, and who has welcomed it. The mentor's own region comes first.
-  It never shows how anyone signs in, an email or an address.
+  It never shows how anyone signs in, an email or an address. A nation founded again by a move into or out of the
+  roleplay region (`rpMember/{uid}.at`, docs/roleplay-region.md) is not on it, rings no bell, gets no welcome and is in no
+  figure: its player is no newcomer. It keeps `n.nwb`, so a box opened before the move is not given twice.
 - **Who may take one.** The region's own mentors at once. Anyone else once the nation is five minutes old, or at once while
   nobody from that region is on duty.
 - **Write a welcome** keeps the nation for that mentor for 15 minutes. With no letter sent by then it is free again.

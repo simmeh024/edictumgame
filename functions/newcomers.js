@@ -58,6 +58,11 @@ const line = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f
 const para = (v, max) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, max) : '';
 const invalid = x => { throw new HttpsError('invalid-argument', x); };
 const greetRef = (db, uid) => db.doc('ambGreet/' + uid);
+/* a nation founded again by a move into or out of the roleplay region (functions/roleplay-move.js) is no newcomer: its
+   rpMember/{uid}.at is when it last moved, and the founding f is that move's. It is on no desk, in no figure, and nobody
+   is told of it */
+export const nwMoved = (at, f) => num(at) > 0 && num(at) > f - HOUR;
+const rpCame = async (db, since) => new Map((await db.collection('rpMember').where('at', '>', since).select('at').get()).docs.map(s => [s.id, num(s.get('at'))]));
 
 /* ── the record, read (pure, for the tests) ── */
 
@@ -123,9 +128,11 @@ async function listOf(db, now) {
   const L = listIn(db);
   if (L.kept && now - L.kept.at < 45000) return L.kept;
   const sum = db.collection('summaries');
-  const [fresh, asks, online] = await Promise.all([sum.where('f', '>', now - NW_SPAN).orderBy('f', 'desc').limit(LIST_MAX).select('name', 'reg', 'pop', 't', 'f').get(),
+  /* those who moved take no newcomer's place on the list */
+  const came = await rpCame(db, now - NW_SPAN - HOUR);
+  const [all, asks, online] = await Promise.all([sum.where('f', '>', now - NW_SPAN).orderBy('f', 'desc').limit(LIST_MAX + Math.min(came.size, 1000)).select('name', 'reg', 'pop', 't', 'f').get(),
     db.collection('ambGreet').where('sw', '>', now - NW_KEEP).limit(40).select().get(), mtDeskOnline(db, now)]);
-  const have = new Set(fresh.docs.map(s => s.id)), more = asks.docs.filter(s => !have.has(s.id));
+  const fresh = { docs: all.docs.filter(s => !nwMoved(came.get(s.id), num(s.get('f')))).slice(0, LIST_MAX) }, have = new Set(fresh.docs.map(s => s.id)), more = asks.docs.filter(s => !have.has(s.id) && !came.has(s.id));
   const docs = fresh.docs.concat(more.length ? (await db.getAll(...more.map(s => db.doc('summaries/' + s.id)))).filter(s => s.exists) : []);
   const got = docs.length ? await db.getAll(...docs.flatMap(s => [greetRef(db, s.id), db.doc('presence/' + s.id)])) : [];
   const duty = {};
@@ -168,8 +175,8 @@ async function nwDesk(db, who, d, me) {
 /* what both nwHold and nwSend check of the nation, read in their transaction */
 async function target(tx, db, who, uid, now, me) {
   const ref = greetRef(db, uid);
-  const [g, sum, nat, idn, mod, ban, block, seenA, seenB, stats] = await tx.getAll(ref, db.doc('summaries/' + uid), db.doc('nations/' + uid), db.doc('accountIdentity/' + uid), db.doc('mod/' + uid),
-    db.doc('bans/' + uid), db.doc('lblock/' + uid + '~' + who.uid), db.doc('accountSeen/' + uid), db.doc('accountSeen/' + who.uid), db.doc('mentorStats/' + who.uid));
+  const [g, sum, nat, idn, mod, ban, block, seenA, seenB, stats, rpm] = await tx.getAll(ref, db.doc('summaries/' + uid), db.doc('nations/' + uid), db.doc('accountIdentity/' + uid), db.doc('mod/' + uid),
+    db.doc('bans/' + uid), db.doc('lblock/' + uid + '~' + who.uid), db.doc('accountSeen/' + uid), db.doc('accountSeen/' + who.uid), db.doc('mentorStats/' + who.uid), db.doc('rpMember/' + uid));
   if (!sum.exists || !nat.exists) refuse('nw_gone', 'That nation is no longer there.');
   if (ban.exists || mod.exists && mod.get('hidden')) refuse('nw_gone', 'That nation is under moderation, so nobody can write to it now.');
   if (block.exists) refuse('nw_block', 'That nation takes no letters from you.');
@@ -179,7 +186,7 @@ async function target(tx, db, who, uid, now, me) {
   if (s.st === 'done') refuse('nw_taken', `${s.by === who.uid ? 'You have' : (s.nm || 'Another mentor') + ' has'} already welcomed this nation.`);
   if (nwOfNation(v, { f, born }) && v.sw && !v.left && v.by === who.uid) refuse('nw_swap', 'This nation asked for another mentor.');
   const again = nwOfNation(v, { f, born }) && !!v.sw;
-  if (!again && now - born > NW_SPAN + HOUR) refuse('nw_old', 'That nation is no longer new.');
+  if (!again && (now - born > NW_SPAN + HOUR || rpm.exists && nwMoved(rpm.get('at'), born))) refuse('nw_old', 'That nation is no longer new.');
   /* one box for an account, ever: bx stays on the record whoever welcomes it next (had) */
   const had = !!(v && (v.bx || v.had));
   /* a box not yet opened in full stays the nation's when another mentor takes over */
@@ -248,9 +255,9 @@ async function nwWords(db, who, d) {
 async function nwFigures(db, who) {
   const L = listIn(db), now = Date.now();
   if (!L.fig || now - L.fig.at > HOUR) {
-    const qs = await db.collection('summaries').where('f', '>', now - FIG_DAYS * DAY).orderBy('f', 'desc').limit(FIG_MAX).select('f', 't').get(), rows = [];
-    for (let i = 0; i < qs.docs.length; i += 300) {
-      const part = qs.docs.slice(i, i + 300), got = await db.getAll(...part.flatMap(s => [greetRef(db, s.id), db.doc('rcHello/' + s.id)]));
+    const [qs, came] = await Promise.all([db.collection('summaries').where('f', '>', now - FIG_DAYS * DAY).orderBy('f', 'desc').limit(FIG_MAX).select('f', 't').get(), rpCame(db, now - FIG_DAYS * DAY - HOUR)]), docs = qs.docs.filter(s => !nwMoved(came.get(s.id), num(s.get('f')))), rows = [];
+    for (let i = 0; i < docs.length; i += 300) {
+      const part = docs.slice(i, i + 300), got = await db.getAll(...part.flatMap(s => [greetRef(db, s.id), db.doc('rcHello/' + s.id)]));
       part.forEach((s, j) => {
         const v = got[2 * j].exists ? got[2 * j].data() : null, du = got[2 * j + 1].exists ? got[2 * j + 1].get('du') : undefined, f = num(s.get('f')), ok = !!v && v.wrote === true && nwOfNation(v, { f });
         rows.push({ uid: s.id, f, t: num(s.get('t')), at: ok ? num(v.t) : 0, by: ok ? v.by : '', rp: false, ...(Number.isFinite(du) ? { du } : {}) });
@@ -320,7 +327,9 @@ async function tell(db, reg, but, x, uid, now) {
 /* a nation was founded and the region's chat has said so (functions/regionchat.js, rcHello, once for a nation): the
    mentors on duty hear of it, and how many there were is kept beside that welcome, for the figures */
 export async function nwFounded(db, uid, reg, nm) {
-  const now = Date.now(), du = await tell(db, reg, new Set([uid]), `${nm} has just been founded in ${REG_NAME.get(reg) || 'the world'}. Be the first to write to them.`, uid, now);
+  const now = Date.now(), M = await db.doc('rpMember/' + uid).get();
+  if (M.exists && now - num(M.get('at')) < HOUR) return;
+  const du = await tell(db, reg, new Set([uid]), `${nm} has just been founded in ${REG_NAME.get(reg) || 'the world'}. Be the first to write to them.`, uid, now);
   await db.doc('rcHello/' + uid).set({ du }, { merge: true });
   listStale(db);
 }
