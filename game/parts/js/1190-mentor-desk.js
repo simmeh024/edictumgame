@@ -31,7 +31,7 @@ const mtrMonthKey=t=>{const d=new Date(t);return d.getUTCFullYear()+'-'+String(d
 const mtrLastMonth=(now=Date.now())=>{const d=new Date(now);return mtrMonthKey(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,15));};
 function mtrMotm(id){const m=MTR.month;return !!id&&!!m&&m.uid===id&&m.m===mtrLastMonth();}
 function mentorPillOf(id){const m=mtrMotm(id);
-  return `<span class="staff-pill mentor${m?' motm':''}" title="${m?'Mentor of the Month: the mentor players thanked most last month':'An Edictum Mentor, who answers players’ questions about the game'}">${MENTOR_SVG}${m?'Mentor of the Month':'Edictum Mentor'}</span>`;}
+  return `<span class="staff-pill mentor${m?' motm':''}" title="${m?'Mentor of the Month: the mentor who helped players most last month':'An Edictum Mentor, who answers players’ questions about the game'}">${MENTOR_SVG}${m?'Mentor of the Month':'Edictum Mentor'}</span>`;}
 /* the light blue pill beside a name: a mentor's, and last month's winner's even when they are an ambassador */
 function mtrPillOf(id){return isMentorId(id)||mtrMotm(id)?mentorPillOf(id):'';}
 /* mentorish: an admin, a moderator, an ambassador or a mentor, in their own game (never a preview, an observer or a
@@ -79,7 +79,7 @@ function mtrListen(){
   if(page)mtrSub('pub:duty',S.db.collection('mentorDuty'),qs=>{
     const m=new Map();for(const d of qs.docs){const v=d.data()||{};m.set(d.id,{on:v.on===true,t:Number(v.t)||0});}MTR.duty=m;mtrRepaint(['gethelp','mentors']);});
   mtrSub('pub:month',S.db.doc('mentorMonth/current'),s=>{const v=s.exists?s.data()||{}:null;
-    MTR.month=v&&typeof v.uid==='string'?{uid:v.uid,nm:String(v.nm||'').slice(0,80),m:String(v.m||''),th:Number(v.th)||0,s:Number(v.s)||0}:null;mtrRepaint(['gethelp','mentors','nation','visit']);});
+    MTR.month=v&&typeof v.uid==='string'?{uid:v.uid,nm:String(v.nm||'').slice(0,80),m:String(v.m||''),th:Number(v.th)||0,k:Number(v.k)||0,s:Number(v.s)||0}:null;mtrRepaint(['gethelp','mentors','nation','visit']);});
   if(OBS)return;
   mtrSub('mine:req',S.db.collection('helpReq').where('by','==',uid).limit(40),qs=>{
     const was=new Map(MTR.mine.map(r=>[r.id,r]));MTR.mine=qs.docs.map(mtrReq).sort((a,b)=>b.la-a.la);
@@ -169,7 +169,7 @@ function mtrFrame(v,body,top){
   return `<div class="mtr mtr-desk" data-v="${esc(v)}"><header class="vh"><p class="eyebrow">${esc(MT_ROLE_W[role])}</p><h1>Mentor Desk</h1>
     <div class="mtr-duty"><button type="button" class="mtr-sw${on?' on':''}" data-mtr="duty" aria-pressed="${on}"><span class="mtr-sw-k" aria-hidden="true"></span>${on?'On duty':'Off duty'}</button>
       <span class="hint">${on?'Players see you under “online now” on Get help, and can ask you directly.':'Switch on when you have a few minutes to answer: players see who is online.'}</span></div>
-    ${m?`<p class="mtr-motm">${mentorPillOf(m.uid)} <b>${esc(m.nm||mtrName(m.uid))}</b> is Mentor of the Month, with ${m.th} ${m.th===1?'thank':'thanks'} in ${esc(mtrMonthW(m.m))}.</p>`:''}</header>
+    ${m?`<p class="mtr-motm">${mentorPillOf(m.uid)} <b>${esc(m.nm||mtrName(m.uid))}</b> is Mentor of the Month, with ${m.th} ${m.th===1?'thank':'thanks'}${m.k?` and ${m.k} ${m.k===1?'newcomer':'newcomers'} who stayed`:''} in ${esc(mtrMonthW(m.m))}.</p>`:''}</header>
     <div class="gv-tabs mtr-tabs" role="tablist" aria-label="Mentor Desk">${MT_TABS.map(([k,l])=>tab(k,l,c[k])).join('')}${mtrAmb()?MT_AMB_TABS.map(([k,l])=>tab(k,l,k==='second'?c.second:k==='apps'?c.apps:0)).join(''):''}</div>
     ${typeof ambOk==='function'&&ambOk()?`<div class="gv-tabs mtr-tabs mtr-tabs2" role="tablist" aria-label="The ambassador’s round">${MT_AMB_DESK.map(([k,l])=>tab(k,l,k==='amb'&&typeof ambWaiting==='function'?ambWaiting():0,'amb')).join('')}</div>`:''}
     ${top||''}
@@ -639,7 +639,7 @@ Thank you for helping.`+end;
   if(l.k==='removed')return to+`You are no longer an Edictum Mentor.${x?`\n\nThe reason: “${x}”`:''}\n\nIf you think this is a mistake, write to us from the Help page.`+end;
   if(l.k==='reminder')return to+`We have not seen you on the Mentor Desk for 30 days. If you would like to stay a mentor, answer a request or switch on duty within the next week. After that the role lapses, though you may always apply again.${x?`\n\n${x}`:''}`+end;
   if(l.k==='lapsed')return to+`After 37 days away from the Mentor Desk, your mentor role has lapsed. Thank you for the help you gave. You may apply again from the Get help page whenever you like.`+end;
-  if(l.k==='motm')return to+`You are Mentor of the Month${x?` for ${x}`:''}: the players thanked you more than anyone. For the whole of this month the light blue pill beside your name carries a gold star, and your name stands at the top of the Mentor Desk.\n\nThank you.`+end;
+  if(l.k==='motm')return to+`You are Mentor of the Month${x?` for ${x}`:''}: you helped the players more than anyone. For the whole of this month the light blue pill beside your name carries a gold star, and your name stands at the top of the Mentor Desk.\n\nThank you.`+end;
   if(l.k==='nudge')return to+`A note from ${nm||'an ambassador'}, an Edictum Ambassador, about your work on the Mentor Desk${x?`:\n\n“${x}”`:'.'}\n\nYou can answer them by letter, or in the mentors’ chat.`+end;
   if(l.k==='coach')return to+`Some feedback on your first week as a mentor, from ${nm||'an ambassador'}, an Edictum Ambassador${x?`:\n\n“${x}”`:'.'}\n\nEvery new mentor gets a little. It is meant kindly, and only you can read it.`+end;
   return to+x+end;

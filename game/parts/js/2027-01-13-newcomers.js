@@ -3,15 +3,19 @@
    each of them a welcome in their own voice, with a gift box: "direct contact with other human". The rules are the
    server's (functions/newcomers.js, the civic ops nw…), and one document tells a new nation all of it: ambGreet/{uid}.
 
-   Here: what the new nation sees (the letter that opens on its screen with a box to open and a field to write back, and
-   the bar on its Nation page for two weeks), what the desk asks the server (the list, the figures; its pages are
+   Here: what the new nation sees (the letter that opens on its screen with a box to open and a field to write back, the
+   bar on its Nation page for two weeks with "Did your mentor help?" after three days, and before any of it the language
+   it reads best), what the desk asks the server (the list, the figures; its pages are
    game/lazy/mentor.js), fair play (no offers from a mentor in the first week), and the call for mentors in a region that
    has none. Prefix nwm. */
-const NWM_LOOK=17*DAY,NWM_NEXT=20*36e5,NWM_FAIR=7*DAY,NWM_CALL=20,NWM_SILENT=14*DAY;
+const NWM_LOOK=17*DAY,NWM_HELP=3*DAY,NWM_YOUNG=3*DAY,NWM_NEXT=20*36e5,NWM_FAIR=7*DAY,NWM_CALL=20,NWM_SILENT=14*DAY;
 /* the boxes (NW_BOX in functions/newcomers.js says the same; test/newcomers.test.mjs holds them together) */
 const NWM_BOX={b:{n:'The Builder’s box',r:{timber:30,iron:30}},m:{n:'The Merchant’s box',r:{goods:30,oil:30}},s:{n:'The Statesman’s box',r:{lc:2}}};
-const NWM={u:'',me:null,later:false,re:'',sent:false,ask:null,busy:'',err:'',
+const NWM_LANGS=[['en','English','English'],['fr','Français','French'],['es','Español','Spanish']];
+const nwmLangW=l=>(NWM_LANGS.find(x=>x[0]===l)||[])[2]||'';
+const NWM={u:'',me:null,lg:'',lgAt:0,later:false,re:'',sent:false,ask:null,busy:'',err:'',
   desk:null,deskAt:0,deskBusy:false,deskErr:'',hold:null,w:null,p:'',box:'b',keep:true,want:'',all:false,fig:null,figAt:0,figBusy:false,figErr:'',fair:new Map(),fairU:'',
+  give:null,hrs:null,cover:null,coverAt:0,coverBusy:false,coverErr:'',
   call:null,callBusy:false};
 /* what a box, or one half of it, holds, in words */
 function nwmWords(k,half){const r=(NWM_BOX[k]||{}).r||{},d=half?2:1;
@@ -21,12 +25,12 @@ function nwmWords(k,half){const r=(NWM_BOX[k]||{}).r||{},d=half?2:1;
 function nwmRead(v){
   if(!v||v.wrote!==true||typeof v.by!=='string'||!v.by)return null;const t=num0(v.t);
   return {by:v.by,nm:String(v.nm||'A mentor').slice(0,80),r:['mentor','amb','mod','admin'].includes(v.r)?v.r:'mentor',mr:String(v.mr||''),t,x:String(v.x||'').slice(0,1500),bx:NWM_BOX[v.bx]?v.bx:'',bt:num0(v.bt)||t,
-    o1:num0(v.o1),o2:num0(v.o2),sn:num0(v.sn),sw:num0(v.sw),left:v.left===true,rp:!!v.rp,until:num0(v.until)||t+14*DAY};
+    o1:num0(v.o1),o2:num0(v.o2),sn:num0(v.sn),sw:num0(v.sw),left:v.left===true,gave:v.gave===true,th:num0(v.th),pb:v.pb&&typeof v.pb==='object'?{u:String(v.pb.u||''),t:num0(v.pb.t)}:null,rp:!!v.rp,until:num0(v.until)||t+14*DAY};
 }
 function nwmListen(){
-  const n=S.nation;if(NWM.u!==S.uid){NWM.u=S.uid;NWM.me=null;NWM.later=false;NWM.ask=null;NWM.sent=false;NWM.re='';}
+  const n=S.nation;if(NWM.u!==S.uid){NWM.u=S.uid;NWM.me=null;NWM.lg='';NWM.later=false;NWM.ask=null;NWM.sent=false;NWM.re='';}
   if(!S.db||!S.uid||S.mode!=='world'||PV||OBS||!n||n.npc||!(mtrNow()-num0(n.founded)<NWM_LOOK))return;
-  mtrSub('mine:welcome',S.db.doc('ambGreet/'+S.uid),s=>{const v=nwmRead(s.exists?s.data()||{}:null),o=NWM.me;if(v&&o&&v.t!==o.t&&v.by!==o.by){NWM.sent=false;NWM.later=false;}NWM.me=v;/* another mentor's letter */if(S.view==='nation')quietRender();nwmPaint();});
+  mtrSub('mine:welcome',S.db.doc('ambGreet/'+S.uid),s=>{const d=s.exists?s.data()||{}:null,v=nwmRead(d),o=NWM.me;NWM.lg=d&&NWM_LANGS.some(x=>x[0]===d.lg)?d.lg:'';if(v&&o&&v.t!==o.t&&v.by!==o.by){NWM.sent=false;NWM.later=false;}NWM.me=v;/* another mentor's letter */if(S.view==='nation')quietRender();nwmPaint();});
 }
 mtrListen=(f=>function(){const r=f.apply(this,arguments);try{nwmListen();nwmFairLoad();}catch(e){}return r;})(mtrListen);
 /* the welcome this nation still has: not one written to a nation its player dissolved before it */
@@ -35,7 +39,7 @@ const nwmGot=h=>!!(S.nation&&num0(S.nation.nwb)&h);
 /* which half can be opened now: 1, 2, or 0 */
 function nwmReady(v,now=Date.now()){return !v||!v.bx?0:!nwmGot(1)?1:!nwmGot(2)&&now>=v.bt+NWM_NEXT?2:0;}
 const nwmPill=v=>v.r==='amb'?AMB_PILL:v.r==='mod'?MOD_PILL:v.r==='admin'?STAFF_PILL:mentorPillOf(v.by);
-function nwmDue(now=Date.now()){const v=nwmMine(now);return !!v&&(!v.sw||v.left&&!!v.x)&&!NWM.later&&(!v.sn||nwmReady(v,now)>0);}
+function nwmDue(now=Date.now()){const v=nwmMine(now);return !!v&&(!v.sw||(v.left||v.gave)&&!!v.x)&&!NWM.later&&(!v.sn||nwmReady(v,now)>0);}
 /* the box as it stands: one half to open, or what came out and when the other half opens */
 function nwmBoxHTML(v){
   if(!v.bx)return '';
@@ -110,16 +114,56 @@ setInterval(()=>{try{
   const a=document.activeElement;if(!nwmDue()||document.getElementById('nwm')||document.querySelector('.m50-bg,dialog[open]')||a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))return;
   nwmShow();}catch(e){}},2000);
 
+/* ── the language its player reads best, for the one who writes to it ──
+   Asked once, in a nation's first three days; a game set to French or Spanish says so by itself. The choice is kept in this
+   browser and sent once the nation is saved (ambGreet/{uid}.lg, the server's) */
+const NWM_LG='edictum.nwm.lang';
+function nwmLangKept(){try{const v=JSON.parse(localStorage.getItem(NWM_LG)||'null');return v&&v.u===S.uid&&NWM_LANGS.some(x=>x[0]===v.l)?v:null;}catch(e){return null;}}
+const nwmLangKeep=(l,sent)=>{try{localStorage.setItem(NWM_LG,JSON.stringify({u:S.uid,l,...(sent?{s:1}:{})}));}catch(e){}};
+function nwmLangSet(l){nwmLangKeep(l);NWM.lgAt=0;nwmLangSend();}
+/* the choice as it stands: one just made, else what the server has */
+const nwmLangNow=()=>{const k=nwmLangKept();return k&&!k.s?k.l:NWM.lg;};
+/* (a nation founded again by a move into or out of the roleplay region, which names its ticket, is no newcomer) */
+const nwmYoung=(now=mtrNow())=>{const n=S.nation;return !!(n&&!n.npc&&!(n.rp&&n.rp.k&&n.rp.k!=='new')&&!OBS&&!PV&&S.mode==='world'&&S.uid&&now-num0(n.founded)<NWM_YOUNG);};
+function nwmLangSend(){
+  const n=S.nation,k=nwmLangKept(),own=!k&&!NWM.lg&&!NWM.me&&uiLang()!=='en'&&nwmYoung(),l=k&&!k.s?k.l:own?uiLang():'';
+  if(!l||!MTR.L['mine:welcome']||!(num0(n&&n._rev)>0)||OBS||PV||S.mode!=='world'||mtrNow()-NWM.lgAt<6e4)return;
+  if(l===NWM.lg){nwmLangKeep(l,true);return;}
+  NWM.lgAt=mtrNow();mtrCall({op:'nwLang',l}).then(()=>{NWM.lg=l;nwmLangKeep(l,true);},()=>{});
+}
+setInterval(()=>{try{if(nwmYoung()||NWM.me&&NWM.me.sw)nwmLangSend();}catch(e){}},5000);
+function nwmLangAsk(){return NWM_LANGS.map(([k,l])=>`<button type="button" class="btn ghost small" lang="${k}" data-nwm-me="lang" data-v="${k}"${nwmLangNow()===k?' aria-pressed="true"':''}>${l}</button>`).join('');}
+function nwmLangBar(){
+  if(!nwmYoung()||nwmMine()||NWM.lg||nwmLangKept()||uiLang()!=='en')return '';
+  return `<section class="nwm-bar nwm-lang" aria-labelledby="nwm-lh"><div class="nwm-bx"><p class="nwm-h" id="nwm-lh">A mentor may write to you in your first days</p><p>Which language do you read best?</p></div><div class="row">${nwmLangAsk()}</div></section>`;
+}
+
+/* ── "Did your mentor help?", three days after the letter, once for each mentor ──
+   A no stays out of the record the mentor's game can read, so it is remembered in this browser, and by the server */
+const nwmHelpKept=v=>{try{return localStorage.getItem('edictum.nwm.help')===S.uid+':'+v.t;}catch(e){return false;}};
+const nwmHelpDue=(v,now=mtrNow())=>!!v&&!v.sw&&v.sn>0&&!v.th&&now-v.t>=NWM_HELP&&!nwmHelpKept(v);
+async function nwmHelp(y){
+  const v=nwmMine();if(!v||NWM.busy)return;NWM.busy='help';NWM.err='';render();
+  try{const r=await mtrCall({op:'nwThank',y});try{localStorage.setItem('edictum.nwm.help',S.uid+':'+v.t);}catch(e){}
+    if(r&&r.again)toast('You had answered this before.');else if(y)toast(`${v.nm} hears that they helped you.`);else NWM.ask={k:'no',x:''};}
+  catch(e){NWM.err=(e&&e.message)||'That did not work. Try again in a moment.';}
+  NWM.busy='';render();
+}
+
 /* ── "Your mentor", above the Nation page for two weeks ── */
 function nwmBar(){
   const v=nwmMine();if(!v)return '';const q=NWM.ask,busy=!!NWM.busy,h=nwmReady(v);
-  /* another mentor is to come: asked for, or because this one lost the role (left; 'gone', its account closed). The box stays the nation's */
-  if(v.sw)return `<section class="nwm-bar" aria-label="Your mentor"><div class="nwm-bx"><p class="nwm-h">${v.left?'Your mentor has stopped':'You asked for another mentor'}</p><p>${v.left?(v.by!=='gone'?esc(v.nm)+' is no longer a mentor. ':'')+'Your nation is back on the mentors’ list.':'The mentors can see it on their list.'} The next one to write to you is your mentor from then on.</p></div>${h?'<div class="row"><button type="button" class="btn small" data-nwm-me="show">Open the gift box</button></div>':''}</section>`;
+  /* another mentor is to come: asked for, because this one lost the role (left; 'gone', its account closed), or put back on
+     the list by them (gave). The box stays the nation's */
+  if(v.sw)return `<section class="nwm-bar" aria-label="Your mentor"><div class="nwm-bx"><p class="nwm-h">${v.left?'Your mentor has stopped':v.gave?'Your next mentor will write to you':'You asked for another mentor'}</p><p>${v.left||v.gave?(v.gave?esc(v.nm)+' cannot be your mentor any longer. ':v.by!=='gone'?esc(v.nm)+' is no longer a mentor. ':'')+'Your nation is back on the mentors’ list.':'The mentors can see it on their list.'} The next one to write to you is your mentor from then on.</p></div>${h?'<div class="row"><button type="button" class="btn small" data-nwm-me="show">Open the gift box</button></div>':''}
+    <div class="nwm-ask nwm-lang"><p>The language you read best:</p><div class="row">${nwmLangAsk()}</div></div></section>`;
   return `<section class="nwm-bar" aria-labelledby="nwm-bh"><div class="nwm-bx"><p class="nwm-h" id="nwm-bh">Your mentor: ${esc(v.nm)} ${rgcRoleIc(nwmPill(v))}</p>
       <p>${h===2?'The second half of your gift box is ready.':h===1?'There is a gift box for you to open.':'Ask anything about the game. They wrote to you '+esc(rel(v.t))+'.'}</p></div>
     <div class="row">${h?'<button type="button" class="btn small" data-nwm-me="show">Open the gift box</button>':''}<button type="button" class="btn${h?' ghost':''} small" data-nwm-me="write">Write to them</button>${h?'':'<button type="button" class="btn ghost small" data-nwm-me="show">Read their letter</button>'}
       <button type="button" class="linkish small" data-nwm-me="other"${busy?' disabled':''}>Ask for another mentor</button>${v.rp?'':`<button type="button" class="linkish small" data-nwm-me="report"${busy?' disabled':''}>Report</button>`}</div>
-    ${q?`<div class="nwm-ask">${q.k==='other'?`<p>Ask for another mentor? ${esc(v.nm)} is not told why. Your gift box stays yours.</p>`
+    ${!q&&nwmHelpDue(v)?`<div class="nwm-ask nwm-help"><p><b>Did ${esc(v.nm)} help you?</b> A yes thanks them. They are not told about a no.</p><div class="row"><button type="button" class="btn small" data-nwm-me="help-yes"${busy?' disabled':''}>Yes, thank them</button><button type="button" class="btn ghost small" data-nwm-me="help-no"${busy?' disabled':''}>Not really</button></div><p class="err" role="alert">${esc(NWM.err)}</p></div>`:''}
+    ${q&&q.k==='no'?`<div class="nwm-ask"><p>Thank you for saying so. Would you like another mentor? ${esc(v.nm)} is not told why, and your gift box stays yours.</p><div class="row"><button type="button" class="btn small" data-nwm-me="ask-yes"${busy?' disabled':''}>Ask for another</button><button type="button" class="btn ghost small" data-nwm-me="ask-no">Stay with ${esc(v.nm)}</button></div><p class="err" role="alert">${esc(NWM.err)}</p></div>`
+      :q?`<div class="nwm-ask">${q.k==='other'?`<p>Ask for another mentor? ${esc(v.nm)} is not told why. Your gift box stays yours.</p>`
       :`<label class="lbl" for="nwm-rx">What went wrong? The Edictum team reads it with their letter. They also read it if a mentor asks you for trades, land or an alliance in your first week.</label><textarea class="input" id="nwm-rx" rows="3" maxlength="1000">${esc(q.x)}</textarea>`}
       <div class="row"><button type="button" class="btn small" data-nwm-me="ask-yes"${busy?' disabled':''}>${q.k==='other'?'Ask for another':'Send the report'}</button><button type="button" class="btn ghost small" data-nwm-me="ask-no">Cancel</button></div><p class="err" role="alert">${esc(NWM.err)}</p></div>`:''}</section>`;
 }
@@ -127,11 +171,11 @@ async function nwmAskSend(){
   const q=NWM.ask;if(!q||NWM.busy)return;const x=String(q.x||'').trim();
   if(q.k==='report'&&x.length<10){NWM.err='Say in a sentence or two what went wrong.';render();return;}
   NWM.busy='ask';NWM.err='';render();
-  try{await mtrCall(q.k==='other'?{op:'nwOther'}:{op:'nwReport',x});NWM.ask=null;toast(q.k==='other'?'The mentors can see that you asked.':'Your report is with the Edictum team.');}
+  try{await mtrCall(q.k!=='report'?{op:'nwOther'}:{op:'nwReport',x});NWM.ask=null;toast(q.k!=='report'?'The mentors can see that you asked.':'Your report is with the Edictum team.');}
   catch(e){NWM.err=(e&&e.message)||'That did not work. Try again in a moment.';}
   NWM.busy='';render();
 }
-nationView=(f=>function(){const h=f.apply(this,arguments);if(myFall())return h;try{return nwmBar()+nwmCallBar()+h;}catch(e){return h;}})(nationView);
+nationView=(f=>function(){const h=f.apply(this,arguments);if(myFall())return h;try{return nwmBar()+nwmLangBar()+nwmCallBar()+h;}catch(e){return h;}})(nationView);
 document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='nwm-re')NWM.re=t.value;else if(t.id==='nwm-rx'&&NWM.ask)NWM.ask.x=t.value;});
 document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='nwm-f')return;e.preventDefault();nwmAnswer();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('nwm')){e.stopPropagation();nwmClose();}},true);
@@ -144,6 +188,8 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   else if(a==='other'||a==='report'){NWM.ask={k:a,x:''};NWM.err='';render();const f=document.getElementById('nwm-rx');if(f)f.focus();}
   else if(a==='ask-no'){NWM.ask=null;NWM.err='';render();}
   else if(a==='ask-yes')nwmAskSend();
+  else if(a==='help-yes'||a==='help-no')nwmHelp(a==='help-yes');
+  else if(a==='lang'){nwmLangSet(el.dataset.v);toast(`Mentors can see that you read ${nwmLangW(el.dataset.v)} best.`);render();}
   else if(a==='call-yes'){MTR.applyOpen=true;go('gethelp');}
   else if(a==='call-no'){NWM.call={...(NWM.call||{}),hide:Date.now()};nwmCallKeep();render();}
 });
@@ -159,8 +205,10 @@ function nwmFairLoad(){
 const nwmFairTo=id=>mtrNow()-num0(NWM.fair.get(id))<NWM_FAIR;
 proposeDeal=(f=>function(){const w=S.trade&&S.trade.w;if(w&&nwmFairTo(w)){S.tradeMsg=NWM_FAIR_X;render();return;}return f.apply(this,arguments);})(proposeDeal);
 /* and the new nation's own game shows no such offer, should a page be made to send one */
-collectDeals=(f=>function(){const o=f.apply(this,arguments),v=NWM.me;if(!v||!(mtrNow()-v.t<NWM_FAIR)||!Array.isArray(o.pending))return o;
-  const me=myId();return o.pending.some(p=>p.from===v.by&&p.to===me)?{...o,pending:o.pending.filter(p=>p.from!==v.by||p.to!==me)}:o;})(collectDeals);
+collectDeals=(f=>function(){const o=f.apply(this,arguments),v=NWM.me;if(!v||!Array.isArray(o.pending))return o;
+  /* the mentor's, and those of one they took over from */
+  const me=myId(),now=mtrNow(),not=p=>p.to===me&&(p.from===v.by&&now-v.t<NWM_FAIR||!!v.pb&&p.from===v.pb.u&&now-v.pb.t<NWM_FAIR);
+  return o.pending.some(not)?{...o,pending:o.pending.filter(p=>!not(p))}:o;})(collectDeals);
 
 /* ── the desk: what it asks the server (the pages are game/lazy/mentor.js) ── */
 function nwmLoad(force){
@@ -174,15 +222,23 @@ function nwmFigLoad(){
   mtrCall({op:'nwFigures'}).then(d=>{NWM.fig=d&&d.all?d:null;},e=>{NWM.figErr=(e&&e.message)||'The figures could not be counted just now.';})
     .then(()=>{NWM.figBusy=false;NWM.figAt=mtrNow();nwmRedraw();});
 }
-const nwmHere=()=>S.view==='amb-welcome'||S.view==='mentors'&&(MTR.tab==='new'||MTR.tab==='stats');
+/* the clock the hours are shown in: the portal's own, else this device's */
+function nwmZone(){try{if(typeof admTzOn==='function'&&admTzOn())return ADMTZ.z;}catch(e){}try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}catch(e){return 'UTC';}}
+/* who is usually around at each hour, beside the nations founded in it: once an hour, or after one's own hours changed */
+function nwmCoverLoad(force){
+  const z=nwmZone();if(NWM.coverBusy||!mtrMay()||!force&&NWM.coverAt&&NWM.coverZ===z&&mtrNow()-NWM.coverAt<36e5)return;NWM.coverBusy=true;NWM.coverErr='';NWM.coverZ=z;
+  mtrCall({op:'nwCover',z}).then(d=>{NWM.cover=d&&d.m&&d.f?d:null;},e=>{NWM.coverErr=(e&&e.message)||'The hours could not be counted just now.';})
+    .then(()=>{NWM.coverBusy=false;NWM.coverAt=mtrNow();nwmRedraw();});
+}
+const nwmHere=()=>S.view==='amb-welcome'||S.view==='admin-mentors'||S.view==='mentors'&&(MTR.tab==='new'||MTR.tab==='stats');
 /* the page again, unless a letter is being written in it: then when the field is left */
-function nwmTyping(){const a=document.activeElement;return !!(a&&a.dataset&&a.dataset.nwmF&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.type!=='radio'&&a.type!=='checkbox');}
+function nwmTyping(){const a=document.activeElement;return !!(a&&a.dataset&&a.dataset.nwmF&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&&a.type!=='radio'&&a.type!=='checkbox');}
 function nwmRedraw(){if(!nwmHere())return;if(nwmTyping())NWM.owe=true;else quietRender();}
 document.addEventListener('focusout',()=>{if(NWM.owe)setTimeout(()=>{if(NWM.owe&&!nwmTyping()){NWM.owe=false;if(nwmHere())quietRender();}},0);});
 /* the list follows while it is open */
 setInterval(()=>{if(!document.hidden&&(S.view==='amb-welcome'||S.view==='mentors'&&MTR.tab==='new'))nwmLoad(false);},15e3);
-/* the nations of the mentor's own region nobody has welcomed yet, for the number on the tab */
-function nwmFree(){const D=NWM.desk;return D?D.rows.filter(r=>r.reg===D.reg&&(r.st===''||r.st==='other')).length:0;}
+/* the nations of the mentor's own region nobody has welcomed yet and those another mentor hands them, for the number on the tab */
+function nwmFree(){const D=NWM.desk;return D?(D.give||[]).length+D.rows.filter(r=>r.reg===D.reg&&(r.st===''||r.st==='other')).length:0;}
 /* a welcome sent: the letter is on the server already, so this nation keeps its own copy and the reader's phone is told */
 function nwmSent(r,x){
   const n=clone(S.nation);n.dm=(n.dm||[]).concat({w:r.uid,t:r.t,x});dmTrim(n);n.seenDm=Object.assign({},n.seenDm||{},{[r.uid]:r.t});commit(n);
@@ -218,4 +274,4 @@ function nwmCallBar(){
     <p>${fmt0(k.n)} nations were founded here in the last three days, and no mentor lives in the region. A mentor writes each of them a welcome and answers their questions. Anyone who knows the game and likes helping can apply.</p></div>
     <div class="row"><button type="button" class="btn small" data-nwm-me="call-yes">Apply to become a mentor</button><button type="button" class="btn ghost small" data-nwm-me="call-no">Not now</button></div></section>`;
 }
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NWMP=()=>({NWM,NWM_BOX,nwmMine,nwmReady,nwmDue,nwmShow,nwmOpen,nwmCallMay,nwmFairTo});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NWMP=()=>({NWM,NWM_BOX,nwmMine,nwmReady,nwmDue,nwmShow,nwmOpen,nwmCallMay,nwmFairTo,nwmHelpDue,nwmLangSend});}catch(e){}

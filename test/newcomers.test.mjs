@@ -5,10 +5,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { newcomers, isNwOp, nwState, nwOfNation, nwFrom, nwLeft, nwDayOf, nwHalf, nwOpens, nwCount, nwAbout, nwFairly, nwFair, nwFounded, nwReset, NW_OPS, NW_BOX, NW_DAY, NW_FAIR, NW_FIRST, NW_HOLD, NW_KEEP, NW_NEXT, NW_PAY, NW_SPAN } from '../functions/newcomers.js';
-import { mtFreeNewcomers, mtLeftDesk } from '../functions/mentors.js';
+import { createRequire } from 'node:module';
+import { newcomers, isNwOp, nwState, nwOfNation, nwFrom, nwLeft, nwDayOf, nwHalf, nwOpens, nwCount, nwAbout, nwFairly, nwFair, nwFounded, nwReset, nwAhead, nwAsked, nwCovers, NW_ASK, NW_HELP, NW_OPS, NW_BOX, NW_DAY, NW_FAIR, NW_FIRST, NW_HOLD, NW_KEEP, NW_NEXT, NW_PAY, NW_SPAN } from '../functions/newcomers.js';
+import { mtFreeNewcomers, mtLeftDesk, sweepKept, MT_KEPT_LOOK } from '../functions/mentors.js';
 
-const MIN = 60000, DAY = 86400000, read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const MIN = 60000, DAY = 86400000, HOUR2 = n => n * 3600000, read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+/* the player's own ops read through functions/eligibility.js, which asks the app for its references; nothing is fetched */
+createRequire(new URL('../functions/package.json', import.meta.url))('firebase-admin/app').initializeApp({ projectId: 'demo-newcomers' });
 /* documents by path; what the ops use of Firestore, and nothing more */
 function fakeDb(start = {}) {
   const D = new Map(Object.entries(start)); let seq = 0;
@@ -19,7 +22,8 @@ function fakeDb(start = {}) {
   const w = { set: (r, v, o) => D.set(r.path, put(o && o.merge ? D.get(r.path) : {}, v)), create: (r, v) => { assert.ok(!D.has(r.path), 'creates what is not there: ' + r.path); D.set(r.path, put({}, v)); },
     update: (r, v) => { assert.ok(D.has(r.path), 'updates what is there'); D.set(r.path, put(D.get(r.path), v)); }, delete: r => D.delete(r.path) };
   const tx = { ...w, get: async r => snap(r.path), getAll: async (...r) => r.map(x => snap(x.path)) };
-  const query = (c, fs2 = [], ord = null, lim = 1e9) => ({ where: (k, op, v) => query(c, [...fs2, d => op === '==' ? d[k] === v : op === '>' ? d[k] > v : assert.fail('where ' + op)], ord, lim), orderBy: (k, dir) => query(c, fs2, [k, dir === 'desc' ? -1 : 1], lim),
+  const at = (d, k) => String(k).split('.').reduce((o, p) => o && o[p], d);
+  const query = (c, fs2 = [], ord = null, lim = 1e9) => ({ where: (k, op, v) => query(c, [...fs2, d => op === '==' ? at(d, k) === v : op === '>' ? at(d, k) > v : op === '<=' ? at(d, k) <= v : assert.fail('where ' + op)], ord, lim), orderBy: (k, dir) => query(c, fs2, [k, dir === 'desc' ? -1 : 1], lim),
     limit: n => query(c, fs2, ord, n), select: () => query(c, fs2, ord, lim),
     get: async () => { let ids = [...D].filter(([p, d]) => p.startsWith(c + '/') && p.slice(c.length + 1).indexOf('/') < 0 && fs2.every(f => f(d))); if (ord) ids.sort((a, b) => ord[1] * (a[1][ord[0]] - b[1][ord[0]])); ids = ids.slice(0, lim); return { size: ids.length, docs: ids.map(([p]) => snap(p)) }; } });
   return { D, doc: ref, getAll: async (...r) => r.map(x => snap(x.path)), runTransaction: f => f(tx), collection: c => ({ doc: id => ref(c + '/' + (id || 'auto' + ++seq)), ...query(c) }), batch: () => ({ ...w, commit: async () => {} }) };
@@ -122,6 +126,7 @@ test('a mentor who stops, and an account that closes', async () => {
   const db = base(); await newcomers(db, MEN, { op: 'nwSend', uid: 'new1', x: WORDS, box: 'b' }); await mtFreeNewcomers(db, 'men', Date.now(), false);
   let g = db.D.get('ambGreet/new1'); assert.ok(g.sw > 0); assert.equal(g.left, true); assert.equal(g.by, 'men');
   await mtFreeNewcomers(db, 'men', Date.now(), true); g = db.D.get('ambGreet/new1'); assert.equal(g.by, 'gone'); assert.equal(g.x, ''); assert.ok(!/Guidia/.test(JSON.stringify(g)));
+  Object.assign(g, { o: { to: 'men', nm: 'Guidia', t: 1 }, pb: { u: 'men', t: 1 } }); await mtFreeNewcomers(db, 'men', Date.now(), true); g = db.D.get('ambGreet/new1'); assert.ok(!g.o && !g.pb, 'nor as the one asked to take over, or the one before');
 });
 
 test('an ambassador or a moderator who loses the role gives their newcomers back, unless another role is left', async () => {
@@ -152,6 +157,69 @@ test('fair play: no offers from the mentor for a week, and from anyone else as a
   assert.match(read('functions/alliances.js').match(/async function alInvite[\s\S]*?\n}/)[0], /await nwFair\(tx, db, who\.uid, id, now\)/); assert.match(read('functions/land.js').match(/async function ldOffer[\s\S]*?\n}/)[0], /await nwFair\(tx, db, who\.uid, to, now\)/);
 });
 
+const wait = ms => new Promise(r => setTimeout(r, ms)), aged = (db, uid, d) => { const g = db.D.get('ambGreet/' + uid); g.t -= d; g.until -= d; if (g.bt) g.bt -= d; return g; };
+test('“did your mentor help?”: after three days, once, a yes thanks them and a no is told to nobody', async () => {
+  const NEW = { uid: 'new1' }, mon = new Date().toISOString().slice(0, 7), th = db => { const s = db.D.get('mentorStats/men') || {}; return s.thanks || 0; };
+  const db = base(); await newcomers(db, MEN, { op: 'nwSend', uid: 'new1', x: WORDS, box: '' }); await no(newcomers(db, NEW, { op: 'nwThank', y: true }), 'nw_early');
+  aged(db, 'new1', NW_HELP); await newcomers(db, NEW, { op: 'nwThank', y: true }); let g = db.D.get('ambGreet/new1'); assert.ok(g.th > 0); assert.equal(th(db), 1); assert.ok(db.D.get('mentorStats/men').mon[mon].th, 'in the month too');
+  assert.equal(bells(db, 'men').at(-1).ev, 'thanks'); assert.match(bells(db, 'men').at(-1).x, /^Newland says you helped/); assert.equal((await newcomers(db, NEW, { op: 'nwThank', y: true })).again, true); assert.equal(th(db), 1, 'counted once');
+  /* a no: nothing on the record the mentor's game reads, no bell, and no second answer */
+  const d2 = base(); await newcomers(d2, MEN, { op: 'nwSend', uid: 'new1', x: WORDS, box: '' }); aged(d2, 'new1', NW_HELP); const was = JSON.stringify(d2.D.get('ambGreet/new1')), n = bells(d2, 'men').length;
+  await newcomers(d2, NEW, { op: 'nwThank', y: false }); assert.equal(JSON.stringify(d2.D.get('ambGreet/new1')), was); assert.equal(bells(d2, 'men').length, n); assert.equal(d2.D.get('rcHello/new1').hp.y, false); await newcomers(d2, NEW, { op: 'nwThank', y: true }); assert.ok(!d2.D.get('ambGreet/new1').th);
+  nwReset(); const f = await newcomers(d2, MEN, { op: 'nwFigures' }); assert.equal(f.all.said, 1); assert.equal(f.all.yes, 0); assert.ok(!('said' in f.mine), 'a mentor is not told that somebody said no');
+  /* both on one connection: thanked, not counted */
+  const d3 = base(); await newcomers(d3, MEN, { op: 'nwSend', uid: 'new1', x: WORDS, box: '' }); aged(d3, 'new1', NW_HELP); d3.D.set('accountSeen/new1', { ip: '1' }); d3.D.set('accountSeen/men', { ip: '1' }); await newcomers(d3, NEW, { op: 'nwThank', y: true }); assert.equal(th(d3), 0); assert.ok(d3.D.get('ambGreet/new1').th);
+  await no(newcomers(d3, { uid: 'far' }, { op: 'nwThank', y: true }), 'nw_none');
+});
+
+test('a newcomer who stayed counts once for its mentor: it answered, and it played a week on', async () => {
+  const now = Date.now(), t = now - MT_KEPT_LOOK - DAY, db = base(), put = (id, o = {}, save = now, l = t + DAY) => { nation(db.D, id, { age: 12 * DAY }); db.D.get('summaries/' + id).t = save; db.D.set('ambGreet/' + id, { by: 'men', nm: 'Guidia', t, wrote: true, until: t + 14 * DAY, f: db.D.get('summaries/' + id).f, ...o }); if (l) db.D.set('lpair/' + id + '~men', { l: { toMillis: () => l } }); };
+  put('kept'); put('early', {}, t + 6 * DAY); put('silent', {}, now, 0); put('before', {}, now, t - 1); put('thanked', { th: t + 4 * DAY }, now, 0); put('other', { sw: t + DAY }); put('again', { f: 1 }); put('home'); db.D.set('accountSeen/home', { ip: '9' }); db.D.set('accountSeen/men', { ip: '9' });
+  put('fresh', { t: now - DAY }); db.D.set('mentorSweep/kept', { t: t - 1 });
+  assert.equal(await sweepKept(db, now), 2); assert.equal(db.D.get('mentorStats/men').kept, 2); const kc = id => db.D.get('ambGreet/' + id).kc; assert.ok(kc('kept') && kc('thanked')); for (const id of ['early', 'silent', 'before', 'again', 'home']) assert.equal(kc(id), 0, id); assert.equal(kc('other'), undefined); assert.equal(kc('fresh'), undefined, 'ten days first');
+  db.D.set('mentorSweep/kept', { t: t - 1 }); assert.equal(await sweepKept(db, now), 0, 'each is looked at once'); assert.equal(await sweepKept(db, now), 0);
+  /* handed over in between: for the one who is its mentor now, with what it wrote to the one before */
+  put('moved', { by: 'far', nm: 'Afaria', pb: { u: 'men', t: t - DAY } }, now, t - DAY / 2); db.D.set('mentorSweep/kept', { t: t - 1 }); assert.equal(await sweepKept(db, now), 1); assert.equal(db.D.get('mentorStats/far').kept, 1);
+});
+
+test('handing one over: the other is asked, and the nation keeps its mentor until they have written', async () => {
+  const db = base(); await newcomers(db, MEN, { op: 'nwSend', uid: 'new1', x: WORDS, box: 'b' }); await no(newcomers(db, FAR, { op: 'nwGive', uid: 'new1', to: 'men' }), 'nw_notyours'); nation(db.D, 'plain', { age: 90 * DAY }); await no(newcomers(db, MEN, { op: 'nwGive', uid: 'new1', to: 'plain' }), 'nw_nodesk');
+  await wait(3); assert.equal((await newcomers(db, MEN, { op: 'nwGive', uid: 'new1', to: 'far', x: 'Likes trade.' })).nm, 'Afaria'); assert.match(bells(db, 'far').at(-1).x, /^Guidia asks you to take over Newland\.$/);
+  assert.ok(!/Likes trade/.test(JSON.stringify(db.D.get('ambGreet/new1'))), 'the note is not on the record the nation’s own game reads');
+  let d = await newcomers(db, FAR, { op: 'nwDesk' }); assert.equal(d.give.length, 1); assert.equal(d.give[0].x, 'Likes trade.'); assert.equal(d.give[0].nm, 'Guidia'); assert.equal((await newcomers(db, MEN, { op: 'nwDesk' })).mine[0].o.nm, 'Afaria');
+  /* no: the mentor hears it, and can ask another */
+  await newcomers(db, FAR, { op: 'nwNo', uid: 'new1' }); assert.match(bells(db, 'men').at(-1).x, /^Afaria cannot take over Newland\.$/); assert.ok(!db.D.get('ambGreet/new1').o); await no(newcomers(db, FAR, { op: 'nwHold', uid: 'new1' }), 'nw_taken');
+  await newcomers(db, MEN, { op: 'nwGive', uid: 'new1', to: 'far', x: 'Likes trade.' }); const h = await newcomers(db, FAR, { op: 'nwHold', uid: 'new1' }); assert.equal(h.from.note, 'Likes trade.'); assert.equal(h.from.x, WORDS); assert.equal(db.D.get('ambGreet/new1').by, 'men', 'until the letter has gone');
+  await newcomers(db, FAR, { op: 'nwSend', uid: 'new1', x: WORDS, box: '' }); const g = db.D.get('ambGreet/new1'); assert.equal(g.by, 'far'); assert.ok(!g.o && !g.sw); assert.equal(g.bx, 'b', 'its box stays'); assert.equal(g.pb.u, 'men'); assert.match(bells(db, 'men').at(-1).x, /^Afaria has written to Newland/);
+  const now = Date.now(); assert.equal(nwFairly(g, 'men', now), false, 'fair play holds for the one before, too'); assert.equal(nwFairly(g, 'far', now), false); assert.equal(nwFairly(g, 'men', now + NW_FAIR), true);
+  /* taken back while the other was writing, and one asked too long ago */
+  const d2 = base(); await newcomers(d2, MEN, { op: 'nwSend', uid: 'new1', x: WORDS, box: '' }); await newcomers(d2, MEN, { op: 'nwGive', uid: 'new1', to: 'far' }); await newcomers(d2, FAR, { op: 'nwHold', uid: 'new1' }); await newcomers(d2, MEN, { op: 'nwNo', uid: 'new1' }); await no(newcomers(d2, FAR, { op: 'nwSend', uid: 'new1', x: WORDS, box: '' }), 'nw_taken');
+  const v = { o: { to: 'far', t: now }, until: now + 30 * DAY }; assert.ok(nwAsked(v, 'far', now)); assert.ok(!nwAsked(v, 'men', now)); assert.ok(!nwAsked(v, 'far', now + NW_ASK)); assert.ok(!nwAsked({ ...v, sw: 1 }, 'far', now)); assert.ok(!nwAsked(null, 'far', now));
+  /* to anyone: back on the list, and the same mentor may think better of it */
+  await newcomers(d2, MEN, { op: 'nwGive', uid: 'new1', to: '' }); nwReset(); const r = (await newcomers(d2, FAR, { op: 'nwDesk' })).rows.find(x => x.uid === 'new1'); assert.equal(r.st, 'other'); assert.equal(r.gave, true); await newcomers(d2, MEN, { op: 'nwHold', uid: 'new1' });
+});
+
+test('the language its player reads best: on the list, kept with the record, and a welcome saved for each', async () => {
+  const db = base(), NEW = { uid: 'new1' }; await newcomers(db, NEW, { op: 'nwLang', l: 'fr' }); assert.deepEqual(db.D.get('ambGreet/new1'), { lg: 'fr' }); await assert.rejects(newcomers(db, NEW, { op: 'nwLang', l: 'de' }));
+  const row = (await newcomers(db, MEN, { op: 'nwDesk' })).rows.find(r => r.uid === 'new1'); assert.equal(row.st, ''); assert.equal(row.lg, 'fr'); assert.equal((await newcomers(db, MEN, { op: 'nwHold', uid: 'new1' })).lg, 'fr'); await newcomers(db, MEN, { op: 'nwDrop', uid: 'new1' }); assert.equal(db.D.get('ambGreet/new1').lg, 'fr', 'letting it go does not forget it');
+  await newcomers(db, MEN, { op: 'nwSend', uid: 'new1', x: WORDS, box: '' }); assert.equal(db.D.get('ambGreet/new1').lg, 'fr'); await newcomers(db, MEN, { op: 'nwWords', x: 'Bonjour', l: 'fr' }); await newcomers(db, MEN, { op: 'nwWords', x: 'Hello' }); assert.equal(db.D.get('mentorStats/men').wlfr, 'Bonjour'); assert.equal(db.D.get('mentorStats/men').wl, 'Hello');
+  await no(newcomers(db, { uid: 'far' }, { op: 'nwLang', l: 'es' }), 'nw_old');
+});
+
+test('the hours: each on their own clock, and how many are around when nations are founded', async () => {
+  const now = Date.UTC(2027, 0, 6, 12, 30); assert.equal(nwAhead('Europe/Amsterdam', now), 60); assert.equal(nwAhead('America/Mexico_City', now), -360); assert.equal(nwAhead('Asia/Kolkata', now), 330); assert.equal(nwAhead('UTC', now), 0); assert.equal(nwAhead('Nowhere/Land', now), null); assert.equal(nwAhead('', now), null); assert.equal(nwAhead(5, now), null);
+  const bit = (...h) => h.reduce((m, x) => m | 1 << x, 0), c = nwCovers([{ d: bit(20), e: 0, ahead: 60 }, { d: bit(19, 20), e: bit(9), ahead: 0 }], [now - HOUR2(1), now - HOUR2(1), now - 40 * DAY], 0, now);
+  assert.deepEqual([c.m.d[18], c.m.d[19], c.m.d[20], c.m.e[9], c.m.e[20]], [0, 2, 1, 1, 0], 'eight in the evening in Amsterdam is seven in London'); assert.ok(c.f.d[11] > 0 && c.f.d.filter(Boolean).length === 1, 'older than thirty days does not count');
+  /* a shift of the day: Monday 2:00 in Amsterdam is Sunday evening in Mexico, and an hour counts when it is so most days */
+  const far = nwCovers([{ d: bit(2), e: 0, ahead: 60 }], [], -360, now); assert.equal(far.m.d[19], 1); assert.equal(far.m.e[19], 1);
+  const db = base(); await assert.rejects(newcomers(db, MEN, { op: 'nwHours', d: 1 << 24, e: 0, z: 'UTC' })); await assert.rejects(newcomers(db, MEN, { op: 'nwHours', d: 1, e: 0, z: 'x y' })); let v = await newcomers(db, MEN, { op: 'nwCover', z: 'UTC' }); assert.equal(v.n, 0); assert.equal(v.of, 2);
+  await newcomers(db, MEN, { op: 'nwHours', d: bit(0, 23), e: bit(5), z: 'UTC' }); v = await newcomers(db, FAR, { op: 'nwCover', z: 'UTC' }); assert.equal(v.n, 1); assert.deepEqual([v.m.d[0], v.m.d[23], v.m.d[5], v.m.e[5]], [1, 1, 0, 1]); assert.ok([...v.f.d, ...v.f.e].some(x => x > 0)); assert.ok(!/men|Guidia/.test(JSON.stringify(v)), 'how many, never who');
+  /* changed on another instance: in one's own chart at once */
+  db.D.get('mentorStats/men').hrs = { d: bit(7), e: 0, z: 'UTC', t: Date.now() + 1 }; v = await newcomers(db, FAR, { op: 'nwCover', z: 'UTC' }); assert.equal(v.m.d[7], 0, 'for the others within ten minutes'); v = await newcomers(db, MEN, { op: 'nwCover', z: 'UTC' }); assert.deepEqual([v.m.d[7], v.m.d[0]], [1, 0]);
+  delete db.D.get('mentorStats/men').hrs; assert.equal((await newcomers(db, MEN, { op: 'nwCover', z: 'UTC' })).n, 0); await newcomers(db, MEN, { op: 'nwHours', d: 1, e: 0, z: 'UTC' });
+  db.D.delete('mentors/men'); nwReset(); assert.equal((await newcomers(db, FAR, { op: 'nwCover', z: 'UTC' })).n, 0, 'not those who have stopped'); await newcomers(db, FAR, { op: 'nwHours', d: 0, e: 0, z: 'UTC' }); assert.ok(!db.D.get('mentorStats/far').hrs);
+});
+
 test('the record: whose it is, and which nation it is about', () => {
   const now = Date.now(), v = { by: 'a', nm: 'A', t: now - DAY, wrote: true, g: 50, f: 60 };
   assert.equal(nwState(null, {}, now).st, ''); assert.equal(nwState(v, { born: 50 }, now).st, 'done'); assert.equal(nwState(v, { born: 51 }, now).st, ''); assert.equal(nwState({ ...v, h: { by: 'b', until: now + 5 } }, { born: 50 }, now).by, 'b'); assert.equal(nwState({ ...v, h: { by: 'b', until: now - 5 } }, { born: 50 }, now).st, 'done');
@@ -171,7 +239,8 @@ test('the box opens in two halves, each paid once, and again only while the answ
 test('the figures count what stayed, and only nations old enough to have stayed', () => {
   const now = 100 * DAY, at = d => now - d * DAY;
   const c = nwCount([{ f: at(10), t: at(1), at: at(10) + MIN, rp: true, du: 1 }, { f: at(10), t: at(9), at: 0, du: 0 }, { f: at(9), t: at(9), at: at(8) }, { f: at(2), t: at(0), at: 0, du: 2 }], now);
-  assert.deepEqual(c, { n: 4, got: 2, fast: 1, rep: 1, keptGot: { n: 2, k: 1 }, keptNot: { n: 1, k: 0 }, keptOn: { n: 1, k: 1 }, keptOff: { n: 1, k: 0 } });
+  assert.deepEqual(c, { n: 4, got: 2, fast: 1, rep: 1, yes: 0, said: 0, keptGot: { n: 2, k: 1 }, keptNot: { n: 1, k: 0 }, keptOn: { n: 1, k: 1 }, keptOff: { n: 1, k: 0 } });
+  const h = nwCount([{ f: at(9), t: 1, at: at(9), hp: true }, { f: at(9), t: 1, at: at(9), hp: false }, { f: at(9), t: 1, at: at(9) }], now); assert.equal(h.yes, 1); assert.equal(h.said, 2);
 });
 
 test('what a nation has done: what its page shows, and no laws it keeps classified', () => {
@@ -183,7 +252,7 @@ test('how it is wired in, and the game says what the server pays', () => {
   const civic = read('functions/civic.js'), js = read('game/parts/js/2027-01-13-newcomers.js'), core = read('game/parts/js/2027-01-13-newcomers-core.js');
   assert.match(civic, /!isNwOp\(op\)/); assert.match(civic, /if \(isNwOp\(d\.op\)\) return newcomers\(db, who, d\);/); assert.ok(NW_OPS.every(isNwOp)); assert.ok(!isNwOp('mtDesk'));
   for (const [k, r] of Object.entries(NW_BOX)) assert.ok(js.includes(`${k}:{n:'`) && js.includes(`r:{${Object.entries(r).map(([a, b]) => a + ':' + b).join(',')}}`), 'box ' + k);
-  assert.match(js, /NWM_NEXT=20\*36e5/); assert.match(js, /NWM_FAIR=7\*DAY/); assert.equal(NW_NEXT, 20 * 3600000); assert.match(core, /^\/\*@eager: /);
+  assert.match(js, /NWM_NEXT=20\*36e5/); assert.match(js, /NWM_FAIR=7\*DAY/); assert.match(js, /NWM_HELP=3\*DAY/); assert.equal(NW_HELP, 3 * DAY); assert.equal(NW_NEXT, 20 * 3600000); assert.match(core, /^\/\*@eager: /);
   assert.match(read('functions/regionchat.js'), /if \(out\.id\) await nwFounded\(db, who\.uid, out\.reg, out\.nm\)/); assert.match(read('functions/accounts.js'), /'ambGreet\/'/);
 });
 

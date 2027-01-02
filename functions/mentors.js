@@ -39,17 +39,19 @@
 //                        the next time the sweep has something to do with it (mtDue), absent once it is settled
 //   mentorApps/{uid}     an application; the applicant
 //   mentorStats/{uid}    {take, ans, solved, thanks, esc (sent to the team), amb (second opinions asked), rsum, rn
-//                        (answer time in ms, summed, and how many), last (last mentor op), rem?, mon {YYYY-MM: {th, s, a}}};
+//                        (answer time in ms, summed, and how many), last (last mentor op), rem?, kept (newcomers who
+//                        stayed), hrs? (when they are usually around: newcomers.js), mon {YYYY-MM: {th, k, s, a}}};
 //                        the mentor, ambassadors and admins
 //   mentorMail/{uid}/items/{id}  {k, x, t, by?, nm?, hr?, m?}: letters from the Edictum team; the player
-//   mentorMonth/current and /{YYYY-MM}  {m, uid, nm, th, s, a, t, v}: Mentor of the Month; everyone. v: MT_MONTH_RULES
+//   mentorMonth/current and /{YYYY-MM}  {m, uid, nm, th, k, s, a, t, v}: Mentor of the Month; everyone. v: MT_MONTH_RULES
 //   mentorSweep/last     {t, th}: when the sweep last ran, and its hourly part; nobody
+//   mentorSweep/kept     {t}: the newcomers welcomed until then have been looked at (sweepKept); nobody
 // The bell: mentions/{uid}/m/{id} {k: 'mentor', reg: 'mentor', by: 'mentor-desk', nm: 'Mentor Desk', ev, x, hr, t}.
 //
 // The sweep runs lazily, at most once a minute, at the start of mtDesk, mtAsk and mtMine (mtSweep): requests whose
 // `due` has come (12 h unanswered by their holder: back to the queue; 24 h with no answer at all: to the team, a chat
 // question closed instead; answered and quiet for 7 days: closed), the Mentor of the Month once a month, and, hourly,
-// mentors away for 30 days (a reminder) and 37 (no longer mentors, after a week's notice).
+// mentors away for 30 days (a reminder) and 37 (no longer mentors, after a week's notice) and the newcomers who stayed.
 import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
@@ -287,16 +289,16 @@ export function mtIdleAct(last, rem, now) {
 export const mtMonthKey = t => new Date(t).toISOString().slice(0, 7);
 export const mtLastMonth = t => { const d = new Date(t); return mtMonthKey(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)); };
 export const mtMonthName = m => { const [y, mo] = String(m).split('-').map(Number); return new Date(Date.UTC(y, mo - 1, 1)).toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
-/* Mentor of the Month among the stats rows [{uid, mon}]: the most thanks, then the most solved, then the most answered,
-   with at least one thank; a tie after all three goes to the lower id, so every instance picks the same. null if nobody.
+/* Mentor of the Month among the stats rows [{uid, mon}]: the most thanks (th) and newcomers who stayed (k: sweepKept)
+   together, then the most solved, then the most answered, with at least one of the first two; a tie after all three goes to the lower id, so every instance picks the same. null if nobody.
    staff: the ids of the admins and moderators among them, who never win (the owner, 2 Jan 2027); an ambassador may */
 export function mtPickWinner(rows, m, staff = new Set()) {
   let best = null;
   for (const row of Array.isArray(rows) ? rows : []) {
-    const c = (row && row.mon && row.mon[m]) || {}, th = num(c.th), s = num(c.s), a = num(c.a);
-    if (th < 1 || !uidOf(row.uid) || staff.has(row.uid)) continue;
-    if (!best || th > best.th || (th === best.th && (s > best.s || (s === best.s && (a > best.a || (a === best.a && row.uid < best.uid))))))
-      best = { uid: row.uid, th, s, a };
+    const c = (row && row.mon && row.mon[m]) || {}, th = num(c.th), k = num(c.k), p = th + k, s = num(c.s), a = num(c.a), top = best ? best.th + best.k : 0;
+    if (p < 1 || !uidOf(row.uid) || staff.has(row.uid)) continue;
+    if (!best || p > top || (p === top && (s > best.s || (s === best.s && (a > best.a || (a === best.a && row.uid < best.uid))))))
+      best = { uid: row.uid, th, k, s, a };
   }
   return best;
 }
@@ -336,9 +338,9 @@ async function bells(db, uids, ev, x, hr, now) {
 export function mtLetter(w, db, uid, k, x, now, extra = {}) {
   w.create(db.collection('mentorMail/' + uid + '/items').doc(), { k, x: para(x, 1000), t: now, ...extra });
 }
-/* the mentor's stats: counts added (thanks, solved and first answers also count in the month), and their last mentor op
+/* the mentor's stats: counts added (thanks, newcomers who stayed, solved and first answers also count in the month), and their last mentor op
    (touch: false when somebody else's act counts for them, a player's thanks) */
-const MON_KEY = { thanks: 'th', solved: 's', ans: 'a' };
+const MON_KEY = { thanks: 'th', kept: 'k', solved: 's', ans: 'a' };
 export function mtStat(w, db, uid, add, now, touch = true) {
   if (!uidOf(uid)) return;
   const doc = {}, mon = {};
@@ -377,6 +379,7 @@ export async function mtSweep(db, now = Date.now()) {
   const qs = await db.collection('helpReq').where('due', '<=', now).limit(MT_SWEEP_MAX).get();
   for (const d of qs.docs) await sweepOne(db, d.ref, now).catch(e => console.warn('mentors: sweep of', d.id, 'failed:', e.message));
   await sweepTickets(db, now).catch(e => console.warn('mentors: the play tickets failed:', e.message));
+  if (go.hourly) await sweepKept(db, now).catch(e => console.warn('mentors: counting the newcomers who stayed failed:', e.message));
   await sweepMonth(db, now).catch(e => console.warn('mentors: Mentor of the Month failed:', e.message));
   if (go.hourly) await sweepIdle(db, now).catch(e => console.warn('mentors: the idle check failed:', e.message));
   return true;
@@ -423,14 +426,40 @@ async function staffAmong(uids) {
   }
   return out;
 }
+/* a newcomer who stayed: the nation a mentor welcomed (functions/newcomers.js, ambGreet/{uid}) wrote back to them or
+   thanked them, and saved at least a week after the letter. Looked at once, ten days after it, and counted for the one
+   who is its mentor then; not from that mentor's own connection */
+export const MT_KEPT_LOOK = 10 * DAY, MT_KEPT_WEEK = 7 * DAY;
+const MT_KEPT_FROM = Date.UTC(2027, 0, 2), MT_KEPT_MAX = 150;
+export async function sweepKept(db, now) {
+  const at = db.doc('mentorSweep/kept'), s = await at.get(), from = num(s.exists ? s.get('t') : 0) || MT_KEPT_FROM, to = now - MT_KEPT_LOOK;
+  if (!(to > from)) return 0;
+  const qs = await db.collection('ambGreet').where('t', '>', from).where('t', '<=', to).orderBy('t').limit(MT_KEPT_MAX).get();
+  let n = 0;
+  for (const g of qs.docs) n += await keptOne(db, g.ref, now);
+  await at.set({ t: qs.docs.length < MT_KEPT_MAX ? to : num(qs.docs[qs.docs.length - 1].get('t')) });
+  return n;
+}
+const keptOne = (db, ref, now) => db.runTransaction(async tx => {
+  const g = await tx.get(ref), v = g.exists ? g.data() : null, by = v && uidOf(v.by), uid = ref.id, t = num(v && v.t), old = v && v.pb && typeof v.pb === 'object' ? uidOf(v.pb.u) : '';
+  if (!by || by === 'gone' || v.wrote !== true || v.sw || v.kc !== undefined || t > now - MT_KEPT_LOOK) return 0;
+  const [sm, a, b, l, l0] = await tx.getAll(db.doc('summaries/' + uid), db.doc('accountSeen/' + uid), db.doc('accountSeen/' + by), db.doc('lpair/' + uid + '~' + by), db.doc('lpair/' + uid + '~' + (old || by)));
+  const wrote = (p, since) => p.exists && ms(p.get('l')) > since, ip = a.exists && a.get('ip');
+  const ok = sm.exists && (!v.f || num(sm.get('f')) === num(v.f)) && num(sm.get('t')) >= t + MT_KEPT_WEEK && (!!v.th || wrote(l, t) || !!old && wrote(l0, num(v.pb.t))) && !(ip && b.exists && b.get('ip') === ip);
+  tx.update(ref, { kc: ok ? now : 0 });
+  if (ok) mtStat(tx, db, by, { kept: 1 }, now, false);
+  return ok ? 1 : 0;
+});
 /* the rules an award was chosen by (its v). Last month's award chosen by older ones is chosen once more: December 2026
-   went to an admin. 2: no admins or moderators */
+   went to an admin. 2: no admins or moderators. (The newcomers who stayed count from January 2027, the first month that has
+   any: no month is chosen again for them) */
 const MT_MONTH_RULES = 2;
 async function sweepMonth(db, now) {
   const last = mtLastMonth(now), cur = db.doc('mentorMonth/current'), done = c => c.exists && c.get('m') === last && num(c.get('v')) >= MT_MONTH_RULES;
   if (done(await cur.get())) return;
-  const qs = await db.collection('mentorStats').where(new FieldPath('mon', last, 'th'), '>', 0).limit(500).get();
-  const win = mtPickWinner(qs.docs.map(d => ({ uid: d.id, mon: d.get('mon') })), last, await staffAmong(qs.docs.map(d => d.id)));
+  const got = await Promise.all(['th', 'k'].map(k => db.collection('mentorStats').where(new FieldPath('mon', last, k), '>', 0).limit(500).get()));
+  const rows = [...new Map(got.flatMap(qs => qs.docs).map(d => [d.id, d])).values()];
+  const win = mtPickWinner(rows.map(d => ({ uid: d.id, mon: d.get('mon') })), last, await staffAmong(rows.map(d => d.id)));
   await db.runTransaction(async tx => {
     const c = await tx.get(cur);
     if (done(c)) return;
@@ -441,10 +470,10 @@ async function sweepMonth(db, now) {
       const [m, sm] = await tx.getAll(db.doc('mentors/' + win.uid), db.doc('summaries/' + win.uid));
       nm = line(m.exists ? m.get('nm') : '', 80) || line(sm.exists ? sm.get('name') : '', 80) || 'A mentor';
     }
-    const doc = { m: last, uid: win ? win.uid : null, nm, th: win ? win.th : 0, s: win ? win.s : 0, a: win ? win.a : 0, t: now, v: MT_MONTH_RULES };
+    const doc = { m: last, uid: win ? win.uid : null, nm, th: win ? win.th : 0, k: win ? win.k : 0, s: win ? win.s : 0, a: win ? win.a : 0, t: now, v: MT_MONTH_RULES };
     tx.set(cur, doc);
     tx.set(db.doc('mentorMonth/' + last), doc);
-    if (win && win.uid !== told) mtLetter(tx, db, win.uid, 'motm', `You are Mentor of the Month for ${mtMonthName(last)}: ${win.th} ${win.th === 1 ? 'thank' : 'thanks'}, ${win.s} solved and ${win.a} answered. The gold star is yours for the whole of ${mtMonthName(mtMonthKey(now))}.`, now, { m: last });
+    if (win && win.uid !== told) mtLetter(tx, db, win.uid, 'motm', `You are Mentor of the Month for ${mtMonthName(last)}: ${win.th} ${win.th === 1 ? 'thank' : 'thanks'}, ${win.k ? `${win.k} ${win.k === 1 ? 'newcomer' : 'newcomers'} who stayed, ` : ''}${win.s} solved and ${win.a} answered. The gold star is yours for the whole of ${mtMonthName(mtMonthKey(now))}.`, now, { m: last });
   });
 }
 async function sweepIdle(db, now) {
@@ -511,6 +540,11 @@ export async function mtFreeNewcomers(db, uid, now, wipe) {
     const b = db.batch();
     docs.slice(i, i + 400).forEach(s => b.update(s.ref, { ...(num(s.get('until')) > now && !s.get('sw') ? { sw: now, left: true } : {}), ...(wipe ? { by: 'gone', nm: 'A mentor', x: '' } : {}) }));
     await b.commit();
+  }
+  /* and not as the one asked to take a nation over, or as the mentor before (nwGive) */
+  if (wipe) for (const [k, f] of [['o', 'o.to'], ['pb', 'pb.u']]) {
+    const more = (await db.collection('ambGreet').where(f, '==', uid).get()).docs;
+    for (let i = 0; i < more.length; i += 400) { const b = db.batch(); more.slice(i, i + 400).forEach(s => b.update(s.ref, { [k]: FieldValue.delete() })); await b.commit(); }
   }
 }
 /* an account closed (functions/accounts.js): the requests it asked go, and those it held as a mentor go back to the queue */
@@ -717,11 +751,12 @@ async function mtWithdraw(db, who) {
 
 const statsOut = s => {
   const d = s && s.exists ? s.data() : {};
-  return { take: num(d.take), ans: num(d.ans), solved: num(d.solved), thanks: num(d.thanks), esc: num(d.esc), amb: num(d.amb), rsum: num(d.rsum), rn: num(d.rn),
+  return { take: num(d.take), ans: num(d.ans), solved: num(d.solved), thanks: num(d.thanks), esc: num(d.esc), amb: num(d.amb), rsum: num(d.rsum), rn: num(d.rn), kept: num(d.kept),
+    ...(d.hrs && typeof d.hrs === 'object' ? { hrs: { d: num(d.hrs.d), e: num(d.hrs.e), z: line(d.hrs.z, 64) } } : {}),
     last: num(d.last), ...(d.rem ? { rem: num(d.rem) } : {}), mon: d.mon && typeof d.mon === 'object' ? d.mon : {} };
 };
 const dutyOut = (s, now) => { const d = s && s.exists ? s.data() : null; return { on: !!(d && d.on === true), t: d ? ms(d.t) : 0, online: mtOnline(d, now) }; };
-const monthOut = s => s && s.exists ? { m: line(s.get('m'), 7), uid: s.get('uid') || null, nm: line(s.get('nm'), 80), th: num(s.get('th')), s: num(s.get('s')), a: num(s.get('a')), t: num(s.get('t')) } : null;
+const monthOut = s => s && s.exists ? { m: line(s.get('m'), 7), uid: s.get('uid') || null, nm: line(s.get('nm'), 80), th: num(s.get('th')), k: num(s.get('k')), s: num(s.get('s')), a: num(s.get('a')), t: num(s.get('t')) } : null;
 
 /* what every desk shows alike (the questions on the boards and in the chats, and who is on duty), kept 30 seconds an
    instance (for each database: functions/db.js); a take or a solve here throws them away */

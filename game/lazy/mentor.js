@@ -11,7 +11,7 @@
    game/parts/js/2026-12-14-mentor-lazy.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).mentor = function (G) {
   'use strict';
-  const { S, MTR, SUP, RGC, REG, REG_BY_ID, DAY, PV, OBS, AMB_PILL, MOD_PILL, STAFF_PILL, MT_TOPICS, MT_TEAM, MT_TOPIC, MT_OPEN_MAX, MT_OPEN_ST, MT_ST, MT_X, MT_LANGS, MT_ONLINE, MT_TABS, MT_AMB_TABS, esc, rel, fmtDate, fmtTime, uiLang, myId, findNation, regName, rgsOf, rgcRoleIc, isAmbId, isMentorId, mentorPillOf, render, go, toast, admShell, admSkel, civicRegistered, supApi, supRefresh, supRedraw, mtrNow, mtrName, mtrLangW, mtrMonthKey, mtrLastMonth, mtrMonthW, mtrAmb, mtrOnline, mtrQueue, mtrHeld, mtrSecond, mtrChatQs, mtrFrame, mtrDo, mtrDeskLoad, mtaLoad, NWM, NWM_BOX, mtrCall, nwmLoad, nwmFigLoad, nwmSent, nwmWords, nwmRedraw, flagSVG, flagNorm, fmtPop, dmOpen, uxVisit } = G;
+  const { S, MTR, SUP, RGC, REG, REG_BY_ID, DAY, PV, OBS, AMB_PILL, MOD_PILL, STAFF_PILL, MT_TOPICS, MT_TEAM, MT_TOPIC, MT_OPEN_MAX, MT_OPEN_ST, MT_ST, MT_X, MT_LANGS, MT_ONLINE, MT_TABS, MT_AMB_TABS, esc, rel, fmtDate, fmtTime, uiLang, myId, findNation, regName, rgsOf, rgcRoleIc, isAmbId, isMentorId, mentorPillOf, render, go, toast, admShell, admSkel, civicRegistered, supApi, supRefresh, supRedraw, mtrNow, mtrName, mtrLangW, mtrMonthKey, mtrLastMonth, mtrMonthW, mtrAmb, mtrOnline, mtrQueue, mtrHeld, mtrSecond, mtrChatQs, mtrFrame, mtrDo, mtrDeskLoad, mtaLoad, NWM, NWM_BOX, mtrCall, nwmLoad, nwmFigLoad, nwmCoverLoad, nwmZone, nwmLangW, nwmSent, nwmWords, nwmRedraw, flagSVG, flagNorm, fmtPop, dmOpen, uxVisit } = G;
 /* ── Get help (#gethelp) ── */
 /* a linked sign-in, which a mentor needs: as the server says, or Google at once, before it has answered */
 const mtrLinked=()=>{try{if(civicRegistered())return true;}catch(e){}return !!S.google;};
@@ -164,9 +164,11 @@ function mtrStatsHTML(){
   const m=MTR.month&&MTR.month.m===mtrLastMonth()?MTR.month:null;
   return `<h2 class="mtr-h">Your figures</h2><p class="hint">Only you, the ambassadors and the admins see these.</p>
     <div class="mtr-kpis">${kpi(st.take|0,'taken')}${kpi(st.ans|0,'answered')}${kpi(st.solved|0,'solved')}${kpi(st.thanks|0,'thanks')}${kpi(dur(avg),'to a first answer, on average')}${kpi(st.esc|0,'sent on')}</div>
-    <h2 class="mtr-h">This month</h2><div class="mtr-kpis">${kpi(mon.a|0,'answered')}${kpi(mon.s|0,'solved')}${kpi(mon.th|0,'thanks')}</div>
-    <p class="hint">Mentor of the Month is the mentor players thanked most in a calendar month (then the most solved, then the most answered). They wear a gold star on the light blue pill for the whole month after, and get a letter from the team. Admins and moderators cannot win it.${m?` Last month: ${esc(m.nm||mtrName(m.uid))}.`:''}</p>
+    <h2 class="mtr-h">This month</h2><div class="mtr-kpis">${kpi(mon.a|0,'answered')}${kpi(mon.s|0,'solved')}${kpi(mon.th|0,'thanks')}${kpi(mon.k|0,'newcomers who stayed')}</div>
+    <p class="hint">Mentor of the Month is the mentor with the most thanks and newcomers who stayed in a calendar month, counted together (then the most solved, then the most answered). A newcomer you welcomed counts once, ten days after your letter, if they wrote back or thanked you and still played a week after it. They wear a gold star on the light blue pill for the whole month after, and get a letter from the team. Admins and moderators cannot win it.${m?` Last month: ${esc(m.nm||mtrName(m.uid))}.`:''}</p>
     ${mtrNewFigHTML()}
+    ${mtrHoursHTML()}
+    ${mtrCoverHTML()}
     <div class="row"><button type="button" class="btn ghost small" data-mtr="tour" data-v="start">Take the tour again</button></div>`;
 }
 function mtrAllHTML(){
@@ -174,7 +176,8 @@ function mtrAllHTML(){
   if(!d.mentors)return MTR.deskBusy?'<p class="hint">Counting the mentors…</p>':`<p class="err">${esc(MTR.deskErr||'The list could not be read.')}</p>`;
   const row=x=>{const s=x.stats||{},on=x.duty&&x.duty.on&&mtrNow()-(Number(x.duty.t)||0)<MT_ONLINE,fr=fresh.get(x.uid),u=esc(x.uid),open=ask&&ask.uid===x.uid?ask:null;
     return `<li class="mtr-m"><p class="mtr-rq-h">${on?'<span class="mtr-dot" title="On duty now"></span>':''}${mtrWho(x.uid,x.nm,isAmbId(x.uid)?'amb':'mentor')}<span class="hint">${esc(regName(x.reg||''))} · ${esc(mtrLangW(x.lang))} · since ${esc(fmtDate(Number(x.since)||0))} · last seen ${esc(x.last?rel(x.last):'never')}</span>${fr?'<span class="chip on">First week</span>':''}</p>
-      <p class="mtr-m-n">${s.ans|0} answered · ${s.solved|0} solved · ${s.thanks|0} thanks · ${s.esc|0} sent on</p>
+      <p class="mtr-m-n">${s.ans|0} answered · ${s.solved|0} solved · ${s.thanks|0} thanks · ${s.kept|0} newcomers who stayed · ${s.esc|0} sent on</p>
+      <p class="hint">${s.hrs?'Usually around '+esc(nwHrsText(s.hrs)):'Has not said when they are usually around'}</p>
       ${fr&&Array.isArray(fr.answers)&&fr.answers.length?`<details class="mtr-fresh"><summary>Their latest answers</summary><ul>${fr.answers.slice(0,5).map(a=>`<li><span class="hint">${esc(rel(Number(a.t)||0))}${a.pnm?' · to '+esc(a.pnm):''}</span>${a.q?` <i>“${esc(String(a.q).slice(0,120))}”</i>`:''} ${esc(String(a.x||'').slice(0,300))}</li>`).join('')}</ul></details>`:''}
       ${open?`<div class="mtr-ask"><label class="lbl" for="mtr-nx-${u}">${open.k==='coach'?'Private feedback for their first week':'A note from you, by letter'}</label><textarea class="input" id="mtr-nx-${u}" data-mtr-f="nx" data-uid="${u}" rows="3" maxlength="600">${esc(open.x||'')}</textarea>
         <div class="row"><button type="button" class="btn small" data-mtr="note-yes" data-uid="${u}" data-v="${open.k}"${busy||!String(open.x||'').trim()?' disabled':''}>Send the letter</button><button type="button" class="btn ghost small" data-mtr="ask-no">Cancel</button></div></div>`
@@ -198,8 +201,10 @@ function mtrAppsHTML(){
 /* ── Newcomers (functions/newcomers.js; docs/newcomers.md): every nation of the last three days, who has welcomed it, the
    letter with its gift box, and how one's own newcomers are doing. The state (NWM) and the requests for the list and the
    figures are the game's (2027-01-13-newcomers.js) ── */
-const NW_EX=[['Warm and short','Hello {name}, and welcome to Edictum!\n\nI am another player, and I am your mentor for the next two weeks. There are no silly questions: write back whenever something is unclear, or just to say hello.\n\nI hope to hear from you.'],
-  ['First steps','Welcome, {name}!\n\nI play this game too, and I like helping new nations find their feet. Two things to start with: decide an edict or two, and have a look at the Cities page to see what your capital can build.\n\nWrite back if you get stuck. I answer myself, no robot involved.']];
+const NW_EX={en:[['Warm and short','Hello {name}, and welcome to Edictum!\n\nI am another player, and I am your mentor for the next two weeks. There are no silly questions: write back whenever something is unclear, or just to say hello.\n\nI hope to hear from you.'],
+  ['First steps','Welcome, {name}!\n\nI play this game too, and I like helping new nations find their feet. Two things to start with: decide an edict or two, and have a look at the Cities page to see what your capital can build.\n\nWrite back if you get stuck. I answer myself, no robot involved.']],
+  fr:[['In French','Bonjour {name}, et bienvenue dans Edictum !\n\nJe joue moi aussi, et je vous accompagne pendant vos deux premières semaines. Il n’y a pas de question bête : écrivez-moi dès que quelque chose n’est pas clair, ou simplement pour dire bonjour.\n\nAu plaisir de vous lire.']],
+  es:[['In Spanish','Hola, {name}, ¡te damos la bienvenida a Edictum!\n\nYo también juego, y voy a acompañarte durante tus dos primeras semanas. No hay preguntas tontas: escríbeme cuando algo no esté claro, o solo para saludar.\n\nEspero leerte pronto.']]};
 const nwLive=t=>t>0&&mtrNow()-t<MT_ONLINE;
 const nwSeen=r=>nwLive(r.on)?'<span class="mtr-dot" title="Online now"></span>':'';
 const nwLast=r=>nwLive(r.on)?'online now':r.on||r.t||r.save?'last online '+rel(Math.max(r.on||0,r.save||r.t||0)):'not back since it was founded';
@@ -207,7 +212,10 @@ const nwMin=t=>Math.max(1,Math.ceil((t-mtrNow())/6e4))+' min';
 /* the letter as it goes: the welcome with the nation's name in it, and the mentor's own line after its first paragraph */
 function nwLetter(w,p,name){
   const ps=String(w||'').split(/\{name\}/i).join(name).trim().split(/\n\s*\n/).filter(x=>x.trim()),own=String(p||'').trim();if(own)ps.splice(Math.min(1,ps.length),0,own);return ps.join('\n\n').slice(0,1500);}
-const nwSaved=()=>String((MTR.stats||{}).wl||'');
+/* the language of the letter being written: what the nation reads best, English when it has not said. A welcome is kept for each */
+const nwLg=()=>{const l=NWM.hold&&NWM.hold.lg;return l==='fr'||l==='es'?l:'en';};
+const nwSaved=()=>{const l=nwLg();return String((MTR.stats||{})['wl'+(l==='en'?'':l)]||'');};
+const nwReads=r=>r.lg?`<span class="chip">Reads ${esc(nwmLangW(r.lg))}</span>`:'';
 const nwText=()=>NWM.w==null?nwSaved():NWM.w;
 function mtrNewRow(r){
   const me=myId(),u=esc(r.uid),busy=!!MTR.busy,mine=NWM.hold&&NWM.hold.uid===r.uid,far=r.reg!==NWM.desk.reg;
@@ -215,9 +223,9 @@ function mtrNewRow(r){
   let chip='',act='';
   if(r.st==='hold')chip=r.by===me?'<span class="chip on">You are writing to it</span>':`<span class="chip">${esc(r.nm||'A mentor')} is writing to it</span>`,act=r.by===me?(mine?'':`<button type="button" class="btn small" data-nwm="hold" data-id="${u}"${busy?' disabled':''}>Go on writing</button>`)+`<button type="button" class="btn ghost small" data-nwm="drop" data-id="${u}"${busy?' disabled':''}>Give it back</button>`:view;
   else if(r.st==='done')chip=`<span class="chip ok">${r.by===me?'You':esc(r.nm||'A mentor')} ${r.wrote?'wrote':'said hello in the chat'} ${esc(rel(r.at))}</span>`,act=view;
-  else{if(r.st==='other')chip=`<span class="chip warn">${r.left?'Its mentor has stopped':'Asks for another mentor'}</span>`;
-    act=(r.st==='other'&&!r.left&&r.by===me?'':r.from>mtrNow()?`<span class="hint">${esc(regName(r.reg))}’s own mentor goes first. Yours in ${nwMin(r.from)}.</span>`:take)+view;}
-  return `<li class="nwm-r${NWM.want===r.uid?' want':''}" id="nwm-r-${u}"><div><p class="nwm-rn">${nwSeen(r)}${esc(r.name)} ${chip}</p><p class="hint">${far?esc(regName(r.reg))+' · ':''}founded ${esc(rel(r.f))} · ${esc(nwLast(r))} · ${esc(fmtPop(r.pop))} people</p></div><div class="row">${act}</div></li>`;
+  else{if(r.st==='other')chip=`<span class="chip warn">${r.left?'Its mentor has stopped':r.gave?'Needs another mentor':'Asks for another mentor'}</span>`;
+    act=(r.st==='other'&&!r.left&&!r.gave&&r.by===me?'':r.from>mtrNow()?`<span class="hint">${esc(regName(r.reg))}’s own mentor goes first. Yours in ${nwMin(r.from)}.</span>`:take)+view;}
+  return `<li class="nwm-r${NWM.want===r.uid?' want':''}" id="nwm-r-${u}"><div><p class="nwm-rn">${nwSeen(r)}${esc(r.name)} ${chip}${nwReads(r)}</p><p class="hint">${far?esc(regName(r.reg))+' · ':''}founded ${esc(rel(r.f))} · ${esc(nwLast(r))} · ${esc(fmtPop(r.pop))} people</p></div><div class="row">${act}</div></li>`;
 }
 function mtrNewEditor(){
   const h=NWM.hold;if(!h)return '';const a=h.about||{},busy=!!MTR.busy,w=nwText(),x=nwLetter(w,NWM.p,h.name),box=h.box?'':NWM.box;let fl='';
@@ -226,11 +234,13 @@ function mtrNewEditor(){
   const bx=(k,t,s)=>`<label><input type="radio" name="nwm-box" data-nwm-f="box" value="${k}"${box===k?' checked':''}${h.box&&k||busy?' disabled':''}><span>${esc(t)}<small>${esc(s)}</small></span></label>`;
   return `<section class="nwm-ed" id="nwm-ed" aria-labelledby="nwm-edh"><h3 id="nwm-edh" tabindex="-1">Your welcome to ${esc(h.name)}</h3>
     <p class="hint">${h.until>mtrNow()?`Kept for you for ${nwMin(h.until)}. Nobody else can write to it meanwhile.`:'The time kept for you is over. You can still send it, unless another mentor was first.'}</p>
+    ${h.lg?`<p><b>${esc(h.name)} reads ${esc(nwmLangW(h.lg))} best.</b>${h.lg!=='en'?' Write in it if you can. A short letter in simple English is fine too.':''}</p>`:''}
+    ${h.from?`<details class="nwm-from"${h.from.note?' open':''}><summary>${esc(h.from.nm||'Another mentor')} was its mentor before you</summary>${h.from.note?`<p class="lbl">Their note to you</p><p class="nwm-pv">${esc(h.from.note)}</p>`:''}${h.from.x?`<p class="lbl">Their letter</p><p class="nwm-pv">${esc(h.from.x)}</p>`:''}</details>`:''}
     <div class="nwm-ab">${fl?`<div class="nwm-fl">${fl}</div>`:''}<div><p><b>What ${esc(h.name)} has done so far</b></p>${fact?`<p>${fact}</p>`:''}
       ${(a.fx||[]).length?`<p>Its latest edicts:</p><ul>${a.fx.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:`<p class="hint">${a.shut?'Its laws are classified.':'It has decided no edicts yet.'}</p>`}</div></div>
     <div><label class="lbl" for="nwm-w">Your welcome</label><p class="hint" id="nwm-wh">Write {name} where the nation’s name goes.</p><textarea class="input" id="nwm-w" aria-describedby="nwm-wh" data-nwm-f="w" rows="7" maxlength="1200" placeholder="In your own words: who you are, and that they can write back">${esc(w)}</textarea>
-      <div class="row">${NW_EX.map(([t],i)=>`<button type="button" class="linkish small" data-nwm="ex" data-v="${i}">Start from an example: ${esc(t.toLowerCase())}</button>`).join('')}</div>
-      <label class="mtr-chk"><input type="checkbox" data-nwm-f="keep"${NWM.keep?' checked':''}> Keep this welcome for the next nation</label></div>
+      <div class="row">${(nwLg()==='en'?[]:[nwLg()]).concat('en').flatMap(l=>NW_EX[l].map(([t],i)=>[l,t,i])).map(([l,t,i])=>`<button type="button" class="linkish small" data-nwm="ex" data-l="${l}" data-v="${i}">Start from an example: ${esc(l==='en'?t.toLowerCase():t[0].toLowerCase()+t.slice(1))}</button>`).join('')}</div>
+      <label class="mtr-chk"><input type="checkbox" data-nwm-f="keep"${NWM.keep?' checked':''}> Keep this welcome for the next nation${nwLg()==='en'?'':' that reads '+esc(nwmLangW(nwLg()))}</label></div>
     <div><label class="lbl" for="nwm-p">A line for this nation only</label><textarea class="input" id="nwm-p" data-nwm-f="p" rows="2" maxlength="280" placeholder="About its capital, its flag or one of its edicts">${esc(NWM.p)}</textarea>
       <p class="hint">This is what tells them a person wrote it. It goes after the first paragraph.</p></div>
     <fieldset class="nwm-bxs"><legend class="lbl">The gift box that goes with it</legend>${Object.keys(NWM_BOX).map(k=>bx(k,NWM_BOX[k].n,nwmWords(k))).join('')}${bx('','No box','Only the letter')}</fieldset>
@@ -239,13 +249,28 @@ function mtrNewEditor(){
     <p class="err" role="alert">${esc(MTR.err)}</p>
     <div class="row"><button type="button" class="btn" data-nwm="send"${busy?' disabled':''}>${MTR.busy==='nwsend'?'Sending…':'Send the letter'}</button><button type="button" class="btn ghost" data-nwm="drop" data-id="${esc(h.uid)}"${busy?' disabled':''}>Give it back</button></div></section>`;
 }
+/* handing one over: to a mentor who is asked first, or back on the list for anyone */
+function nwGiveForm(r){
+  const g=NWM.give,me=myId(),busy=!!MTR.busy,on=new Set(mtrOnline().map(o=>o.uid)),regOf=id=>{const m=MTR.mentors.get(id);return m&&m.reg||'';};
+  const ids=[...new Set([...MTR.mentors.keys(),...(S.ambs||[])])].filter(id=>id!==me&&id!==r.uid).sort((a,b)=>on.has(b)-on.has(a)||(regOf(b)===r.reg)-(regOf(a)===r.reg)||mtrName(a).localeCompare(mtrName(b)));
+  return `<div class="nwm-give" id="nwm-give"><label class="lbl" for="nwm-gt">Who takes over ${esc(r.name)}?</label><select class="input" id="nwm-gt" data-nwm-f="gt"><option value="">Anyone: put it back on the list</option>${ids.slice(0,120).map(id=>`<option value="${esc(id)}"${g.to===id?' selected':''}>${esc(mtrName(id))}${regOf(id)?' · '+esc(regName(regOf(id))):''}${on.has(id)?' · on duty':''}</option>`).join('')}</select>
+    ${g.to?`<label class="lbl" for="nwm-gx">A note for them, if you like</label><textarea class="input" id="nwm-gx" data-nwm-f="gx" rows="2" maxlength="400" placeholder="What you talked about, and what they still need">${esc(g.x)}</textarea><p class="hint">They hear it in the bell and can say no. ${esc(r.name)} does not see the note. After three days without an answer it stays with you.</p>`:`<p class="hint">It is told that you cannot be its mentor any longer, and the next one to write is its mentor.</p>`}
+    <div class="row"><button type="button" class="btn small" data-nwm="give-yes" data-id="${esc(r.uid)}"${busy?' disabled':''}>${g.to?'Ask them':'Put it back on the list'}</button><button type="button" class="btn ghost small" data-nwm="give-no">Cancel</button></div></div>`;
+}
+/* what other mentors ask this one to take over */
+function mtrNewGiven(){
+  const L=NWM.desk.give||[],busy=!!MTR.busy,hold=NWM.hold&&NWM.hold.uid;if(!L.length)return '';
+  return `<h2 class="mtr-h">Handed to you <span class="chip">${L.length}</span></h2><p class="hint">Another mentor asks you to take these over. Write to one and you are its mentor from then on.</p>
+    <ul class="nwm-l">${L.map(r=>{const u=esc(r.uid);return `<li class="nwm-r${NWM.want===r.uid?' want':''}"><div><p class="nwm-rn">${nwSeen(r)}${esc(r.name)} ${nwReads(r)}</p><p class="hint">${esc(regName(r.reg))} · founded ${esc(rel(r.f))} · ${esc(nwLast(r))} · ${esc(r.nm)} asked ${esc(rel(r.t))}</p>${r.x?`<p>“${esc(r.x)}”</p>`:''}</div>
+      <div class="row">${hold===r.uid?'':`<button type="button" class="btn small" data-nwm="hold" data-id="${u}"${busy?' disabled':''}>Write to it</button>`}<button type="button" class="btn ghost small" data-nwm="give-back" data-v="no" data-id="${u}"${busy?' disabled':''}>I cannot take it</button><button type="button" class="btn ghost small" data-nwm="view" data-id="${u}">Open its page</button></div></li>`;}).join('')}</ul>`;
+}
 function mtrNewMine(){
   const L=NWM.desk.mine||[],now=mtrNow();
-  const row=r=>{const u=esc(r.uid),last=Math.max(r.on||0,r.save||0),back=last>r.at+20*36e5,quiet=now-last>3*DAY;
-    const c=[r.sw?`<span class="chip warn">${r.left?'Back on the list':'Asked for another mentor'}</span>`:'',r.rp?'<span class="chip ok">Wrote back</span>':r.sn?'<span class="chip">Read your letter</span>':'<span class="chip">Has not read it yet</span>',
-      back?'<span class="chip ok">Came back another day</span>':'',quiet?'<span class="chip warn">Gone quiet</span>':'',r.bx?`<span class="chip">${r.o2?'Box opened':r.o1?'Half the box opened':'Box not opened'}</span>`:''].filter(Boolean).join(' ');
-    return `<li class="nwm-r"><div><p class="nwm-rn">${nwSeen(r)}${esc(r.name)} ${c}</p><p class="hint">${esc(regName(r.reg))} · you wrote ${esc(rel(r.at))} · ${esc(nwLast(r))}</p></div><div class="row"><button type="button" class="btn ghost small" data-nwm="write" data-id="${u}">Write</button><button type="button" class="btn ghost small" data-nwm="view" data-id="${u}">Open its page</button></div></li>`;};
-  return `<h2 class="mtr-h">My newcomers</h2><p class="hint">The nations you welcomed in the last 30 days. You are each one’s mentor for two weeks.</p>
+  const row=r=>{const u=esc(r.uid),last=Math.max(r.on||0,r.save||0),stay=last>=r.at+7*DAY,back=last>r.at+20*36e5,give=NWM.give&&NWM.give.uid===r.uid,mine=!r.sw&&r.until>now,quiet=now-last>3*DAY;
+    const c=[r.sw?`<span class="chip warn">${r.left||r.gave?'Back on the list':'Asked for another mentor'}</span>`:'',r.th?'<span class="chip ok">Thanked you</span>':'',r.rp?'<span class="chip ok">Wrote back</span>':r.sn?'<span class="chip">Read your letter</span>':'<span class="chip">Has not read it yet</span>',
+      stay?'<span class="chip ok">Still playing after a week</span>':back?'<span class="chip ok">Came back another day</span>':'',quiet?'<span class="chip warn">Gone quiet</span>':'',r.bx?`<span class="chip">${r.o2?'Box opened':r.o1?'Half the box opened':'Box not opened'}</span>`:'',nwReads(r),r.o?`<span class="chip on">You asked ${esc(r.o.nm)} to take over</span>`:''].filter(Boolean).join(' ');
+    return `<li class="nwm-r"><div><p class="nwm-rn">${nwSeen(r)}${esc(r.name)} ${c}</p><p class="hint">${esc(regName(r.reg))} · you wrote ${esc(rel(r.at))} · ${esc(nwLast(r))}</p></div><div class="row"><button type="button" class="btn ghost small" data-nwm="write" data-id="${u}">Write</button><button type="button" class="btn ghost small" data-nwm="view" data-id="${u}">Open its page</button>${!mine?'':r.o?`<button type="button" class="btn ghost small" data-nwm="give-back" data-id="${u}"${MTR.busy?' disabled':''}>Keep it yourself</button>`:give?'':`<button type="button" class="btn ghost small" data-nwm="give" data-id="${u}">Hand over</button>`}</div>${give&&mine&&!r.o?nwGiveForm(r):''}</li>`;};
+  return `<h2 class="mtr-h">My newcomers</h2><p class="hint">The nations you welcomed in the last 30 days. You are each one’s mentor for two weeks. If you will be away, hand one over: it keeps you until the other mentor has written to it.</p>
     ${L.length?`<ul class="nwm-l">${L.map(row).join('')}</ul>`:'<p class="mtr-none">You have not welcomed a nation yet.</p>'}`;
 }
 function mtrNewHTML(){
@@ -254,7 +279,8 @@ function mtrNewHTML(){
   if(!D)return head+(NWM.deskErr?`<p class="err" role="alert">${esc(NWM.deskErr)}</p>`:'<p class="hint">Reading the list…</p>');
   const open=r=>r.st===''||r.st==='other',wait=D.rows.filter(r=>r.st!=='done').sort((a,b)=>(b.st==='other')-(a.st==='other')||b.f-a.f),done=D.rows.filter(r=>r.st==='done').sort((a,b)=>b.at-a.at);
   const own=wait.filter(r=>r.reg===D.reg),oth=wait.filter(r=>r.reg!==D.reg),shown=NWM.all?oth:oth.slice(0,25),list=l=>`<ul class="nwm-l">${l.map(mtrNewRow).join('')}</ul>`;
-  return `${head}${NWM.deskErr?`<p class="err" role="alert">${esc(NWM.deskErr)}</p>`:''}${!NWM.hold&&MTR.err?`<p class="err" role="alert">${esc(MTR.err)}</p>`:''}${mtrNewEditor()}
+  return `${head}${NWM.deskErr?`<p class="err" role="alert">${esc(NWM.deskErr)}</p>`:''}${!NWM.hold&&MTR.err?`<p class="err" role="alert">${esc(MTR.err)}</p>`:''}${mtrNewEditor()}${mtrNewGiven()}
+    ${D.hrs===false?'<p class="hint">You have not said yet when you are usually around. <button type="button" class="linkish" data-nwm="hours">Add your hours</button></p>':''}
     <h2 class="mtr-h">${esc(regName(D.reg))}, your region${own.some(open)?` <span class="chip">${own.filter(open).length}</span>`:''}</h2>${own.length?list(own):'<p class="mtr-none">Every new nation here has had its welcome.</p>'}
     <h2 class="mtr-h">Other regions${oth.some(open)?` <span class="chip">${oth.filter(open).length}</span>`:''}</h2>${oth.length?list(shown)+(shown.length<oth.length?`<div class="row"><button type="button" class="btn ghost small" data-nwm="all">Show ${oth.length-shown.length} more</button></div>`:''):'<p class="mtr-none">No new nation is waiting in another region.</p>'}
     ${done.length?`<details class="nwm-done"><summary>Already welcomed (${done.length})</summary>${list(done)}</details>`:''}
@@ -268,32 +294,93 @@ function mtrNewFigHTML(){
   const of=(k,n)=>n>0?`${k} of ${n}${n>=10?` (${Math.round(100*k/n)}%)`:''}`:'none yet',A=F.all,M=F.mine,row=(l,m,a)=>`<tr><th scope="row">${esc(l)}</th><td>${esc(m)}</td><td>${esc(a)}</td></tr>`;
   const cmp=(l,x)=>`<tr><th scope="row">${esc(l)}</th><td>${x.n>0&&x.n<20?esc(`${x.k} of ${x.n}: too few to say yet`):esc(of(x.k,x.n))}</td></tr>`;
   return `${head}<div class="tbl-wrap"><table class="tbl"><thead><tr><th></th><th>You</th><th>Everyone</th></tr></thead><tbody>
-      ${row('Welcomed with a letter',String(M.got),`${of(A.got,A.n)} new nations`)}${row('Within ten minutes of being founded',of(M.fast,M.got),of(A.fast,A.got))}${row('Wrote back',of(M.rep,M.got),of(A.rep,A.got))}${row('Still playing after a week',of(M.keptGot.k,M.keptGot.n),of(A.keptGot.k,A.keptGot.n))}</tbody></table></div>
+      ${row('Welcomed with a letter',String(M.got),`${of(A.got,A.n)} new nations`)}${row('Within ten minutes of being founded',of(M.fast,M.got),of(A.fast,A.got))}${row('Wrote back',of(M.rep,M.got),of(A.rep,A.got))}${row('Said their mentor helped',String(M.yes|0),of(A.yes|0,A.said|0))}${row('Still playing after a week',of(M.keptGot.k,M.keptGot.n),of(A.keptGot.k,A.keptGot.n))}</tbody></table></div>
     <p class="hint nwm-fh">Still playing after a week counts only nations founded at least a week ago, and nations that are gone are not counted.</p>
     <h3 class="help-h3">Does a welcome keep them playing?</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>New nations</th><th>Still playing after a week</th></tr></thead><tbody>
       ${cmp('With a welcome',A.keptGot)}${cmp('Without one',A.keptNot)}${cmp('Founded while a mentor was on duty',A.keptOn)}${cmp('Founded while nobody was',A.keptOff)}</tbody></table></div>
     <p class="hint nwm-fh">The last two are the fairer comparison: mentors may choose nations that were already likely to stay. Counting who was on duty began in January 2027.</p>`;
 }
+/* ── when the desk is usually around (nwHours, nwCover; mentorStats/{uid}.hrs {d, e, z}: one bit an hour of a weekday and
+   of a weekend day, on the mentor's own clock) ── */
+const NW_DAYS=[['d','Weekdays','on weekdays'],['e','Weekend','at the weekend']],nwHh=h=>String(h%24).padStart(2,'0')+':00';
+const nwJoin=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l[l.length-1];
+/* the hours that are on, as spans; one that runs over midnight is one span */
+function nwSpans(on){
+  if(on.every(Boolean))return ['all day'];const out=[];
+  for(let h=0;h<24;h++)if(on[h]&&!on[(h+23)%24]){let e=h;while(on[e%24])e++;out.push(nwHh(h)+'–'+nwHh(e));}
+  return out;
+}
+/* minutes a time zone is ahead of UTC now (functions/newcomers.js nwAhead says the same) */
+function nwAhead(z){
+  const t=mtrNow();try{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:z,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).map(x=>[x.type,Number(x.value)]));
+    return Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(t/6e4)*6e4)/6e4);}catch(e){return 0;}
+}
+/* someone's hours on this page's clock: {d: [24], e: [24]} */
+function nwHrsHere(h){
+  const a=nwAhead(nwmZone()),b=nwAhead(h.z),n={d:Array(24).fill(0),e:Array(24).fill(0)},t0=Math.floor(mtrNow()/36e5)*36e5;
+  const at=(t,m)=>{const x=new Date(t+m*6e4),w=x.getUTCDay();return [w===0||w===6?'e':'d',x.getUTCHours()];};
+  for(let i=0;i<168;i++){const t=t0+i*36e5,[k,q]=at(t,a),[pk,ph]=at(t,b);if((h[pk]|0)>>ph&1)n[k][q]++;}
+  return {d:n.d.map(v=>v*2>=5),e:n.e.map(v=>v>=1)};
+}
+function nwHrsText(h){if(!h)return '';const o=nwHrsHere(h);return NW_DAYS.map(([k,l])=>{const s=nwSpans(o[k]);return s.length?`${l.toLowerCase()} ${nwJoin(s)}`:'';}).filter(Boolean).join(' · ');}
+const nwZoneW=z=>String(z||'').replace(/^.*\//,'').replace(/_/g,' ');
+function nwDraft(){const h=(MTR.stats||{}).hrs;return NWM.hrs||(h?{d:h.d|0,e:h.e|0,z:h.z||nwmZone()}:{d:0,e:0,z:nwmZone()});}
+const nwHrsSay=D=>{const t=NW_DAYS.map(([k,l])=>{const s=nwSpans(Array.from({length:24},(_,h)=>!!(D[k]>>h&1)));return s.length?`${l}: ${nwJoin(s)}.`:'';}).filter(Boolean).join(' ');return t||'No hours chosen yet.';};
+function mtrHoursHTML(){
+  const D=nwDraft(),busy=!!MTR.busy,here=nwmZone();
+  return `<section id="nwm-hrs" aria-labelledby="nwm-hrh"><h2 class="mtr-h" id="nwm-hrh" tabindex="-1">When you are usually around</h2>
+    <p class="hint">Choose the hours when you often have a few minutes. It is no promise: the desk uses it to see at which hours nobody is there for a new nation. Ambassadors and admins see whose hours they are, other mentors only how many. The times are in ${esc(nwZoneW(D.z))} time.${D.z!==here?` <button type="button" class="linkish" data-nwm="hr-zone">Use ${esc(nwZoneW(here))} time</button>`:''}</p>
+    ${NW_DAYS.map(([k,l])=>`<fieldset class="nwm-hr"><legend class="lbl">${l}</legend><div>${Array.from({length:24},(_,h)=>`<button type="button" data-nwm="hr" data-k="${k}" data-h="${h}" aria-pressed="${!!(D[k]>>h&1)}" aria-label="${l}, ${nwHh(h)} to ${nwHh(h+1)}">${h}</button>`).join('')}</div></fieldset>`).join('')}
+    <p id="nwm-hrs-t" aria-live="polite">${esc(nwHrsSay(D))}</p>
+    <div class="row"><button type="button" class="btn small" id="nwm-hrs-y" data-nwm="hr-save"${busy||!NWM.hrs?' disabled':''}>Save my hours</button></div></section>`;
+}
+/* for each hour, how many nations are founded in it (a column) and how many of the desk are usually around (the number
+   under it). An hour with new nations and nobody around is a gap: another colour, and its 0 in bold */
+function mtrCoverHTML(){
+  nwmCoverLoad(false);const C=NWM.cover,head='<h2 class="mtr-h">Who is around when nations are founded</h2>';
+  if(!C)return head+(NWM.coverErr?`<p class="err" role="alert">${esc(NWM.coverErr)}</p>`:'<p class="hint">Counting the hours…</p>');
+  const any=C.n>0,max=Math.max(.01,...C.f.d,...C.f.e),gap=(k,h)=>any&&!C.m[k][h]&&C.f[k][h]>0,nr=v=>String(v<1?Math.round(v*100)/100:Math.round(v*10)/10),W={d:5,e:2};
+  let all=0,lost=0;for(const [k] of NW_DAYS)for(let h=0;h<24;h++){all+=W[k]*C.f[k][h];if(gap(k,h))lost+=W[k]*C.f[k][h];}
+  const holes=NW_DAYS.map(([k,,w])=>{const s=nwSpans(Array.from({length:24},(_,h)=>any&&!C.m[k][h]));return s.length?`${w} (${nwJoin(s)})`:'';}).filter(Boolean);
+  const say=!any?'Nobody has given their hours yet, so there is nothing to compare with.':!holes.length?'Somebody is usually around at every hour.':`Nobody is usually around ${holes.join(' and ')}. ${all>0?`${Math.round(100*lost/all)}% of new nations are founded in those hours.`:''}`;
+  const tip=(k,h)=>`${nwHh(h)} to ${nwHh(h+1)}: ${nr(C.f[k][h])} nations founded a day${any?`, ${C.m[k][h]||'nobody'} around`:''}`;
+  const fig=([k,l])=>`<figure class="nwm-cv"><figcaption>${l}</figcaption><div class="nwm-cvp"><span class="nwm-cvy" aria-hidden="true">${nr(max)} a day</span><div class="nwm-cvg" role="img" aria-label="${l}: nations founded at each hour, and how many of the desk are around. The table below has every number.">${C.f[k].map((v,h)=>`<span class="c${gap(k,h)?' gap':''}" title="${esc(tip(k,h))}"><span class="b"><i style="height:${v>0?Math.max(3,Math.round(100*v/max)):0}%"></i></span>${any?`<b>${C.m[k][h]}</b>`:''}<small>${h%3?'':nwHh(h)}</small></span>`).join('')}</div></div></figure>`;
+  return `${head}<p>${esc(say)}</p><p class="hint">${C.n} of the ${C.of} on the desk have given their hours. Nations founded in the last ${C.days} days, in ${esc(nwZoneW(nwmZone()))} time.</p>
+    <p class="nwm-cvk"><span><i></i>Nations founded a day</span>${any?'<span class="gap"><i></i>Founded while nobody is around</span><span><b>2</b> How many of the desk are usually around</span>':''}</p>
+    ${NW_DAYS.map(fig).join('')}
+    <details class="nwm-done nwm-cvt"><summary>The same as a table</summary><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Hour</th><th>Weekdays: founded a day</th><th>Around</th><th>Weekend: founded a day</th><th>Around</th></tr></thead><tbody>${Array.from({length:24},(_,h)=>`<tr><th scope="row">${nwHh(h)}</th>${['d','e'].map(k=>`<td>${nr(C.f[k][h])}</td><td>${any?C.m[k][h]:'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+}
 document.addEventListener('input',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.nwmF;if(!k)return;
+  if(k==='gx'){if(NWM.give)NWM.give.x=t.value;return;}if(k==='gt')return;
   if(k==='w')NWM.w=t.value;else if(k==='p')NWM.p=t.value;else if(k==='box'){NWM.box=t.value;return;}else if(k==='keep'){NWM.keep=t.checked;return;}
   /* what was missing is being written: the note about it goes */
   if(MTR.err){MTR.err='';const er=document.querySelector('#nwm-ed .err');if(er)er.textContent='';}
   const h=NWM.hold,pv=document.getElementById('nwm-pv');if(!h)return;if(pv)pv.textContent=nwLetter(nwText(),NWM.p,h.name);
   /* still writing near the end of the quarter of an hour: it is kept for another */
   if(h.until-mtrNow()<4*6e4&&!h.more){h.more=true;mtrCall({op:'nwHold',uid:h.uid}).then(r=>{h.until=r.until;h.more=false;},()=>{});}});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.nwmF!=='gt'||!NWM.give)return;NWM.give.to=t.value;render();const f=document.getElementById('nwm-gt');if(f)f.focus();});
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-nwm]');if(!el)return;const a=el.dataset.nwm,id=el.dataset.id||'';
+  if(a==='give'){NWM.give={uid:id,to:'',x:''};MTR.err='';render();const f=document.getElementById('nwm-gt');if(f)f.focus();return;}
+  if(a==='give-no'){NWM.give=null;MTR.err='';render();return;}
+  if(a==='give-yes'){const g=NWM.give;if(!g)return;mtrDo('nwgive',{op:'nwGive',uid:id,to:g.to,x:g.x.trim()},r=>r.to?`${r.nm} is asked to take over ${r.name}.`:`${r.name} is back on the list.`,()=>{NWM.give=null;nwmLoad(true);});return;}
+  if(a==='give-back'){mtrDo('nwno',{op:'nwNo',uid:id},el.dataset.v==='no'?'Their mentor hears that you cannot take it.':'It stays with you.',()=>{if(NWM.hold&&NWM.hold.uid===id)NWM.hold=null;nwmLoad(true);});return;}
+  if(a==='hours'){MTR.tab='stats';if(S.view!=='mentors')go('mentors');else render();setTimeout(()=>{const s=document.getElementById('nwm-hrs'),h=document.getElementById('nwm-hrh');if(s)s.scrollIntoView({block:'start'});if(h)h.focus({preventScroll:true});},0);return;}
+  /* in place, so the next hour can be chosen at once */
+  if(a==='hr'){const D={...nwDraft()},k=el.dataset.k,h=+el.dataset.h;D[k]^=1<<h;NWM.hrs=D;el.setAttribute('aria-pressed',String(!!(D[k]>>h&1)));const t=document.getElementById('nwm-hrs-t'),b=document.getElementById('nwm-hrs-y');if(t)t.textContent=nwHrsSay(D);if(b)b.disabled=!!MTR.busy;return;}
+  if(a==='hr-zone'){NWM.hrs={...nwDraft(),z:nwmZone()};render();return;}
+  if(a==='hr-save'){const D=NWM.hrs;if(!D)return;mtrDo('nwhours',{op:'nwHours',d:D.d,e:D.e,z:D.z},'Your hours are saved.',r=>{NWM.hrs=null;MTR.stats={...(MTR.stats||{}),hrs:r.d||r.e?{d:r.d,e:r.e,z:r.z}:null};if(NWM.desk)NWM.desk.hrs=!!(r.d||r.e);nwmCoverLoad(true);});return;}
   if(a==='all'){NWM.all=true;render();return;}
   if(a==='view'){if(S.view!=='nation')go('nation');uxVisit(id);return;}
   if(a==='write'){dmOpen(id);return;}
-  if(a==='ex'){NWM.w=NW_EX[+el.dataset.v][1];render();const f=document.getElementById('nwm-w');if(f)f.focus();return;}
+  if(a==='ex'){NWM.w=NW_EX[el.dataset.l||'en'][+el.dataset.v][1];render();const f=document.getElementById('nwm-w');if(f)f.focus();return;}
   if(a==='hold'){const old=NWM.hold;mtrDo('nwhold',{op:'nwHold',uid:id},'',r=>{if(old&&old.uid!==id)mtrCall({op:'nwDrop',uid:old.uid}).catch(()=>{});
-      NWM.hold=r;NWM.want='';if(!old||old.uid!==id)NWM.p='';nwmLoad(true);setTimeout(()=>{const s=document.getElementById('nwm-ed'),h=document.getElementById('nwm-edh');if(s)s.scrollIntoView({block:'start'});if(h)h.focus({preventScroll:true});},0);});return;}
+      NWM.hold=r;NWM.want='';if(!old||old.uid!==id){NWM.p='';if(!old||(old.lg||'en')!==(r.lg||'en'))NWM.w=null;}nwmLoad(true);setTimeout(()=>{const s=document.getElementById('nwm-ed'),h=document.getElementById('nwm-edh');if(s)s.scrollIntoView({block:'start'});if(h)h.focus({preventScroll:true});},0);});return;}
   if(a==='drop'){mtrDo('nwdrop',{op:'nwDrop',uid:id},'Back on the list.',()=>{if(NWM.hold&&NWM.hold.uid===id)NWM.hold=null;nwmLoad(true);});return;}
   if(a==='send'){const h=NWM.hold,w=nwText(),x=h?nwLetter(w,NWM.p,h.name):'';if(!h||MTR.busy)return;const say=(m,f)=>{MTR.err=m;render();const q=document.getElementById(f);if(q)q.focus();};
     if(w.trim().length<20){say('Write your welcome first, in your own words or from an example.','nwm-w');return;}
     if(NWM.p.trim().length<8){say('Add a line for this nation only. It is what tells them a person wrote it.','nwm-p');return;}
-    const keep=NWM.keep&&w.trim()!==nwSaved().trim();
-    mtrDo('nwsend',{op:'nwSend',uid:h.uid,x,box:h.box?'':NWM.box},`Your letter${h.box||!NWM.box?'':' and the gift box'} went to ${h.name}.`,r=>{if(keep)mtrCall({op:'nwWords',x:w}).catch(()=>{});nwmSent(r,x);});}
+    const keep=NWM.keep&&w.trim()!==nwSaved().trim(),lg=nwLg();
+    mtrDo('nwsend',{op:'nwSend',uid:h.uid,x,box:h.box?'':NWM.box},`Your letter${h.box||!NWM.box?'':' and the gift box'} went to ${h.name}.`,r=>{if(keep)mtrCall({op:'nwWords',x:w,l:lg}).catch(()=>{});nwmSent(r,x);});}
 });
 function mtrDeskView(){
   mtrDeskLoad(false);
@@ -392,14 +479,16 @@ function mtaView(){
   const waiting=A.apps.filter(a=>!a.st||a.st==='new');
   const ment=x=>{const s=x.stats||{},u=esc(x.uid),on=x.duty&&x.duty.on&&mtrNow()-(Number(x.duty.t)||0)<MT_ONLINE,f=F['rm:'+x.uid];
     return `<li><p class="adm-tri-h">${on?'<span class="mtr-dot" title="On duty now"></span>':''}<b>${esc(x.nm||'A nation')}</b> <span class="adm-tri-age">${esc(regName(x.reg||''))} · ${esc(mtrLangW(x.lang))} · since ${esc(fmtDate(Number(x.since||x.t)||0))} · last seen ${esc(x.last?rel(x.last):'never')}</span></p>
-      <p class="hint">${s.take|0} taken · ${s.ans|0} answered · ${s.solved|0} solved · ${s.thanks|0} thanks · ${s.esc|0} sent on${Number(s.rn)>0?' · first answer in '+Math.max(1,Math.round(Number(s.rsum)/Number(s.rn)/6e4))+' min on average':''}</p>
+      <p class="hint">${s.take|0} taken · ${s.ans|0} answered · ${s.solved|0} solved · ${s.thanks|0} thanks · ${s.kept|0} newcomers who stayed · ${s.esc|0} sent on${Number(s.rn)>0?' · first answer in '+Math.max(1,Math.round(Number(s.rsum)/Number(s.rn)/6e4))+' min on average':''}</p>
+      <p class="hint">${s.hrs?'Usually around '+esc(nwHrsText(s.hrs)):'Has not said when they are usually around'}</p>
       ${f!=null?`<label class="lbl" for="mta-x-${u}">Why they are removed, sent by letter</label><textarea class="input" id="mta-x-${u}" data-mta-f="rm:${u}" rows="2" maxlength="600">${esc(f)}</textarea>
         <div class="row"><button type="button" class="btn small danger" data-mta="rm-yes" data-uid="${u}"${busy||f.trim().length<10?' disabled':''}>Remove as mentor</button><button type="button" class="btn ghost small" data-mta="rm-no" data-uid="${u}">Cancel</button></div>`
       :`<div class="row"><button type="button" class="btn ghost small" data-mta="rm" data-uid="${u}">Remove…</button><button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${u}">Open the player</button></div>`}</li>`;};
   const m=A.month&&A.month.uid?A.month:null;
   return admShell('admin-mentors',head+`
     <h2 class="help-h3">Applications <span class="chip">${waiting.length}</span></h2>${waiting.length?`<ol class="adm-tri">${waiting.map(app).join('')}</ol>`:'<p class="hint" data-none="tray">No applications waiting.</p>'}
-    <h2 class="help-h3">Mentor of the Month</h2><p>${m?`${mentorPillOf(m.uid)} <b>${esc(m.nm||'')}</b>, for ${esc(mtrMonthW(m.m))}: ${m.th|0} thanks, ${m.s|0} solved.`:'Nobody yet. The first is chosen when a month ends, from the thanks players gave.'}</p>
+    <h2 class="help-h3">Mentor of the Month</h2><p>${m?`${mentorPillOf(m.uid)} <b>${esc(m.nm||'')}</b>, for ${esc(mtrMonthW(m.m))}: ${m.th|0} thanks, ${m.k?`${m.k} ${m.k===1?'newcomer':'newcomers'} who stayed, `:''}${m.s|0} solved.`:'Nobody yet. The first is chosen when a month ends, from the thanks players gave and the newcomers who stayed.'}</p>
+    ${mtrCoverHTML().replace('class="mtr-h"','class="help-h3"')}
     <h2 class="help-h3">Mentors <span class="chip">${A.list.length}</span></h2>${A.list.length?`<ol class="adm-tri">${A.list.map(ment).join('')}</ol>`:'<p class="hint">No mentors yet. Accept an application, or appoint one on a player’s page.</p>'}
     ${A.done.length?`<h2 class="help-h3">Decided lately</h2><ul class="adm-tri">${A.done.slice(0,30).map(a=>`<li><p class="adm-tri-h"><span class="chip ${a.st==='accepted'?'ok':''}">${esc(a.st==='accepted'?'Accepted':a.st==='withdrawn'?'Withdrawn':'Declined')}</span> <b>${esc(a.nm||'')}</b> <span class="adm-tri-age">${esc(rel(Number(a.dt)||Number(a.t)||0))}${a.dnm?' · by '+esc(a.dnm):''}</span></p>${a.reason?`<p class="hint">“${esc(a.reason)}”</p>`:''}</li>`).join('')}</ul>`:''}`);
 }

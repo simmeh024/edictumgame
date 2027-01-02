@@ -192,7 +192,7 @@ async function ambGreet(db, who, d) {
        given once is remembered */
     const v = s.exists ? s.data() : null, f = num(them.get('f')), st = nwState(v, { f }, now);
     if (st.st === 'done' || st.st === 'hold' && st.by !== who.uid) return { already: { by: st.by, nm: st.nm, t: num(st.st === 'done' ? v.t : now), wrote: st.st === 'done' && v.wrote === true } };
-    tx.set(ref, { by: who.uid, nm: me.name, t: now, reg: line(them.get('reg'), 40), f, wrote, ...(v && (v.bx || v.had) ? { had: true } : {}) });
+    tx.set(ref, { by: who.uid, nm: me.name, t: now, reg: line(them.get('reg'), 40), f, wrote, ...(v && (v.bx || v.had) ? { had: true } : {}), ...(v && v.lg ? { lg: v.lg } : {}) });
     return { taken: true };
   });
   if (got.taken) desksOf(db).clear();

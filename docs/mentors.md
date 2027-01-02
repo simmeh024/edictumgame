@@ -37,9 +37,9 @@ after the month they won.
 | `mentorDuty/{uid}` | `{on: bool, t: request.time}` | everyone | the owner, if `mentors/{uid}` exists or the `amb` claim holds; keys exactly `on`,`t` |
 | `helpReq/{id}` | see below | the asker (`by`), the mentor holding it (`m`), and anyone mentorish (exists `mentors/{uid}`, or claim `amb` or `admin`) | server |
 | `mentorApps/{uid}` | `{t, nm, reg, lang, why, when, exp, st:'new'\|'accepted'\|'declined'\|'withdrawn', dt?, dby?, reason?, en:[{by,nm,v:'yes'\|'concern',x,t}]}` | the applicant | server |
-| `mentorStats/{uid}` | `{take, ans, solved, thanks, esc, amb, rsum, rn, last, rem?, mon:{'YYYY-MM':{th,s,a}}}`: `take` requests taken (or given to them), `ans` first answers (desk, chat or board), `rsum`/`rn` the sum and count of the waits before those first answers (ms), `solved`/`thanks` from the players, `esc` sent on to the team, `amb` second opinions asked, `last` their last mentor op (ms), `rem` when the idle reminder went | the owner, ambassadors, admins | server |
+| `mentorStats/{uid}` | `{take, ans, solved, thanks, esc, amb, rsum, rn, last, rem?, kept, hrs?, wl?, wlfr?, wles?, mon:{'YYYY-MM':{th,k,s,a}}}`: `take` requests taken (or given to them), `ans` first answers (desk, chat or board), `rsum`/`rn` the sum and count of the waits before those first answers (ms), `solved`/`thanks` from the players, `esc` sent on to the team, `amb` second opinions asked, `last` their last mentor op (ms), `rem` when the idle reminder went, `kept` (`k` in a month) the newcomers who stayed, `hrs` when they are usually around and `wl…` their saved welcomes (docs/newcomers.md) | the owner, ambassadors, admins | server |
 | `mentorMail/{uid}/items/{id}` | `{k, x, t, by?, nm?, hr?, m?}`: letters from the Edictum team to this player (see Letters); `hr` the request a coaching note is about, `m` the month a `motm` letter is for | the owner | server |
-| `mentorMonth/current` and `mentorMonth/{YYYY-MM}` | `{m:'YYYY-MM' (the month won), uid (null if nobody qualified), nm, th, s, a, t, v}`; `v` the rules it was chosen by (`MT_MONTH_RULES`) | everyone | server |
+| `mentorMonth/current` and `mentorMonth/{YYYY-MM}` | `{m:'YYYY-MM' (the month won), uid (null if nobody qualified), nm, th, k, s, a, t, v}`; `v` the rules it was chosen by (`MT_MONTH_RULES`) | everyone | server |
 | `mentorSweep/last` | `{t, th}`: when the sweep last ran, and its hourly idle check | nobody | server |
 
 Every per-player doc goes into the account-close delete list in `functions/accounts.js`. Keep `'ambassadors/', 'wikiAdmins/',`
@@ -233,7 +233,8 @@ Admin ops:
    already: it goes to st 'team' with `sup` = that ticket, and no second ticket is made.
 3. An answered request with no word from the player for 7 days is closed.
 4. **Mentor of the Month**: if `mentorMonth/current.m` is not last month, find the winner among `mentorStats` for last month.
-   Most thanks wins, then most solved, then most answered, with at least one thank needed. Write `mentorMonth/{last}` and
+   Most thanks and newcomers who stayed, counted together, wins, then most solved, then most answered, with at least one of
+   the first two needed. Write `mentorMonth/{last}` and
    `mentorMonth/current`, and send the winner a letter (k 'motm'). Ambassadors may win too; **admins and moderators
    never** (the owner, 2 Jan 2027): they use the desk and their thanks are counted, but `staffAmong` takes them out by
    their claims before the winner is picked. If nobody qualifies, write `current` with `uid:null`. Last month's award
@@ -245,7 +246,9 @@ Admin ops:
    As built: the idle check runs at most hourly (`mentorSweep/last.th`); a lapse needs the reminder to be at least 7 days
    old, so a week's notice always comes first; `rem` is cleared once the mentor is back. A player's thanks does not count
    as the mentor's activity. Each run looks at no more than 60 due requests.
-6. **Play tickets nobody linked**: open support tickets with topic 'play' from the last 14 days (at most 60) that have no
+6. **Newcomers who stayed** (`sweepKept`, in the hourly part, before the month is decided; `mentorSweep/kept.t` says how far
+   it has looked): see docs/newcomers.md.
+7. **Play tickets nobody linked**: open support tickets with topic 'play' from the last 14 days (at most 60) that have no
    `hr`, were written by a player (no `src`) and are not on the desk yet are put there, as `mtTicket` does.
 
 ## Support tickets about playing (5 Dec 2026)
