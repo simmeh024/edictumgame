@@ -132,6 +132,9 @@ The game then opens the "While you were away" page (`fadeback`). For 7 days ever
 that it claims back costs nothing. Waking from the long sleep also writes an `n.fade` entry (`s: 1`), so claims others
 made on its old land stay half price. A war declared before a return no longer counts (`wakeFence`).
 
+What any absence of half a day or more does (automatic claims, the days without new attacks, war weariness) is in
+[coming-back.md](coming-back.md).
+
 ## Everyone else
 
 - The map fades a fading nation's colour and puts "Neglected · last seen N days ago" under its name. No man's land is

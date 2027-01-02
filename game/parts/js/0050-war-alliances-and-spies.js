@@ -23,11 +23,11 @@ function peaceWaitMs(stage){const h=PEACE_WAIT_H[stage];return (typeof h==='numb
    land was taken while away gets GRACE_MS without new attacks, at most once in GRACE_GAP; FORT_* fortified hexes;
    RALLY winning back a hex lost in the last RALLY_MS (or during a grace); LIBERATE a nation's own city; OLD_LAND a
    risen nation's former land; BORDER_CAP the hexes a border war may take; WW_* war weariness a day (WW_PEACE, the fall
-   at peace, 6 until 15 Dec 2026, owner); STRIKE_AT the mood under which a city at war stops work; RAID_IDLE a raided
+   at peace, 6 until 15 Dec 2026, owner; WW_BACK, the most an absence brings it to); STRIKE_AT the mood under which a city at war stops work; RAID_IDLE a raided
    hex yields nothing that long */
 const SIEGE_MS=24*3600000,SIEGE_MAX=72*3600000,CAP_DEF=1.5,SURR_TRUCE=14*864e5,TRIB_MS=14*864e5,TRIB_SHARE=0.15,SHIELD_MS=7*864e5,
   GRACE_MS=3*864e5,GRACE_AWAY=12*3600000,GRACE_GAP=14*864e5,FORT_MS=12*3600000,FORT_MAX=4,FORT_DEF=1.4,RALLY=1.2,RALLY_MS=24*3600000,
-  LIBERATE=1.2,OLD_LAND=1.15,BORDER_CAP=12,WW_DAY=4,WW_PEACE=10,STRIKE_AT=15,RAID_IDLE=24*3600000;
+  LIBERATE=1.2,OLD_LAND=1.15,BORDER_CAP=12,WW_DAY=4,WW_PEACE=10,WW_BACK=75,STRIKE_AT=15,RAID_IDLE=24*3600000;
 /* the region's sieges and falls as the referee keeps them (sieges/, functions/index.js), kept up to date by wrConnect */
 var WR={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:''};
 /* war, round three ("war, round three" near the end): the reports kept, munitions, veterans, memorials, retooling */
@@ -98,7 +98,11 @@ const RACE={t:new Map(),want:new Map(),busy:false,rev:0,f:new Map(),c:new Map()}
    times at every load, 40 a second (24 Dec 2026). A stamp is written again only when the hex is claimed anew, and that
    claim has a time of its own: what is kept counts only for the claim it was read for. Kept once a day old, so never a
    save still on its way, for 7 to 14 days: a stamp changed in a way nobody thought of is seen by then. */
-function raceV(k,t){let v=RACE.t.get(k);if(v===undefined){const c=RACE.c.get(k);if(c&&c[0]===t)RACE.t.set(k,v=c[1]);}return v;}
+/* A time more than a day before the claim itself is not this claim's: it was left by an earlier one of the same player on
+   the hex, a nation they had here before included, and a save stamps 200 entries at most, so a claim past that kept it. On 1
+   January 2027 five hexes claimed that day counted from November and were taken off the nations that held them. Such a claim
+   counts as one without a stamp. No true stamp is that old: the server refuses a save from a clock more than a day ahead. */
+function raceV(k,t){let v=RACE.t.get(k);if(v===undefined){const c=RACE.c.get(k);if(c&&c[0]===t)RACE.t.set(k,v=c[1]);}return typeof v==='number'&&v<t-DAY?null:v;}
 function raceKept(){
   return RACE.k||(RACE.k=Promise.race([new Promise(r=>setTimeout(r,2000)),(async()=>{
     const db=await rlfDB(),m=await new Promise((ok,no)=>{const q=db.transaction('kv').objectStore('kv').get('race:'+REG.id);q.onsuccess=()=>ok(q.result);q.onerror=no;}),now=Date.now();
@@ -1175,6 +1179,8 @@ function offerPeace(id,terms){
   else S.warMsg=`You offered peace to ${x.n.name}.${back} Your army holds its fire while the offer stands; the war ends when they accept${after.ends?`, or by itself at ${peaceWhen(after.ends,now)} if they have not answered by then`:''}.`;
   commit(n);toast(after.war?'Peace offered to '+x.n.name+'.':'Peace with '+x.n.name+'.');done();
 }
+/* beside an offer of theirs, and its one button (Accept peace): nothing ends before it is taken or takes effect by itself */
+function peaceOpen(id,ws){return ` You need not answer: the war goes on until ${ws.ends?'then':'you do'}, and your army may still attack. Accepting ends it at once, with a truce of ${truceWord(id)}.`;}
 /* when an unanswered peace offer takes effect: "14:30 tomorrow" */
 function peaceWhen(t,now){return fmtTime(t)+dayTail(t,now||Date.now());}
 const OUT_OF_REACH='None of their hexes are within reach yet. Your army can strike up to 3 hexes beyond your border or your allies’ borders, and your border moves outward each time you spend land credits on the map.';
@@ -1213,7 +1219,7 @@ function warControls(x){
       const held=(mine?`You hold ${hexWord(mine)} of their land. `:'')+(theirs?`They hold ${hexWord(theirs)} of yours. `:'');
       const pt=x.npc?null:((x.n.pterm||{})[me]),mt=(S.nation.pterm||{})[x.id];
       if(ws.iOffered)body=`<p>You offered peace${mt==='return'?' and withdrew from their land':''}. Your army holds its fire while the offer stands; the war ends when ${nm} accepts${ws.ends?`, or by itself at ${peaceWhen(ws.ends,now)} if ${nm} has not answered by then`:''}. ${held}</p>`;
-      else if(ws.theyOffered)body=`<p>${nm} has offered peace${pt==='return'?' and withdrawn from your land':x.npc?' on current lines: its generals are tired of the war':''}.${ws.ends?` Unless you answer first, the peace takes effect by itself at ${peaceWhen(ws.ends,now)}.`:''} ${held}</p>`;
+      else if(ws.theyOffered)body=`<p>${nm} has offered peace${pt==='return'?' and withdrawn from your land':x.npc?' on current lines: its generals are tired of the war':''}.${ws.ends?` Unless you answer first, the peace takes effect by itself at ${peaceWhen(ws.ends,now)}.`:''}${peaceOpen(x.id,ws)} ${held}</p>`;
       else body=`<p>${ws.byMe?'You declared this war.':`${nm} declared war on you.`} ${held}${reachableFrom(T,x.id)?'Select one of their hexes outlined in red to plan an attack.':esc(OUT_OF_REACH)}${x.npc?(mine?` ${nm} will not make peace while you hold its land, unless you withdraw or the war drags on.`:''):' They can strike back whenever they play.'}</p>`;
       body+=`<div class="row">${peaceButtons(x,ws,false)}</div>`;
     }
@@ -1547,7 +1553,7 @@ function warWhen(x,T,now){
   const clock=ws.ends>now?` It takes effect by itself in <b class="num" data-mvcd="${ws.ends}">${esc(fmtWait(ws.ends-now))}</b>.`:'';
   if(ws.iOffered)return {t:`You offered peace${((S.nation.pterm||{})[x.id])==='return'?' and withdrew from their land':''}. Your army holds its fire until ${nm} answers.${clock}`};
   if(ws.theyOffered){const pt=x.npc?null:((x.n.pterm||{})[me]);
-    return {offer:true,t:`${nm} has offered peace${pt==='return'?' and withdrawn from your land':x.npc?' on current lines':''}.${clock}${mine?` You keep the ${hexWord(mine)} you hold.`:''}`};}
+    return {offer:true,t:`${nm} has offered peace${pt==='return'?' and withdrawn from your land':x.npc?' on current lines':''}.${clock}${mine?` You keep the ${hexWord(mine)} you hold.`:''}${peaceOpen(x.id,ws)}`};}
   if(mine&&x.npc)return {t:`${nm} will not make peace while you hold its land, unless you withdraw or the war drags on.`};
   return null;
 }

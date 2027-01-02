@@ -910,14 +910,14 @@ let wrWarMemo={k:'',m:null};
 function wrWarMap(){
   politics();const k=polMemo.k+'|'+WR.rev+'|'+Math.floor(Date.now()/60000);if(wrWarMemo.k===k&&wrWarMemo.m)return wrWarMemo.m;
   const m=new Map(),seen=new Set(),docs=[];if(S.nation)docs.push([myId(),S.nation]);if(S.mode!=='local')for(const id of Object.keys(S.world))if(id!==S.uid)docs.push([id,S.world[id]]);
-  const add=(a,b,g)=>{let l=m.get(a);if(!l)m.set(a,l=[]);l.push({id:b,g});};
-  for(const [a,d] of docs)for(const b of Object.keys((d&&d.wars)||{})){const key=a<b?a+'|'+b:b+'|'+a;if(seen.has(key))continue;seen.add(key);let w;try{w=pairWar(a,b);}catch(e){continue;}if(!w||!w.war)continue;try{if(sameAlliance(a,b))continue;}catch(e){}add(a,b,w.g||'c');add(b,a,w.g||'c');}
+  const add=(a,b,g,s)=>{let l=m.get(a);if(!l)m.set(a,l=[]);l.push({id:b,g,s});};
+  for(const [a,d] of docs)for(const b of Object.keys((d&&d.wars)||{})){const key=a<b?a+'|'+b:b+'|'+a;if(seen.has(key))continue;seen.add(key);let w;try{w=pairWar(a,b);}catch(e){continue;}if(!w||!w.war)continue;try{if(sameAlliance(a,b))continue;}catch(e){}add(a,b,w.g||'c',w.since||0);add(b,a,w.g||'c',w.since||0);}
   wrWarMemo={k,m};return m;
 }
 function wrWarsOf(id){try{return wrWarMap().get(id)||[];}catch(e){return [];}}
 /* how fast war wears a nation down: its wars, each weighed by its aim, more than adding up. One it began without a casus belli
-   counts more, for its share of them (cundTimes, 2026-12-24-ca-undeclared.js); so does one on a nation others attack too (cpsGang, 2027-01-06-ca-caps.js) */
-function wrWarWeight(id){let s=0,x=0;const mine=id===myId()&&typeof cundTimes==='function';for(const w of wrWarsOf(id)){const v=(WAR_GOALS[w.g]||WAR_GOALS.c).w;s+=v;x+=v*(mine?cundTimes(w.id)*(typeof cpsGang==='function'?cpsGang(w.id):1):1);}return s>0?Math.pow(s,1.3)*(x/s):0;}
+   counts more, for its share of them (cundTimes, 2026-12-24-ca-undeclared.js); so does one on a nation others attack too (cpsGang, 2027-01-06-ca-caps.js). at: only the wars that had begun by then */
+function wrWarWeight(id,at){let s=0,x=0;const mine=id===myId()&&typeof cundTimes==='function';for(const w of wrWarsOf(id)){if(at&&w.s>at)continue;const v=(WAR_GOALS[w.g]||WAR_GOALS.c).w;s+=v;x+=v*(mine?cundTimes(w.id)*(typeof cpsGang==='function'?cpsGang(w.id):1):1);}return s>0?Math.pow(s,1.3)*(x/s):0;}
 /* a war's upkeep, a day, as a share of what the nation uses in peacetime; k wars cost k^1.5 times one. A garrison holds
    each occupied city, and its cost is per city rather than per war, so it is left as it was.
    2026-11-26: doubled. War was cheap enough to run on the side, and the material bill is what makes a long war a
@@ -971,12 +971,25 @@ function wrUnrest(){
   return out;
 }
 
-/* ── war weariness, the comeback grace, and wartime losses, at each save ── */
+/* weariness v from at to now: it climbs from the day each war began, and falls on the days before. Every day since the last
+   save counted as a day of war until 2 January 2027: a player back after 24 days, 31 hours into a war, went from 0 to 100 */
+function wwCarry(n,v,at,now){
+  const id=myId(),k=WW_DAY*(1-(typeof ct2Cinema==='function'?ct2Cinema(n,now):0));let t=Math.max(at,now-30*DAY);
+  for(const u of [...new Set(wrWarsOf(id).map(w=>w.s).filter(s=>s>t&&s<now))].sort((a,b)=>a-b).concat(now)){
+    const wl=wrWarWeight(id,t),d=Math.max(0,u-t)/DAY;v=wl>0?v+d*k*wl:Math.max(0,v-d*WW_PEACE);t=u;}
+  return v;
+}
+
+/* ── war weariness, the comeback grace, and wartime losses, at each save ──
+   Both wait for the server's map (landSure): on this browser's older copy the wars and the land lost are not there yet. An
+   absence (GRACE_AWAY) brings weariness to WW_BACK at most, the days and the hexes lost together, so nobody comes back to a
+   peace their government made without them; not where it stood there when they left, or a player who looks in once a day
+   would never tire of a war */
 COMMIT_HOOKS.push((n,old,now)=>{
-  const out=[];if(!n||n.npc||OBS||S.mode==='readonly'||cellOf(n.loc)<0)return out;
-  const at=+n.wwyAt||now,dt=Math.max(0,Math.min(30,(now-at)/DAY)),wl=wrWarWeight(myId());let v=wrWeary(n);
-  v=wl>0?v+dt*WW_DAY*wl*(1-(typeof ct2Cinema==='function'?ct2Cinema(n,now):0)):v-dt*WW_PEACE;
+  const out=[];if(!n||n.npc||OBS||S.mode==='readonly'||cellOf(n.loc)<0||!landSure())return out;
+  const at=+n.wwyAt||now,wl=wrWarWeight(myId()),v0=wrWeary(n);let v=wwCarry(n,v0,at,now);
   try{const T=territory(),mi=T.byId[myId()];if(mi!==undefined){const lost=T.lost[mi]||0,prev=+n.wwL||0;if(lost>prev&&wl>0)v+=lost-prev;if(lost!==prev)n.wwL=lost;}}catch(e){}
+  if(now-at>=GRACE_AWAY&&v0<WW_BACK)v=Math.min(v,WW_BACK);
   const cl=wwCeil(n,now),or=cl>100;
   v=Math.round(clamp(v,0,or?WW_OR_TOP:100)*100)/100;if(v>0||n.wwy)n.wwy=v;else delete n.wwy;n.wwyAt=now;
   /* weariness at the ceiling forces the government to sue for peace on current lines with every enemy. An overrule
@@ -987,7 +1000,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
   return out;
 });
 COMMIT_HOOKS.push((n,old,now)=>{
-  const out=[];if(!n||n.npc||OBS||S.mode!=='world'||!worldHeardAt||cellOf(n.loc)<0)return out;
+  const out=[];if(!n||n.npc||OBS||S.mode!=='world'||!worldHeardAt||cellOf(n.loc)<0||!landSure())return out;
   const prev=+n.gck||+(old&&old.popAt)||0;n.gck=now;
   if(!prev||now-prev<GRACE_AWAY||(n.grc&&now-n.grc.t<GRACE_GAP))return out;
   let k=0;try{const T=territory(),mi=T.byId[myId()];if(mi===undefined)return out;for(let c=0;c<MAP.N;c++)if(T.occ[c]&&T.orig[c]===mi&&T.tk[c]>prev)k++;}catch(e){return out;}

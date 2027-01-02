@@ -454,7 +454,7 @@ function wwCard(now){
     rows.push(`<li class="sum"><span class="n">What that comes to</span><span class="v">${fmt1(W.rate)} a day</span></li>`);
     if(W.lost)rows.push(`<li><span class="n">Every hex they take adds a point. ${W.lost===1?'One lost':W.lost+' lost'} so far</span><span class="v">+${W.lost}</span></li>`);
     why=`<div class="ww-sec"><p class="eyebrow">Why it climbs</p><ul class="ww-why">${rows.join('')}</ul>
-      <p class="hint" style="margin-top:7px">A raid counts half a border war, a conquest half as much again, and wars together count for more than they do apart.</p></div>`;
+      <p class="hint" style="margin-top:7px">A raid counts half a border war, a conquest half as much again, and wars together count for more than they do apart. While you are away for half a day or more, weariness climbs to ${WW_BACK} at most, unless it stood there already.</p></div>`;
   }
   const cost=W.at
     ?`<div class="ww-sec"><p class="eyebrow">What it is costing today</p>

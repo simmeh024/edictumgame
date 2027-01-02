@@ -160,6 +160,18 @@ try {
     const B = await actual(S1[0]);
     check('and it does, on the hexes predicted', B && B.r === P3.r && JSON.stringify(B.dist) === JSON.stringify(P3.dist), JSON.stringify({ p: [P3.r, P3.dist.length], a: B && [B.r, B.dist.length] }));
   }
+  /* a city shown past two million works three hexes, also while part of its people are still arriving (VIT-V8A95) */
+  const reach = async (pop, more) => {
+    await page.evaluate(([pop, more]) => { const G = window.__game, n = G.clone(G.S.nation), now = Date.now(); n.pop = pop; n.popAt = now; if (more) n.ppr = [{ p: more, t: now, u: now + 3 * 864e5, k: 'q' }]; else delete n.ppr; G.commit(n); G.render(); }, [pop, more]); await sleep(300);
+    return page.evaluate(c => { const X = window.__game.CSITE(), T = X.territory(), ct = X.cityState(T).byCell.get(c); return { shown: window.EDICTUM_PROBE.PP().ppCity(ct, T).p, r: ct.radius, worked: ct.dist.length }; }, S0[0]);
+  };
+  const big = await reach(100, 0), fit = 100 * 1.7 / big.shown, small = await reach(fit, 0), more = await reach(fit, fit * 0.5);
+  check('a city shown under two million works two hexes', small.shown < 2 && small.r === 2, JSON.stringify(small));
+  check('with people arriving it is shown past two million and works three', more.shown > 2 && more.r === 3 && more.worked > small.worked, JSON.stringify(more));
+  await go('map'); await page.evaluate(c => { const G = window.__game; G.S.mapCell = c; G.render(); }, S0[0]); await sleep(400);
+  const inf = await txt('#map-panel .mp-influence');
+  check('its panel says so, and where the third ring goes', /3-hex reach · \d+ worked hexes · 2\.\d million residents/.test(inf) && /Of the 18 hexes in its third ring it works (all|none|\d+)[.;]/.test(inf) && !/At two million/.test(inf), inf);
+  await page.locator('#map-panel .mp-influence').screenshot({ path: path.join(OUT, 'city-reach-panel.png') });
   /* the shaded land is drawn on the main map without errors, at every zoom the panel opens at */
   await page.evaluate(c => { const G = window.__game; location.hash = '#map'; G.S.mapCell = c; }, other); await sleep(800);
   await page.screenshot({ path: path.join(OUT, 'city-sites-shade.png') });

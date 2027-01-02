@@ -63,6 +63,13 @@ test('a claim with no stamp, and one that could not be read, stand as before; th
   assert.equal(k.RACE.t.get('c101:u1'), false); assert.equal(k.raceT('u1', 'c101', T, null), T); assert.ok(k.raceOpen('u1', 'c101', T));
   bad.clear(); await k.run(); assert.equal(k.RACE.t.get('c101:u1'), T + 101);
 });
+/* 1 January 2027: a save stamps 200 claims at most, and the 240 of that day kept, past the 200th, what an earlier nation of the
+   player had left on five hexes in November: taken off the nations that had claimed them a week before */
+test('a time from long before the claim is an earlier claim’s: it counts as one without a stamp', async () => {
+  const k = kit({ day: 40 }), t = T + 31 * DAY, late = { _ts: t + 9 }; k.raceT('u0', 'c9', t, late); await k.run();
+  assert.equal(k.RACE.t.get('c9:u0'), T + 9, 'what the server has'); assert.equal(k.raceT('u0', 'c9', t, late), t + 9, 'from the record’s last save'); assert.equal(k.raceKnown('u0', 'c9', t, late), t + 9); assert.ok(!k.raceOpen('u0', 'c9', t)); assert.equal(k.reads.length, 1);
+  assert.equal(k.raceT('u0', 'c9', T + DAY, null), T + 9, 'a clock a day ahead is still believed'); assert.equal(k.raceT('u0', 'c9', T - DAY, null), T + 9, 'and so is a claim saved a day late');
+});
 test('the page left without a database in the middle: what was read goes in, and nothing hangs', async () => {
   const k = kit(); ask(k, 200); await k.run(100); k.S.db = null; await k.run();
   assert.equal(k.RACE.busy, false); assert.equal(k.RACE.t.size, 40);

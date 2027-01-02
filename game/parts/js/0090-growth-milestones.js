@@ -274,6 +274,8 @@ function autoNoneWhy(T){
     :'There is no free land within reach to claim for you.';
 }
 function claimAuto(quiet){
+  /* hexes the game chooses are chosen on the server's own map, never on this browser's older copy of it (landSure) */
+  if(!landSure(true)){if(!quiet){S.mapMsg=landMsg('wait');S.mpMsg=S.mapMsg;render();}return false;}
   const T=territory(),cr=landCredits(S.nation);if(cr<1)return false;
   const room=claimRoom(S.nation);if(room<1){if(!quiet){S.mapMsg=claimShortWhy(1,cr,0);S.mpMsg=S.mapMsg;render();}return false;}
   const cells=autoPlan(T,Math.min(cr,room));
@@ -1011,7 +1013,7 @@ function dmAttCard(a,from,mine,peer){
   if(a.k==='peace'){const other=mine?peer:from,w=warWith(other);
     if(!w.war)return box('Peace holds','There is no war between you now.','');
     const by=w.ends?`It takes effect by itself at ${peaceWhen(w.ends)}.`:'';
-    if(!mine&&w.theyOffered&&!w.iOffered)return box(`${esc(nameOf(other))} offers peace on current lines`,by,`<button type="button" class="btn small" data-act="peace" data-id="${esc(other)}" data-terms="keep">Accept peace</button>`);
+    if(!mine&&w.theyOffered&&!w.iOffered)return box(`${esc(nameOf(other))} offers peace on current lines`,by+peaceOpen(other,w),`<button type="button" class="btn small" data-act="peace" data-id="${esc(other)}" data-terms="keep">Accept peace</button>`);
     return box(mine?'You offered peace on current lines':'Peace was offered',w.iOffered&&!w.theyOffered?('Waiting for an answer. '+by).trim():'','');}
   if(a.k==='ally'){const A=politics().al.get(a.id);if(!A)return box('An alliance that no longer exists','','');
     if(A.members.includes(me))return box(`${esc(A.name)}`,mine?'Your alliance.':'You are a member.','');

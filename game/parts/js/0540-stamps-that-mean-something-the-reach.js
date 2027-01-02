@@ -245,6 +245,11 @@ function mpCityPopulations(T,all,now){
     for(const q of qs)out.set(q.ct,urb*q.w/tot*Math.max(0,x.pop||0));
   }return out;
 }
+/* The people a city's reach is judged by (VIT-V8A95, 2 January 2027): its share of the nation as above, or the people who
+   live there now where they are more. The map panel and the city's page show the second (cpPop), which also counts those
+   still arriving and the people a city kept when it changed hands, so a city shown well past two million could stay at
+   two hexes. People of the place (1090-general-staff.js) fills this in. cityState asks it, so it must not ask cityState. */
+function mpReachPeople(T,all,now,pops){return pops;}
 const mpAdjacent=(a,b)=>{for(let d=0;d<6;d++)if(MAP.nbr[a*6+d]===b)return true;return false;};
 function mpLandPath(T,hi,a,b,max=64){
   if(!mpCell(a)||!mpCell(b)||a===b||T.owner[a]!==hi||T.owner[b]!==hi||MAP.T[a]<2||MAP.T[b]<2)return null;
@@ -496,9 +501,20 @@ MAP_PANEL_TOP.unshift(()=>{
   if(!S.nation||cellOf(S.nation.loc)<0)return '';const T=territory();
   return `<section class="mp-tools"><p class="eyebrow">Cartographer's tools</p><div class="row"><button class="btn${S.mpMode==='plan'?'':' ghost'}" data-act="mp-mode" data-v="plan" aria-pressed="${S.mpMode==='plan'}">Plan expansion</button><button class="btn${S.mpMode==='transport'?'':' ghost'}" data-act="mp-mode" data-v="transport" aria-pressed="${S.mpMode==='transport'}">Transport</button>${S.mpMode?'<button class="linkish" data-act="mp-mode" data-v="">Finish planning</button>':''}</div>${S.mpMsg?`<div class="mp-alert" role="alert"><p>${esc(S.mpMsg)}</p><button class="linkish" data-act="mp-msg-x" aria-label="Dismiss">×</button></div>`:''}${S.mpMode==='plan'?mpPlanHTML(T):S.mpMode==='transport'?mpTransportHTML(T):''}</section>`;
 });
+/* where a city's third ring goes: {n: its hexes, own: those the city works, near: those another city of the same holder
+   works, off: sea, or land its holder does not hold} */
+function mpThirdRing(ct,T){
+  const W=new Set(ct.dist),o={n:0,own:0,near:0,off:0};
+  for(const [c,d] of ringCells(ct.c,MP_CITY_MAX)){if(d!==MP_CITY_MAX)continue;o.n++;if(W.has(c))o.own++;else if(T.owner[c]===ct.hi&&MAP.T[c]>=2)o.near++;else o.off++;}
+  return o;
+}
+function mpThirdText(ct,T){
+  const o=mpThirdRing(ct,T),are=(v,t)=>`${v} ${v===1?'is':'are'} ${t}`,w=[o.near?are(o.near,'worked by a neighbouring city'):'',o.off?are(o.off,`sea or land outside ${ct.hi===T.byId[myId()]?'your':'its'} borders`):''].filter(Boolean);
+  return ` Of the ${o.n} hexes in its third ring it works ${o.own===o.n?'all':o.own||'none'}${w.length?'; '+w.join(' and '):''}.`;
+}
 function mpInfluenceHTML(ct,T){
   const pop=cpPop(ct,T),r=ct.radius||CITY_DISTRICT;
-  return `<section class="mp-influence"><h3 class="h2">City production area</h3><p><b>${r}-hex reach</b> · ${ct.dist.length} worked ${ct.dist.length===1?'hex':'hexes'} · ${cpFmt(pop)} residents.</p><p class="hint">${r<MP_CITY_MAX?'At two million city residents, the production area grows to three hexes.':'This city has reached the maximum three-hex production reach.'} Overlapping areas assign each hex to the nearest city once.${ct.transportBonus?` Its best transport connection adds ${Math.round(ct.transportBonus*100)}% to local resource output.`:''}</p></section>`;
+  return `<section class="mp-influence"><h3 class="h2">City production area</h3><p><b>${r}-hex reach</b> · ${ct.dist.length} worked ${ct.dist.length===1?'hex':'hexes'} · ${cpFmt(pop)} residents.</p><p class="hint">${r<MP_CITY_MAX?'At two million city residents, the production area grows to three hexes.':'This city has reached the maximum three-hex production reach.'+mpThirdText(ct,T)} Overlapping areas assign each hex to the nearest city once.${ct.transportBonus?` Its best transport connection adds ${Math.round(ct.transportBonus*100)}% to local resource output.`:''}</p></section>`;
 }
 MAP_PANEL.push(ctx=>{if(ctx.cell==null)return '';const T=territory(),ct=cityState(T).byCell.get(ctx.cell),o=T.owner[ctx.cell],n=o>=0?T.list[o].n:null;
   const industry=n&&cityState(T).all.some(c=>c.active&&c.hi===o&&c.done.includes('factory')&&c.dist.includes(ctx.cell)),labels=n?mpLandscape(n,ctx.cell,industry):[];return (ct?mpInfluenceHTML(ct,T):'')+(labels.length?`<p class="hint mp-landscape-note">Landscape: ${esc(list(labels))}. These details illustrate existing policies and development; they do not alter terrain yields.</p>`:'');});
