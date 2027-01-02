@@ -27,13 +27,18 @@ import {
   MIN, HOUR, DAY, EFO_WINDOW_MAX, EFO_FOUND_KEEP, EFO_LOG_KEEP, MODES, MODE_NAME, EFO_DEFAULTS, EFO_FLAGS,
   efoConfig, capOf, evaluate, simSnapshot, SCENARIOS,
 } from './efo-rules.js';
+import { RP_REG } from './roleplay.js';
 
-export const REGIONS = DATA.regions.map(R => ({ id: R.id, name: R.name, soon: !!R.soon, cap: Number(R.cap) > 0 ? Number(R.cap) : 0, land: Number(R.land) > 0 ? Number(R.land) : 0 }));
+/* The roleplay region is left out (functions/roleplay.js, the owner's word of 2 January 2027): players move into it by a move
+   of its own, so the Orchestrator never opens it, never makes it the frontier and never counts its room as room for
+   newcomers. An admin opens it in Region control */
+export const REGIONS = DATA.regions.filter(R => R.id !== RP_REG).map(R => ({ id: R.id, name: R.name, soon: !!R.soon, cap: Number(R.cap) > 0 ? Number(R.cap) : 0, land: Number(R.land) > 0 ? Number(R.land) : 0 }));
 /* The Forbidden Reach is in no list of regions, so it is in neither REGIONS above nor any evaluation, label or report
    (docs/forbidden-reach.md; part 0, PR 5). A founding in its own database does name it, though, so its room and its
    name are known here by id alone. */
 const FR = DATA.hidden ? [{ id: DATA.hidden.id, name: DATA.hidden.name, soon: false, cap: Number(DATA.hidden.cap) > 0 ? Number(DATA.hidden.cap) : 0, land: Number(DATA.hidden.land) > 0 ? Number(DATA.hidden.land) : 0 }] : [];
-const BY_ID = new Map(REGIONS.concat(FR).map(R => [R.id, R]));
+const RP = DATA.regions.filter(R => R.id === RP_REG).map(R => ({ id: R.id, name: R.name, soon: !!R.soon, cap: Number(R.cap) > 0 ? Number(R.cap) : 0, land: Number(R.land) > 0 ? Number(R.land) : 0 }));
+const BY_ID = new Map(REGIONS.concat(FR, RP).map(R => [R.id, R]));
 const num = v => typeof v === 'number' && Number.isFinite(v) ? v : 0;
 const ms = v => typeof v === 'number' ? v : v?.toMillis?.() || 0;
 const txt = (v, n) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '';
@@ -321,6 +326,7 @@ async function efoDo(db, actor, data) {
   if (!EFO_ACTS.includes(act)) throw new HttpsError('invalid-argument', 'Choose an orchestrator action.');
   const needsRegion = ['frontier', 'activate', 'prepare', 'allocOff', 'allocOn', 'priority'].includes(act);
   if (needsRegion && !BY_ID.has(reg)) throw new HttpsError('invalid-argument', 'Choose a region.');
+  if (needsRegion && reg === RP_REG) throw new HttpsError('failed-precondition', 'The roleplay region takes no newcomers. Open it in Region control.');
   if (!reason) throw new HttpsError('invalid-argument', 'Write why, for the audit log.');
   const n = act === 'priority' ? Math.round(Math.max(-9, Math.min(9, num(data.n)))) : 0;
   const now = Date.now(), ref = db.doc('efo/state'), event = db.collection('adminAudit').doc();
