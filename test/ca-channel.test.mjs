@@ -108,7 +108,7 @@ const answer = (db, a, { uid, m, now = NOW + MIN } = {}) => db.runTransaction(tx
 async function atWar(o) { const db = world(o); await send(db); await declare(db, 'nA', 'nB', AT); return db; }
 
 /* ── what a line may hold, and who hears it ── */
-const ALL = { by: 'nA', who: 'nC', nd: true, b: 'ba1', h: 5, as: 'a', w: true, fs: true, nm: 'Fort A', how: 'fell', m: 'ma1', n: 2, x: NOW, s: 'a', o: true, g: 3, q: 0 };
+const ALL = { by: 'nA', who: 'nC', nd: true, al: 'Corvin', b: 'ba1', h: 5, as: 'a', w: true, fs: true, nm: 'Fort A', how: 'fell', m: 'ma1', n: 2, x: NOW, s: 'a', o: true, g: 3, q: 0 };
 /* what only the server and one side know, by every name a march, an army or a battle keeps it under */
 const SECRET = { div: 'd1', d: 'd1', units: [{ m: TANK, mk: 7 }], c: 4, cx: 9, end: NOW + 5, hm: 1, rd: { gr: 5 }, p: 0.7, lost: { [TANK]: 3 }, des: 'Mk 9', cmd: 'General', g: 'ooe', wn: { sn: 1 }, u: 'nA', foe: 'nB', spy: 1, i: 'x', f: 'nA', l: 3, t: 4, t2: 5 };
 test('a line holds only the fields its kind lists, whatever the server knew when it wrote it', () => {
@@ -122,7 +122,7 @@ test('a line holds only the fields its kind lists, whatever the server knew when
     for (const bad of [{ units: 1 }, [TANK], 'a b!<x>', -1, 1.5, NaN, null, () => 1]) { const o = H.chanLine(k, Object.fromEntries(Object.keys(f).map(x => [x, bad]))); assert.deepEqual(Object.values(o).filter(v => typeof v === 'object' || typeof v === 'function' || Number.isNaN(v)), [], k); }
   }
   /* the only words in a channel are names the game keeps; no kind holds a text of a player's */
-  assert.deepEqual([...new Set(Object.values(H.CHAN_LINES).flatMap(x => Object.entries(x.f)).filter(([, t]) => t === 'name').map(([f]) => f))], ['nm']);
+  assert.deepEqual([...new Set(Object.values(H.CHAN_LINES).flatMap(x => Object.entries(x.f)).filter(([, t]) => t === 'name').map(([f]) => f))], ['al', 'nm']);
   assert.throws(() => H.chanLine('say', { x: 'hello' }), /no such line/); assert.throws(() => H.chanLine('toString', {}), /no such line/);
 });
 test('who hears a line: the two, all who are in the war, or one alone; never a computer nation, nor who has left', () => {
@@ -282,7 +282,7 @@ test('nobody writes in a channel: the one op about it only mutes a nation’s ow
   const mute = read('functions/ca-chan-mute.js'); assert.equal(mute.split('tx.set(').length - 1, 1); assert.match(mute, /tx\.set\(ref, \{ mu: d\.on, v: 1, t: now, reg \}, \{ merge: true \}\)/, 'and it writes nothing but that'); assert.doesNotMatch(mute, /chanTell|chanLine|LINE_KIND/);
   /* who may write one at all: the parts of the server that make the thing the line is about, and only through ca-chan.js */
   const files = readdirSync(new URL('../functions/', import.meta.url)).filter(f => f.endsWith('.js')), uses = files.filter(f => /from '\.\/ca-chan\.js'/.test(read('functions/' + f))).sort();
-  assert.deepEqual(uses, ['ca-casus-due.js', 'ca-casus-settle.js', 'ca-casus.js', 'ca-cease.js', 'ca-march-due.js', 'ca-peace.js', 'ca-quit-leave.js', 'ca-siege-hold.js', 'ca-undeclared.js', 'ca-war-due.js', 'ca-war.js', 'ca-warn-due.js', 'index.js']);
+  assert.deepEqual(uses, ['ca-casus-due.js', 'ca-casus-settle.js', 'ca-casus.js', 'ca-cease.js', 'ca-march-due.js', 'ca-pact-war.js', 'ca-peace.js', 'ca-quit-leave.js', 'ca-siege-hold.js', 'ca-undeclared.js', 'ca-war-due.js', 'ca-war.js', 'ca-warn-due.js', 'index.js']);
   assert.deepEqual(files.filter(f => !['ca-chan.js', 'ca-chan-core.js', 'ca-chan-mute.js', 'ca-forces.js'].includes(f) && /CHAN_KIND|LINE_KIND|'chn'|'chl'|\/ch[nl]\//.test(read('functions/' + f))), []);
   assert.ok(/match \/caForces\/\{uid\} \{\s*allow read: if isSelf\(uid\);\s*allow write: if false;\s*match \/\{kind\}\/\{id\} \{\s*allow read: if isSelf\(uid\);\s*allow write: if false;/.test(read('firestore.rules')), 'read by the nation alone, written by the server alone'); assert.deepEqual([FORCE_KINDS.chn, FORCE_KINDS.chl], ['war channels', 'lines of its war channels']);
 });

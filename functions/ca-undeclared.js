@@ -14,7 +14,7 @@
        (caPublic/{uid}.ag; the label Aggressor, functions/reputation-rules.js). Nothing while that number is unset.
        The declaration is noted for the attacker as in any war the server lets start (caForces/{uid}/dec/{d}), with ho: until
        when it may attack nothing of that nation.
-     undeclTell (functions/civic.js, once the save has landed): a push and a letter to the nation attacked.
+     undeclTell (functions/ca-casus.js begunTell, once the save has landed): a push and a letter to the nation attacked.
 
      undeclHold (functions/ca-undeclared-hold.js): until when a nation has to wait before it attacks another. Asked as a march sets out onto or through that
        nation's land (functions/ca-march.js), as one arrives there (functions/ca-march-due.js), and by the referee for the
@@ -51,11 +51,10 @@ const refuse = (code, extra = {}) => new HttpsError('failed-precondition', CAS_W
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 export const casusId = () => 'cb' + Array.from(randomBytes(10), b => ABC[b % ABC.length]).join('');
 
-/* a war nation uid begins with d without a casus belli (above): judged, and what it needs read. before: its saved record; pair:
-   the two nations' casus belli that are not closed; truce: until when one holds between them; own: the attacker's ledger and
-   public summary, read once for every war of one save. → {c: with its id, own, bl}, for undeclNote, or refused with {d} */
-export async function undeclBegin(tx, db, { uid, reg, d, before, pair, truce, own, cfg, now }) {
-  const no = (code, extra) => { throw refuse(code, { d, ...extra }); }, vals = cfg.vals;
+/* everything that keeps nation uid from beginning a war with d with no time to answer, without a casus belli or beside an ally
+   (functions/ca-pact-war.js); refused with {d}. → {a, b: the two, as sidesRead has them, def: the defence pact of each {a, b}} */
+export async function beginMay(tx, db, { uid, reg, d, before, pair, truce, vals, now }) {
+  const no = (code, extra) => { throw refuse(code, { d, ...extra }); };
   if (plain(before.policies) && before.policies.pacifistConstitution === true) no('ca_cas_peaceful');
   if (truce) no('ca_cas_truce', { until: truce });
   const [S, [seatA, seatB, ...trs]] = await Promise.all([sidesRead(tx, db, [uid, d], { reg, now }),
@@ -72,10 +71,19 @@ export async function undeclBegin(tx, db, { uid, reg, d, before, pair, truce, ow
   if (held) no(held.c.st === 'gave' ? 'ca_cas_settled' : 'ca_cas_again', { until: held.until });
   const J = await judged(tx, db, { uid, d, reg, vals, now, S });
   if (J.why) throw new HttpsError('failed-precondition', J.say, { code: DECLARE_CODE[J.why], d, by: J.why, ...(J.until ? { until: J.until } : {}) });
+  return { a, b, def: { a: def(seatA), b: def(seatB) } };
+}
+/* the attacker's ledger and public summary, read once for every war of one save */
+export async function ownRead(tx, db, uid, own) { if (!own.head) { own.head = (await ledgerLoad(tx, db, [uid])).get(uid); own.pub = await tx.get(publicRef(db, uid)); } return own; }
+/* a war nation uid begins with d without a casus belli (above): judged, and what it needs read. before: its saved record; pair:
+   the two nations' casus belli that are not closed; truce: until when one holds between them; own: ownRead's. → {c: with its id,
+   own, bl}, for undeclNote, or refused with {d} */
+export async function undeclBegin(tx, db, { uid, reg, d, before, pair, truce, own, cfg, now }) {
+  const vals = cfg.vals, { a, b } = await beginMay(tx, db, { uid, reg, d, before, pair, truce, vals, now });
   const ms = x => regionMs(reg, x), T = casNdTimes(vals, now, ms);
-  if (!T) no('ca_und_unset');
+  if (!T) throw refuse('ca_und_unset', { d });
   const c = { id: casusId(), reg, p: casPair(uid, d), u: uid, un: text(a.nm), d, dn: text(b.nm), nd: true, r: '', m: [], at: now, ...T, st: 'war', wt: now, wb: uid, live: true, open: true, cv: cfg.v ?? null };
-  if (!own.head) { own.head = (await ledgerLoad(tx, db, [uid])).get(uid); own.pub = await tx.get(publicRef(db, uid)); }
+  await ownRead(tx, db, uid, own);
   return { c, own, bl: casNdBlame(vals, now, ms) };
 }
 /* and written, with the save's other writes. U: undeclBegin's; sf: when a new nation's protection ends, where the same save

@@ -8,7 +8,8 @@ alone, and only while the lever **Casus belli** (`cb`) is open.
 
 Code:
 
-- `functions/ca-undeclared.js`: how such a war begins (`undeclBegin`, `undeclNote`), the word to the other side
+- `functions/ca-undeclared.js`: how such a war begins (`undeclBegin`, `undeclNote`), what keeps any war from
+  beginning (`beginMay`, which a war joined beside an ally asks too, [ca-pacts.md](ca-pacts.md)), the word to the other side
   (`undeclTell`), and `functions/ca-undeclared-hold.js`: the mark on a war, and until when its attacker waits
   (`undeclHold`), for the marches, the resolver and the referee.
 - `functions/ca-casus-core.js`: its times, which the game runs too (`casNdTimes`, `casNdBlame`, `casNdHold`).

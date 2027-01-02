@@ -178,6 +178,8 @@ export const CASUS_DUE = Object.freeze({
     if (!war) chanEnd(tx, db, c, { how: 'lapse', reg, parts, at: Math.min(ev.at, now), now });
     /* it ended without a battle: counted from the moment it did, however late the run */
     const bl = casBlame(ctx.state.get('cfg').vals, Math.min(ev.at, now), ms => regionMs(reg, ms));
+    /* a war joined for an ally (#850) counts against nobody, battle or not: the other side began it */
+    if (c.al) return end({ ...W, st: 'idle' }, { x: c.id, st: 'idle' });
     if (L) {
       ledgerSeal(tx, L, { reg, parts, o: 'resolver', entries: [{ k: 'casus', x: c.d.slice(0, 40), v: 0, r: c.id }], now });
       if (bl > now) publicBlame(tx, db, c.u, { reg, parts, snap: pub, bl, now, kept: ctx.state.get('bases:' + c.u) });

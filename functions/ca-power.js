@@ -23,6 +23,9 @@
                     attacked whatever the gap;
      peopleAll, powerAll  the same of the other one together with every player's nation that attacks this one already
                     (attackersOf, #849). Those it attacked itself do not count: attacking first gives up the protection.
+   The last four do not hold for a nation that has joined a war beside an ally of its defence pact bigger than itself, towards the
+   other side of that war (besideAlly, #850; functions/ca-pact-core.js besideOf): that is asked only where they would refuse, and
+   judged once, at the declaration. A member that joined nothing keeps its protection, however big its allies are.
    Where it is asked:
      - at the declaration: when a casus belli is sent (functions/ca-casus.js, #840), and where that is switched off at
        every save that starts a war with a player (functions/civic.js settleSave, warDeclared). A war let through is noted for the attacker, caForces/{uid}/dec/{foe} {w, ho?}: w the declaration's own time (t is when
@@ -36,7 +39,8 @@
      civic({op: 'caPower', d?}) → {ok, power, title, sf, vs?}
      power: the nation's own index; title: its title ('' with no thresholds); sf: when its own protection as a new nation
      ends (0: over, or never noted). d, another player's nation of the region: vs {out, in}, why this nation may not start
-     a war with it and why it may not start one with this one, each {why: '' or a code of PROTECT_WHY, say?, until?}
+     a war with it and why it may not start one with this one, each {why: '' or a code of PROTECT_WHY, say?, until?, bes?}; bes: the
+     ally beside whom the smaller one fights, when that alone is why it may
    It is a ca1 op (functions/ca-gate.js CA_OPS): refused (ca_off) outside the Forbidden Reach while Citadel Ares 1 is off,
    as every write here is. */
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -55,6 +59,8 @@ import { popOf } from './people-rules.js';
 import { WAR_COL } from './ca-war-core.js';
 import { warMine, warOf } from './war-rules.js';
 import { lvUntil, lvWar } from './ca-leave-core.js';
+import { besideOf, besidePairs, bigger } from './ca-pact-core.js';
+import { warsOf } from './ca-pact.js';
 
 export const POWER_PART = 'ca1';
 export const POWER_OP = 'caPower';
@@ -169,6 +175,7 @@ export function gapWhy(a, b, C) {
   return times(a.power, b.power, C.power) ? 'power' : '';
 }
 /* the same as an answer: {why, until?} (until when a new nation is protected), and say, the sentence for it */
+const GAPS = Object.freeze(['people', 'power', 'peopleAll', 'powerAll']);
 const until = (why, a, b) => (why === 'new' ? { until: b.sf } : why === 'newMe' ? { until: a.sf } : {});
 /* a nation on leave begins no war, and nobody begins one with it: its public summary says until when (functions/ca-leave.js, #852).
    it: the other way round, b at a, told to a's player */
@@ -223,7 +230,22 @@ export async function judged(tx, db, { uid, d, reg, vals, now, S }) {
   const more = why || b.stage !== 'active' ? [] : await attackersOf(tx, db, { d, not: uid, reg, now }), them = more.length ? [...(await sidesRead(tx, db, more, { reg, now })).values()].filter(Boolean) : [];
   why = why || protectAll(a, b, them, C, now);
   if (!why && b.stage === 'active' && C.power < Infinity) { await sidesPower(tx, db, new Map([a, b, ...them].map(x => [x.uid, x])), vals); why = protectAll(a, b, them, C, now); }
-  return verdict(why, a, b, PROTECT_WHY, b.nm, vals);
+  return (GAPS.includes(why) && await besideAlly(tx, db, { a, b, reg, now, vals })) || verdict(why, a, b, PROTECT_WHY, b.nm, vals);
+}
+/* may a attack b although b is so much smaller: b joined a war beside an ally bigger than itself, and a is on the other side of it
+   (#850). a, b: their sides (sidesRead). → {why: '', bes: the ally's name}, or null */
+async function besideAlly(tx, db, { a, b, reg, now, vals }) {
+  const wb = await warsOf(tx, db, b.uid, { reg, now }), pairs = besidePairs(b.uid, wb, now);
+  if (!pairs.length) return null;
+  const [wa, ...of] = await Promise.all([warsOf(tx, db, a.uid, { reg, now }), ...pairs.map(p => tx.get(db.doc(WAR_COL + '/' + p)))]), docs = of.filter(s => s.exists && s.get('reg') === reg).map(s => s.data());
+  const ids = [...new Set([a.uid, b.uid, ...docs.flatMap(W => [W.a, W.d])])].filter(u => !isNpc(u)), seats = await tx.getAll(...ids.map(u => db.doc('allyOf/' + u)));
+  const pact = Object.fromEntries(ids.map((u, i) => { const s = seats[i].exists ? seats[i].get('s') : null; return [u, plain(s) && typeof s.def === 'string' ? s.def : '']; }));
+  const Z = besideOf({ a: a.uid, b: b.uid, wars: { a: wa, b: wb }, of: Object.fromEntries(docs.map(W => [W.p, W])), pact, now });
+  if (!Z.length) return null;
+  const S = [...(await sidesRead(tx, db, Z, { reg, now })).values()].filter(Boolean);
+  let z = S.find(x => bigger(x, { pop: b.pop }));
+  if (!z) { await sidesPower(tx, db, new Map([b, ...S].map(x => [x.uid, x])), vals); z = S.find(x => bigger(x, b)); }
+  return z ? { why: '', bes: z.nm } : null;
 }
 
 /* ── at the declaration ── */
@@ -341,9 +363,12 @@ export async function powerAnswer(tx, db, { uid, foe, reg, parts, vals, now = Da
   const [onB, onA] = b ? await Promise.all([list(foe, uid), list(uid, foe)]) : [[], []];
   await sidesPower(tx, db, new Map([...S.values(), ...onB, ...onA].filter(Boolean).map(x => [x.uid, x])), vals);
   for (const x of [...onB, ...onA]) if (x.uid === uid || x.uid === foe) x.power = S.get(x.uid).power;
-  const title = titleKeep(tx, db, a, { reg, parts, vals, now }), C = protectCfg(vals), small = b ? gapWhy(a, b, C) : '';
+  const C = protectCfg(vals), small = b ? gapWhy(a, b, C) : '', out = b ? protectAll(a, b, onB, C, now) : '', into = b ? protectAll(b, a, onA, C, now) : '';
+  /* the smaller one of the two beside a bigger ally (#850): read before the title is written */
+  const [besB, besA] = [GAPS.includes(out) ? await besideAlly(tx, db, { a, b, reg, now, vals }) : null, GAPS.includes(into) ? await besideAlly(tx, db, { a: b, b: a, reg, now, vals }) : null];
+  const title = titleKeep(tx, db, a, { reg, parts, vals, now });
   return { ok: true, power: a.power, title, sf: a.sf > now ? a.sf : 0,
-    ...(b ? { vs: { out: leaveHolds(a, b, now) || verdict(protectAll(a, b, onB, C, now), a, b, PROTECT_WHY, b.nm, vals), in: leaveHolds(a, b, now, true) || verdict(protectAll(b, a, onA, C, now), b, a, PROTECT_THEM, b.nm, vals), spy: verdict(small, a, b, SPY_SMALL, b.nm, vals) } } : {}) };
+    ...(b ? { vs: { out: leaveHolds(a, b, now) || besB || verdict(out, a, b, PROTECT_WHY, b.nm, vals), in: leaveHolds(a, b, now, true) || besA || verdict(into, b, a, PROTECT_THEM, b.nm, vals), spy: verdict(small, a, b, SPY_SMALL, b.nm, vals) } } : {}) };
 }
 /* civic({op: 'caPower', d?}) (above). auth is the caller's (a test account's region is the Reach) */
 export async function caPowerOp(db, auth, d, now = Date.now()) {

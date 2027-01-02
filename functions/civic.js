@@ -60,13 +60,12 @@ import { caPlanAny, isPlanOp } from './ca-plan.js';
 import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
-import { CASUS_SEE, caCasusOp, casusWarNote, casusWars, isCasusOp } from './ca-casus.js';
+import { CASUS_SEE, begunTell, caCasusOp, casusWarNote, casusWars, isCasusOp } from './ca-casus.js';
 import { pauseSave } from './ca-pause.js';
 import { caCeaseOp, isCeaseOp } from './ca-cease.js';
 import { caPeaceOp, isPeaceOp } from './ca-peace.js';
 import { caMuteOp, isMuteOp } from './ca-chan-mute.js';
 import { warSaves, warSavesNote } from './ca-war.js';
-import { undeclTell } from './ca-undeclared.js';
 import { moveHeld } from './ca-quit-leave.js';
 import { caOrderAny, isOrderOp } from './ca-order.js';
 import { caRefitAny, isRefitOp } from './ca-refit.js';
@@ -280,7 +279,7 @@ async function permit(db, who, d, ctx = {}) {
     if (d.zip === 1) { const { j, ...rest } = result; return { ...rest, z: z.toString('base64'), sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq }; }
     return { ...result, sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq };
   });
-  if (bare.length) await undeclTell(db, bare);
+  if (bare.length) await begunTell(db, bare);
   return out;
 }
 
@@ -633,7 +632,7 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
     /* up: this server takes the lighter upload (deflated text, fingerprints of unchanged halves) */
     return { rev: result.rev, pop: result.pop, xm: s.xmKept, rs: s.rsKept, ...(s.bqKept && s.bqKept.ok === false ? { bq: s.bqKept } : {}), ...(s.spKept.length ? { sp: n.sp } : {}), ...(s.cqKept ? { cq: s.cqKept } : {}), sv: 1, up: 1 };
   });
-  if (bare.length) await undeclTell(db, bare);
+  if (bare.length) await begunTell(db, bare);
   sizeTell(uid, p.reg, sizes);
   return out;
 }

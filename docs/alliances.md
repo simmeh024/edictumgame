@@ -53,7 +53,7 @@ after a leader changes it asked to leave one, and each type to feel and look dif
   many as its people allow (`AL_SEAT_POP`: any size, any size, 7.5 and 10 million, the saved `pop`). `alFound`, `alRequest`,
   `alAnswer` and `alInvite` refuse a second of a type (`al_member`, `al_taken`) and one more than the people allow
   (`al_seats`; `alAnswer` returns `why: 'seats'`).
-- **Only defence pacts fight together.** The referee counts the defence pact's members as allies in a battle, and the
+- **Only defence pacts fight together.** (Where Citadel Ares keeps the wars this is another rule: [ca-pacts.md](ca-pacts.md).) The referee counts the defence pact's members as allies in a battle, and the
   game's `allianceOf`, `alliesOf` and `sameAlliance` (every war sum) are the defence pact. A pact between two alliances
   of any type still bars war between their members (the referee checks every alliance of each side).
 - **Bonuses by type.** Each alliance gives its own type's bonus, and only the projects of its type work (`AL_TY_PJ`: Hall

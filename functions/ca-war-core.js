@@ -100,7 +100,7 @@ export function warSum(W) {
 
 /* a war that begins at t: c its casus belli (functions/ca-casus-core.js), hex the hexes it demands */
 export function warNew(c, hex, t, T) {
-  return warSum({ reg: c.reg, p: c.p, a: c.u, an: c.un, d: c.d, dn: c.dn, c: c.id, m: c.m, r: c.r, ca: c.a, ...(c.nd === true ? { nd: true } : {}), ...(c.brk ? { ba: true } : {}), ...(c.npc === true ? { npc: true } : {}),
+  return warSum({ reg: c.reg, p: c.p, a: c.u, an: c.un, d: c.d, dn: c.dn, c: c.id, m: c.m, r: c.r, ca: c.a, ...(c.nd === true ? { nd: true } : {}), ...(c.al ? { al: c.al, aln: c.aln } : {}), ...(c.brk ? { ba: true } : {}), ...(c.npc === true ? { npc: true } : {}),
     hex, at: t, T, st: 'war', wa: 0, wd: 0, lb: t, hx: {}, live: true, open: true });
 }
 /* a battle between the two: u won it, at t, on hex c; took: its land passed to the winner. One before the war or after its end

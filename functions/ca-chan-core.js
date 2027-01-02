@@ -61,8 +61,8 @@ const T = Object.freeze({
 const line = (to, f) => Object.freeze({ to, f: Object.freeze(f) });
 /* the kinds of line: who hears one, and every field it may hold. A field that is not here reaches nobody */
 export const CHAN_LINES = Object.freeze({
-  /* the channel opens: by sent the casus belli, or began the war without one (nd) */
-  open: line('two', { by: 'uid', nd: 'yes' }),
+  /* the channel opens: by sent the casus belli, or began the war without one (nd), or to stand by its ally al (#850) */
+  open: line('two', { by: 'uid', nd: 'yes', al: 'name' }),
   /* the demands refused; a counter-offer to them, and that refused (#848) */
   no: line('two', { by: 'uid' }),
   offer: line('two', { by: 'uid' }),

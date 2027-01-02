@@ -1,7 +1,8 @@
 /* The war channel as it is kept (#847; docs/ca-channel.md). What a channel and its lines hold, and who hears what, is
    functions/ca-chan-core.js; this writes it, in the transaction of whatever happened:
 
-     chanOpen    a casus belli is sent (functions/ca-casus.js), or a war is begun without one (functions/ca-undeclared.js)
+     chanOpen    a casus belli is sent (functions/ca-casus.js), or a war is begun without one (functions/ca-undeclared.js,
+                 ca-pact-war.js)
      chanWar     its war begins
      chanSay     a line: battles, hexes and marches seen (functions/ca-march-due.js, ca-siege-due.js, ca-warn-due.js), sieges
                  (ca-siege-hold.js), ceasefires (ca-cease.js), offers of peace (ca-peace.js), counter-offers and refusals
@@ -44,9 +45,9 @@ export const chanSay = (w, db, x, k, src, o) => calm(k, () => { const C = chanOf
 export const chanRun = (tx, ctx, W, k, src, at) => { if (W && W.st === 'war') chanSay(tx, ctx.db, W, k, src, { reg: ctx.reg, parts: ctx.parts, at, now: ctx.now }); };
 
 export const chanOpen = (w, db, c, { reg, parts, now, at = now }) => calm('open', () => {
-  const C = chanOf(c), nd = c.nd === true;
-  for (const u of chanHears(C, 'two')) forcesSet(w, db, u, { reg, parts, kind: CHAN_KIND, id: C.c, data: chanHead(c, u, { at, st: nd ? 'war' : 'cas', wt: nd ? at : 0 }), now });
-  say(w, db, C, 'open', { by: c.u, ...(nd ? { nd } : {}) }, { reg, parts, at, now });
+  const C = chanOf(c), nd = c.nd === true, war = nd || !!c.al;
+  for (const u of chanHears(C, 'two')) forcesSet(w, db, u, { reg, parts, kind: CHAN_KIND, id: C.c, data: chanHead(c, u, { at, st: war ? 'war' : 'cas', wt: war ? at : 0 }), now });
+  say(w, db, C, 'open', { by: c.u, ...(nd ? { nd } : {}), ...(c.al ? { al: c.aln } : {}) }, { reg, parts, at, now });
 });
 /* c: its casus belli; by: who began the war. One settled once and broken has an end that no longer counts */
 export const chanWar = (w, db, c, { by, reg, parts, at, now }) => calm('war', () => {

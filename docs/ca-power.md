@@ -64,7 +64,8 @@ A nation may not declare war on a player's nation, nor march on it, when:
 
 **A war that started legally carries on**, whatever the two nations become: the note says the declaration was let
 through, so no march of that war is judged again. The same goes for a war the other side declared. Attacking first gives
-up the protection, in that war and towards that nation alone. A war with no note, one from before the part went live, is
+up the protection, in that war and towards that nation alone. One that joins a war beside a bigger ally gives it up towards the other side
+of that war ([ca-pacts.md](ca-pacts.md) › The smaller nation, #850). A war with no note, one from before the part went live, is
 judged as each march sets out. An enemy division standing on the nation's own land may always be attacked.
 
 The attacks, landings and sieges of today's wars are not changed.

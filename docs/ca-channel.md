@@ -29,7 +29,7 @@ and nothing else, each held to what it may be. There is no field for a player's 
 
 | Line | Who hears it | What it tells |
 |---|---|---|
-| `open` | the two | who sent the casus belli, or began the war without one |
+| `open` | the two | who sent the casus belli, or began the war without one, or to stand by which ally (#850) |
 | `no` | the two | the demands refused |
 | `offer`, `ofr`, `broke` | the two | a counter-offer; one refused; settled land that was not handed over, so the casus belli stands again |
 | `war` | all | the war begins |

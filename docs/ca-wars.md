@@ -18,7 +18,8 @@ Code:
   into the nation's record (`cwrTake`), and has the notices, the news and the Dispatch. `game/lazy/cawar.js` draws the score,
   the war box and the peace card, in the frame of `game/lazy/cacasus.js`.
 - What happens in it is told to the two in their war channel ([ca-channel.md](ca-channel.md), #847), and to the nations that
-  joined it: `jn` on a war is who did (`{uid: {nm, s, t, x?}}`), `ji` which other wars its own two joined with it.
+  joined it: `jn` on a war is who did (`{uid: {nm, s, t, x?}}`), `ji` which other wars its own two joined with it. `al` and
+  `aln` are on a war joined beside an ally, `wl` says who waits for its end to join or leave a defence pact ([ca-pacts.md](ca-pacts.md), #850).
 
 ## The two sides
 

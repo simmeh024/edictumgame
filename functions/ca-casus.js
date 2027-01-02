@@ -26,7 +26,8 @@
        time to answer has passed. Whoever sent it, either side may begin the war; who may attack whom was judged when it was
        sent, and the war is noted as let through, so its marches set out (functions/ca-power.js marchBarred). Without one the
        save is refused (ca_war_casus), and the game takes the war back out of the record. casusWarNote writes it. A save that
-       says its war begins without one (n.wars[d].nd) declares it so, at a price: functions/ca-undeclared.js (#843).
+       says its war begins without one (n.wars[d].nd) declares it so, at a price: functions/ca-undeclared.js (#843). One that
+       says it joins an ally's (n.wars[d].al) needs that war instead: functions/ca-pact-war.js (#850).
 
    It is a ca1 op of the lever group cb (functions/ca-gate.js): refused (ca_off, ca_lever) where either is off, and a war is
    then declared as it is without it (functions/ca-power.js warDeclared). */
@@ -53,7 +54,8 @@ import { warBegin, truceUntil } from './ca-war.js';
 import { warRead } from './ca-war-due.js';
 import { peaceLay } from './ca-war-core.js';
 import { chanOpen, chanWar } from './ca-chan.js';
-import { casusId, undeclBegin, undeclKeep, undeclMark, undeclNote } from './ca-undeclared.js';
+import { casusId, undeclBegin, undeclKeep, undeclMark, undeclNote, undeclTell } from './ca-undeclared.js';
+import { allyBegin, allyKeep, allyMark, allyNote, allyTell } from './ca-pact-war.js';
 import { CAS_CFG, CAS_COL, CAS_ID, CAS_LIVE_MAX, CAS_LOST, CAS_REASONS, CAS_WHY, casHeld, casInput, casList, casMayWar, casNdTimes, casPair, casTimes, casTribute, casWindow } from './ca-casus-core.js';
 
 export const CASUS_OP = 'caCasus', CASUS_SEE = 'caCasusSee';
@@ -235,8 +237,8 @@ export async function caCasusOp(db, auth, d, able, now = Date.now()) {
 
 /* a save that starts wars with players, in its transaction and before its writes (functions/civic.js settleSave). As
    functions/ca-power.js warDeclared, which it is where the Casus belli lever is off: a war already on starts nothing; one
-   that starts needs the pair's casus belli, or the mark of one begun without (#843). → {list: the wars let through, for
-   warNote, cas: those casus belli, nd: the ones begun without, dueAdd: for those, begun: all of
+   that starts needs the pair's casus belli, or the mark of one begun without (#843) or for an ally (#850). → {list: the wars let
+   through, for warNote, cas: those casus belli, nd: the ones begun in either of those two ways, dueAdd: for those, begun: all of
    those wars, each with its document, for functions/ca-war.js warSaves}. Reads nothing where the part is off.
    vals, parts, lv: the tests hand them in; read otherwise */
 export async function casusWars(tx, db, o) {
@@ -247,18 +249,19 @@ export async function casusWars(tx, db, o) {
   const list = [], cas = [], nd = [], begun = [], own = {}, conf = async () => (o.vals ? { vals: o.vals } : caCfgLoad()), them = await tx.getAll(...ids.map(d => db.doc('nations/' + d)), { fieldMask: ['reg', 'j', 'z'] });
   for (let i = 0; i < ids.length; i++) {
     const d = ids[i], t = n.wars && plain(n.wars[d]) ? n.wars[d].t : 0;
-    const foe = them[i].exists && them[i].get('reg') === reg ? savedOf(them[i]) : null, bare = undeclMark(n, d);
+    const foe = them[i].exists && them[i].get('reg') === reg ? savedOf(them[i]) : null, bare = undeclMark(n, d), ally = allyMark(n, d);
     /* a war the server has ended is over, though neither record may say so yet (#844) */
     const W = foe ? await warRead(tx, db, reg, uid, d, parts) : null, L = peaceLay(W, uid, before || {}, d, foe || {}, now);
     /* the mark stays as the war began: the server's word, not the page's */
-    if (!foe || warOn(L.mine, uid, L.them, d, now)) { undeclKeep(n, before, d); continue; }
+    if (!foe || warOn(L.mine, uid, L.them, d, now)) { undeclKeep(n, before, d); allyKeep(n, before, d); continue; }
     const pair = casusList(await tx.get(casusOf(db, uid, d))).filter(x => x.reg === reg), c = pair.find(x => casMayWar(x, now));
-    if (c) undeclKeep(n, null, d);
+    if (c || ally) undeclKeep(n, null, d);
+    if (c) allyKeep(n, null, d);
     /* none, and it says so: declared without one, where that may be, and its attacker's first attack waits (ho) */
-    if (!c && bare && num(t) > 0) {
-      const cfg = await conf(), truce = truceUntil({ W, mine: L.mine, uid, them: L.them, d, reg, vals: cfg.vals, now });
-      const U = await undeclBegin(tx, db, { uid, reg, d, before: before || {}, pair, truce, own, cfg, now });
-      nd.push(U); list.push({ d, t, ho: U.c.w }); begun.push({ c: U.c, t, W });
+    if (!c && (bare || ally) && num(t) > 0) {
+      const cfg = await conf(), truce = truceUntil({ W, mine: L.mine, uid, them: L.them, d, reg, vals: cfg.vals, now }), q = { uid, reg, d, before: before || {}, pair, truce, own, cfg, now };
+      const U = ally ? await allyBegin(tx, db, { ...q, ally, parts }) : await undeclBegin(tx, db, q);
+      nd.push(U); list.push({ d, t, ...(ally ? {} : { ho: U.c.w }) }); begun.push({ c: U.c, t, W });
       continue;
     }
     /* none: a nation that may not be attacked at all is refused in the protection's own words, any other for want of one */
@@ -275,7 +278,7 @@ export async function casusWars(tx, db, o) {
 }
 /* then, with its writes: the wars noted as let through, and their casus belli as spent. Their due events stand. A
    counter-offer not taken falls, with the reparations set aside for it, and so does a tribute from an earlier one (#842).
-   And the wars begun without one (#843). sf: undeclNote's. → those, to be told */
+   And the wars begun without one (#843), or for an ally (#850). sf: undeclNote's. → those, to be told (begunTell) */
 export function casusWarNote(tx, db, uid, { reg, parts, list, cas, nd = [], dueAdd, sf, now = Date.now() }) {
   warNote(tx, db, uid, { reg, parts, list, now });
   for (const { c, t, deal, trib } of cas) {
@@ -283,5 +286,6 @@ export function casusWarNote(tx, db, uid, { reg, parts, list, cas, nd = [], dueA
     if (deal) tx.update(deal, { st: 'void', why: 'war', vt: now });
     for (const x of trib) casusSet(tx, db, x.id, { ...x, g: { ...x.g, te: now } }, now);
   }
-  return nd.map(U => undeclNote(tx, db, uid, U, { reg, parts, sf, now, dueAdd }));
+  return nd.map(U => (U.c.al ? allyNote : undeclNote)(tx, db, uid, U, { reg, parts, sf, now, dueAdd }));
 }
+export async function begunTell(db, list) { await undeclTell(db, list.filter(c => !c.al)); await allyTell(db, list.filter(c => c.al)); }
