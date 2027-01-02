@@ -2,7 +2,7 @@
 // writes it a welcome with a gift box, and the letter opens on the new nation's screen. It answers, opens both halves of
 // the box, reports and asks for another mentor. Then fair play, what the rules let each of them read, and the call for
 // mentors in a region that has none.
-import { OUT, player, open, ready, found, register, localNation, nationDoc, until, check, finish, text, clearEmulators, sleep, restGet, restListAdmin, FS_HOST, PROJECT } from './lib.mjs';
+import { OUT, player, open, ready, found, register, setClaims, localNation, nationDoc, until, check, finish, text, clearEmulators, sleep, restGet, restListAdmin, FS_HOST, PROJECT } from './lib.mjs';
 await clearEmulators();
 const DAY = 864e5, admin = (path, fields, mask = '') => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}${mask}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) }).then(r => r.status);
 const int = v => ({ integerValue: String(Math.round(v)) }), str = v => ({ stringValue: v }), one = async (c, id) => (await restListAdmin(c)).find(d => d.id === id)?.fields, num = f => f ? Number(f.integerValue ?? f.doubleValue ?? 0) : 0;
@@ -114,4 +114,13 @@ const age = () => X.evaluate(d => { G.S.nation.founded = Date.now() - 4 * d; try
 await age(); check('without one, and with many new nations, the region asks for a mentor', await until(async () => { if (/is looking for a mentor.*\d+ nations were founded here/.test(await text(X, '.nwm-call'))) return true; await age(); await sleep(900); return false; }, 25000), JSON.stringify(await X.evaluate(() => [window.EDICTUM_PROBE.NWMP().NWM.call, window.EDICTUM_PROBE.NWMP().nwmCallMay()])));
 await X.screenshot({ path: OUT + '/newcomers-call.png' }); await X.click('[data-nwm-me="call-yes"]');
 check('and its button opens the application', await until(async () => !!await X.$('#mtr-apply') || /linked sign-in account/.test(await text(X, '.mtr')), 15000), await text(X, '.mtr'));
+
+/* ── the portal has the same list, and another mentor takes over ── */
+await setClaims(uidX, { admin: true }); await X.reload(); await ready(X); await X.evaluate(() => { location.hash = '#amb-welcome'; });
+check('the portal’s Newcomers page lists the nation that asks for another mentor', await until(async () => /Asks for another mentor/.test(await text(X, '#nwm-r-' + uidN)) && /Newcomers/.test(await text(X, 'h1')), 30000), await text(X, 'main'));
+await X.click(`#nwm-r-${uidN} [data-nwm="hold"]`); await until(async () => !!await X.$('#nwm-ed'), 15000);
+check('no second box for a nation that had its own', /has had its gift box/.test(await text(X, '#nwm-ed')) && !!await X.$('input[name="nwm-box"][value="b"][disabled]'), await text(X, '#nwm-ed'));
+await X.screenshot({ path: OUT + '/newcomers-portal.png', fullPage: true });
+await X.click('[data-nwm="ex"][data-v="1"]'); await X.fill('#nwm-p', 'I heard you were looking for iron.'); await X.click('#nwm-ed [data-nwm="send"]');
+check('its letter opens on the nation’s screen, and it is their mentor now', await until(async () => /Strangia wrote to you/.test(await text(N, '#nwm')) && /looking for iron/.test(await text(N, '.nwm-x')) && !!await N.$('#nwm-re'), 30000) && await (async () => { await N.click('#nwm [data-nwm-me="close"]'); return until(async () => /Your mentor: Strangia/.test(await text(N, '.nwm-bar')), 8000); })(), await text(X, '#nwm-ed .err') + await text(N, '.nwm-bar'));
 await finish();

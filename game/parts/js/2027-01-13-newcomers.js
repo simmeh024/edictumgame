@@ -25,7 +25,7 @@ function nwmRead(v){
 }
 function nwmListen(){
   const n=S.nation;if(NWM.u!==S.uid){NWM.u=S.uid;NWM.me=null;NWM.later=false;NWM.ask=null;NWM.sent=false;NWM.re='';}
-  if(!S.db||!S.uid||S.mode!=='world'||PV||OBS||!n||n.npc||!(Date.now()-num0(n.founded)<NWM_LOOK))return;
+  if(!S.db||!S.uid||S.mode!=='world'||PV||OBS||!n||n.npc||!(mtrNow()-num0(n.founded)<NWM_LOOK))return;
   mtrSub('mine:welcome',S.db.doc('ambGreet/'+S.uid),s=>{const v=nwmRead(s.exists?s.data()||{}:null),o=NWM.me;if(v&&o&&v.t!==o.t&&v.by!==o.by){NWM.sent=false;NWM.later=false;}NWM.me=v;/* another mentor's letter */if(S.view==='nation')quietRender();nwmPaint();});
 }
 mtrListen=(f=>function(){const r=f.apply(this,arguments);try{nwmListen();nwmFairLoad();}catch(e){}return r;})(mtrListen);
@@ -152,26 +152,26 @@ const NWM_FAIR_X='You are this nation’s mentor. For its first week with you, m
 /* a mentor's own newcomers of the last week, read once a visit (the server refuses land offers and invitations itself) */
 function nwmFairLoad(){
   if(!S.db||!S.uid||NWM.fairU===S.uid||!mtrMay())return;const u=NWM.fairU=S.uid;NWM.fair=new Map();
-  S.db.collection('ambGreet').where('by','==',u).where('t','>',Date.now()-NWM_FAIR).orderBy('t','desc').limit(150).get()
+  S.db.collection('ambGreet').where('by','==',u).where('t','>',mtrNow()-NWM_FAIR).orderBy('t','desc').limit(150).get()
     .then(q=>{if(NWM.fairU===u)for(const d of q.docs){const v=d.data()||{};if(v.wrote===true)NWM.fair.set(d.id,num0(v.t));}},()=>{setTimeout(()=>{if(NWM.fairU===u)NWM.fairU='';},6e4);});
 }
-const nwmFairTo=id=>Date.now()-num0(NWM.fair.get(id))<NWM_FAIR;
+const nwmFairTo=id=>mtrNow()-num0(NWM.fair.get(id))<NWM_FAIR;
 proposeDeal=(f=>function(){const w=S.trade&&S.trade.w;if(w&&nwmFairTo(w)){S.tradeMsg=NWM_FAIR_X;render();return;}return f.apply(this,arguments);})(proposeDeal);
 /* and the new nation's own game shows no such offer, should a page be made to send one */
-collectDeals=(f=>function(){const o=f.apply(this,arguments),v=NWM.me;if(!v||!(Date.now()-v.t<NWM_FAIR)||!Array.isArray(o.pending))return o;
+collectDeals=(f=>function(){const o=f.apply(this,arguments),v=NWM.me;if(!v||!(mtrNow()-v.t<NWM_FAIR)||!Array.isArray(o.pending))return o;
   const me=myId();return o.pending.some(p=>p.from===v.by&&p.to===me)?{...o,pending:o.pending.filter(p=>p.from!==v.by||p.to!==me)}:o;})(collectDeals);
 
 /* ── the desk: what it asks the server (the pages are game/lazy/mentor.js) ── */
 function nwmLoad(force){
-  if(NWM.deskBusy||!mtrMay()||!force&&NWM.deskAt&&Date.now()-NWM.deskAt<50e3)return;
+  if(NWM.deskBusy||!mtrMay()||!force&&NWM.deskAt&&mtrNow()-NWM.deskAt<50e3)return;
   NWM.deskBusy=true;NWM.deskErr='';
   mtrCall({op:'nwDesk'}).then(d=>{NWM.desk=d&&Array.isArray(d.rows)?d:null;},e=>{NWM.deskErr=(e&&e.message)||'The list could not be read just now.';})
-    .then(()=>{NWM.deskBusy=false;NWM.deskAt=Date.now();nwmRedraw();});
+    .then(()=>{NWM.deskBusy=false;NWM.deskAt=mtrNow();nwmRedraw();});
 }
 function nwmFigLoad(){
-  if(NWM.figBusy||!mtrMay()||NWM.figAt&&Date.now()-NWM.figAt<36e5)return;NWM.figBusy=true;NWM.figErr='';
+  if(NWM.figBusy||!mtrMay()||NWM.figAt&&mtrNow()-NWM.figAt<36e5)return;NWM.figBusy=true;NWM.figErr='';
   mtrCall({op:'nwFigures'}).then(d=>{NWM.fig=d&&d.all?d:null;},e=>{NWM.figErr=(e&&e.message)||'The figures could not be counted just now.';})
-    .then(()=>{NWM.figBusy=false;NWM.figAt=Date.now();nwmRedraw();});
+    .then(()=>{NWM.figBusy=false;NWM.figAt=mtrNow();nwmRedraw();});
 }
 const nwmHere=()=>S.view==='amb-welcome'||S.view==='mentors'&&(MTR.tab==='new'||MTR.tab==='stats');
 /* the page again, unless a letter is being written in it: then when the field is left */
