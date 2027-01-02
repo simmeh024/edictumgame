@@ -134,6 +134,20 @@ test('Get help, from the file: a reply by anyone who may answer is drawn with th
   assert.match(pill('Moderatia'), />Moderator</); assert.match(pill('Adminia'), />Staff</);
 });
 
+/* 2 Jan 2027: admins and moderators cannot win the award (functions/mentors.js mtPickWinner), so the page never says so */
+test('Mentor of the Month, from the file: thanks count for a mentor or an ambassador, never for a moderator or an admin', () => {
+  const D = desk(), now = Date.now(); D.MTR.appRead = true;
+  const ask = mr => {
+    D.MTR.mine = [{ id: 'r1', by: 'me', nm: 'Askerland', reg: 'mer', lang: 'en', topic: 'econ', x: 'Where is iron?', t: now, la: now, st: 'answered', aw: 'p', m: 'x1', mnm: 'Helperia', mr, msgs: [] }];
+    D.MTR.ask = { id: 'r1', k: 'solve' };
+    return /<p>(Did it help\?[^<]*)<\/p>/.exec(D.M.helpView())[1];
+  };
+  for (const r of ['mentor', 'amb']) assert.equal(ask(r), 'Did it help? You can thank Helperia: it counts towards Mentor of the Month.', r);
+  for (const r of ['mod', 'admin']) assert.equal(ask(r), 'Did it help? You can thank Helperia.', r);
+  D.S.mentors = new Set(['me']); D.S.view = 'mentors'; D.MTR.tab = 'stats';
+  assert.match(D.M.deskView(), /Admins and moderators cannot win it\./);
+});
+
 test('the Mentor Desk, from the file: the frame the game draws, the tab, and the tour above it', () => {
   const D = desk();
   D.S.mentors = new Set(['me']); D.S.view = 'mentors';
