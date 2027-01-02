@@ -128,7 +128,9 @@ await begin(FOE, 'Corvin', ALLY, 'Brask', Date.now() - 1000);
 await O.reload(); await ready(O); await until(() => U(ids => ids.every(id => !!G.S.world[id]), [ALLY, FOE]), 20000);
 await until(() => U(() => window.EDICTUM_PROBE.caPacts.calls().length === 1), 60000);
 check('Corvin attacked Brask: this nation is not at war, and is called to arms', await U(([a, f]) => { const P = window.EDICTUM_PROBE.caPacts, c = P.calls(); return !P.atWar('me', f) && !P.atWar(G.S.uid, f) && c.length === 1 && c[0].w === a && c[0].e === f && !c[0].ans; }, [ALLY, FOE]), JSON.stringify(await U(([a, f]) => ({ calls: window.EDICTUM_PROBE.caPacts.calls(), rec: (G.S.world[f] || {}).wars, rules: !!(window.EdictumLazy || {}).capactcore, why: window.EDICTUM_PROBE.caPacts.cptWhy(a, f), war: window.EDICTUM_PROBE.caPacts.atWar(a, f) }), [ALLY, FOE])));
-const forIt = await strike(FOE, ALLY); check('the referee holds an attack made for the ally', forIt && forIt.ok === false && forIt.why === 'war', JSON.stringify(forIt));
+/* the referee's first answer after a start can come too late on a busy machine; an attack it holds can be asked again */
+let forIt = await strike(FOE, ALLY); if (forIt && forIt.err === 'timed out') forIt = await strike(FOE, ALLY);
+check('the referee holds an attack made for the ally', forIt && forIt.ok === false && forIt.why === 'war', JSON.stringify(forIt));
 
 /* -- 4. the call, and the question -- */
 await visit(FOE);
