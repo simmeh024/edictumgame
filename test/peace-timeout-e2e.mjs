@@ -21,6 +21,7 @@ const box = (p, id) => p.evaluate(id => { const x = G.allNations().find(y => y.i
 const bell = p => p.evaluate(() => { const { pin, ev } = G.NEWS.bell(); return { pin: pin.map(x => x.txt), ev: ev.map(x => x.txt) }; });
 
 check('B sees the offer, with when it takes effect by itself', await until(async () => /Halcyra has offered peace\. Unless you answer first, the peace takes effect by itself at \d\d:\d\d( tomorrow| on \w+)\./.test(await box(B, ua)), 20000), await box(B, ua));
+check('and that until then the war goes on, and accepting brings a truce', await B.evaluate(id => { const x = G.allNations().find(y => y.id === id); return /You need not answer: the war goes on until then, and your army may still attack\. Accepting ends it at once, with a truce of 72 hours\./.test(G.HID().warControls(x)); }, ua));
 check('and B can still accept it', await B.evaluate(id => { const x = G.allNations().find(y => y.id === id); return /data-act="peace"/.test(G.HID().warControls(x)); }, ua));
 const pin = (await bell(B)).pin.find(t => /Halcyra has offered peace/.test(t)) || '';
 check('the bell pin gives the hour and the date', /Unless you answer first, it takes effect by itself at \d\d:\d\d on \d+ \w+ \d{4}\./.test(pin), pin);
