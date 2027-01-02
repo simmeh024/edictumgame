@@ -43,7 +43,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp } from 'firebase-admin/firestore';
 import { forceRef, forcesRef, forcesSet } from './ca-forces.js';
-import { GROUND_MAX, groundChange, groundOwners, marchAgain, marchAt, marchDist, marchHolds, marchHome, marchOwned, marchStopAt, marchSupply, MARCH_WHY } from './ca-march-core.js';
+import { GROUND_MAX, groundChange, groundOwners, marchAgain, marchAt, marchClear, marchDist, marchHolds, marchHome, marchOwned, marchStopAt, marchSupply, MARCH_WHY } from './ca-march-core.js';
 import { heldMarch, pauseAt, pauseClock } from './ca-pause-core.js';
 import { armyNow, forcesLoad, lossesSeal } from './ca-strength.js';
 import { batteredSlow, landFull, landOf, landPass, lossSplit, unitsLeft, unitsTold } from './ca-cap-core.js';
@@ -282,6 +282,25 @@ export function callBack(tx, ctx, u, m0, at, why, d) {
   ctx.state.set(keyOf(u, m.id), { ...m, ...up });
   if (pt) armyChange(tx, ctx, u, m.div, giveBack(pt));
 }
+/* the passage march m of nation u goes by is over at `at` (#927, functions/ca-ask-due.js; gr: the request, d: what its arrival's due
+   event says). Not there yet, it turns round and comes home, as one called back. On that land, it clears it by the shortest way,
+   and fights nothing: on to the first hex of its way it may stand on, or back to the last one behind it (sb: that hex on its way),
+   where it stands until it is ordered on. Its readiness point and its place in the conquest cap come back whole. → {do, x: until
+   when it is on that land} */
+export function passClear(tx, ctx, u, m, at, gr, d) {
+  const T = pauseClock(m.pu, at), C = marchClear(m, T, gr), r = (m.fr || []).find(r => r.gr === gr && m.at[r.i] <= T && T < m.at[r.j + 1]), x = r ? (C.do === 'back' ? 2 * T - m.at[r.i - 1] : m.at[r.j + 1]) : 0;
+  if (C.do === 'go') return { do: 'go', x };
+  if (C.do === 'home' || (C.do === 'back' && C.b === 0 && !(m.hb > 0))) { callBack(tx, ctx, u, m, at, 'pass', d); return { do: 'home', x }; }
+  const pt = Number.isInteger(m.pt) && m.pt > 0 ? m.pt : 0, n = C.s + 1, on = C.do === 'on', hm = on ? m.at[C.s] : 2 * T - m.at[C.b];
+  const due = ctx.add(tx, { k: 'arrive', at: hm, dep: at, u, x: m.id, ...(on ? { d: { h: m.h.slice(0, n) } } : {}) });
+  const up = { due, cs: false, gv: pt, cb: 'pass', ...(on ? { h: m.h.slice(0, n), g: m.g.slice(0, n), at: m.at.slice(0, n), end: hm, to: m.h[C.s], k: 'mv', fo: '', pt: 0, ow: false, sea: m.g.slice(0, n).includes('s'), fr: m.fr.filter(q => q.j < C.s) } : { st: 'back', bk: T, hm, sb: C.b, hd: false }) };
+  if (m.due) ctx.drop(tx, ctx.db, m.due);
+  if (m.k === 'at') warnOver(tx, ctx.db, warnNow(ctx, u, m.id, d), m.id, ctx.drop, ctx.run);
+  tx.update(marchRefOf(ctx.db, u, m.id), { ...up, t: ctx.now });
+  ctx.state.set(keyOf(u, m.id), { ...m, ...up });
+  if (pt) armyChange(tx, ctx, u, m.div, giveBack(pt));
+  return { do: C.do, x };
+}
 /* hex c passes from one nation to another with a battle at `at`: counted against what the loser may lose in a day, unless the winner
    wins back what it had just lost (#849, functions/ca-cap-core.js) */
 export function landGoes(tx, ctx, { from, to, c, at }) {
@@ -424,7 +443,11 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
       if (pt) armyChange(tx, ctx, ev.u, m.div, giveBack(pt));
       out = { to: m.h[sc], stop: true };
     };
-    if (m.st === 'back') {
+    if (m.st === 'back' && Number.isInteger(m.sb)) {
+      /* it has cleared land it was let over (#927): it stands on the last hex behind that land */
+      next = { st: 'stop', ar: ev.at, sc: m.sb };
+      out = { to: m.h[m.sb], clear: true };
+    } else if (m.st === 'back') {
       next = { st: 'home', hm: ev.at };
       armyChange(tx, ctx, ev.u, m.div, homeFrom(ev.x));
       out = { home: m.b };

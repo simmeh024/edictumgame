@@ -21,6 +21,8 @@ import { warAgreed, warNew, warPc, warSpans } from './ca-war-core.js';
 import { WAR_LEVER, WAR_PART, warDue, warRead, warSet } from './ca-war-due.js';
 import { cardsOf } from './ca-card-core.js';
 import { chanJoin, chanJoining, chanWar } from './ca-chan.js';
+import { askLive, askWarDue } from './ca-ask-due.js';
+import { askPair } from './ca-ask-core.js';
 
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -70,14 +72,17 @@ export async function warSaves(tx, db, { uid, reg, before, n, cas, now = Date.no
   if (!begin.length && !look.length) return null;
   /* the wars of an ally of the defence pact that one of the two joins with it (#847) */
   const joins = begin.length ? await chanJoining(tx, db, { reg, begin }) : [];
+  /* and what one of the two asked the other, or let it: a passage is over when their war begins (#927) */
+  const asks = await askLive(tx, db, reg, begin.map(({ c }) => [c.u, c.d]));
   const { dueAdd, dueDrop } = await import('./ca-resolver.js');
-  return { uid, joins, reg, parts: P, begin, look, now, vals: vals || (await caCfgLoad()).vals, dueAdd, dueDrop };
+  return { uid, joins, asks, reg, parts: P, begin, look, now, vals: vals || (await caCfgLoad()).vals, dueAdd, dueDrop };
 }
-export function warSavesNote(tx, db, { uid, joins = [], reg, parts, begin, look, now, vals, dueAdd, dueDrop }) {
+export function warSavesNote(tx, db, { uid, joins = [], asks = new Set(), reg, parts, begin, look, now, vals, dueAdd, dueDrop }) {
   const add = e => dueAdd(tx, db, { reg, parts, now, ...e }), drop = id => dueDrop(tx, db, id), on = new Set();
   for (const { c, t, by, was } of begin) {
     /* one with a computer nation: its casus belli is spent here, as casusWarNote does for a player's */
     if (by) casusSet(tx, db, c.id, { ...c, st: 'war', live: false, wt: Math.max(t, c.at), wb: by }, now);
+    if (asks.has(askPair(c.u, c.d))) add(askWarDue(c.u, c.d, now));
     const W = warBegin(tx, db, { c, t, was, reg, vals, now, add, drop });
     if (!W) continue;
     on.add(c);

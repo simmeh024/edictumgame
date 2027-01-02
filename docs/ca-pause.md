@@ -44,7 +44,7 @@ A pause is `{i, a, x, w}`: its id, from and until when (ms, real), and why (`adm
 |---|---|
 | `regionStatus/_ca` `pz.{region}` | in (default), beside the switches and the levers. Every page follows that document already, and the server reads it with them: no read is added. The Reach's database has a copy of the Reach's own, for its pages |
 | `caRes/{region}` `pz` | the same pause on the region's resolver, in the region's own database |
-| `caDue`, kind `pause` | written together with it. Its handler goes through the region 40 documents a run: marches, base sieges, casus belli and wars by their due events, then today's sieges |
+| `caDue`, kind `pause` | written together with it. Its handler goes through the region 40 documents a run: marches, base sieges, casus belli, wars and requests for passage by their due events, then today's sieges |
 | `pu {i, f, n}` on a march, a siege, a war or a casus belli | the pause it was last moved for: from when, and by how much. That is what makes a second pass move nothing |
 | `pz` on a due event | the pause it was last moved for, and its end |
 | `caPzLog/{id}` | every change an admin made. Server only |

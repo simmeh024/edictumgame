@@ -1615,6 +1615,12 @@ service cloud.firestore {
       allow read: if frIn() && (true);
       allow write: if frIn() && (false);
     }
+    // What one nation asked another about passage over its land (functions/ca-ask.js, docs/ca-passage.md; #927): the server's
+    // own document, read by nobody, an admin's page neither. Each of the two nations reads a copy with what it may know, and an
+    // ally only what the host told it, in its own forces above (caForces/{uid}/ask).
+    match /caAsks/{pair} {
+      allow read, write: if frIn() && (false);
+    }
     // Client-reported session diagnostics, separate from the actual server-confirmed nation save. The server alone
     // tells the region who of it is online from them (functions/presence.js): never the reports themselves.
     match /saveHealth/{sid} {

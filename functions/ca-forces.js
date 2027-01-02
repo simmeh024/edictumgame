@@ -43,10 +43,12 @@ export const FORCES_PART = 'ca1';
    spied on (functions/ca-spy.js, #853); rep: the battles it fought, as it may know them, one document a battle
    (functions/ca-report-core.js, #834); wrn: the attacks on it that were seen coming, as much of each as its level of warning tells,
    one document a march, until it is there (functions/ca-warnings.js, #856); pas: the friendly armies that passed through its
-   land, one document a nation (functions/ca-pass.js, #925); chn and chl: its war channels and their lines, as it
+   land, one document a nation (functions/ca-pass.js, #925); ask: what it asked of a nation that is no friend, or was asked by
+   one, passage over its land, one document a nation, with what it was told of others' requests (t-…) and how many it sent in
+   a day (_) (functions/ca-ask-core.js, #927); chn and chl: its war channels and their lines, as it
    may know them, one document each (functions/ca-chan-core.js, #847); tel: how warnings reach the player, their
    choices and what was sent (functions/ca-warn-tell.js, #859) */
-export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases', dph: 'design builds', dec: 'declarations', ord: 'unit orders', spy: 'files on other nations', cap: 'what it lost in a day', rep: 'battle reports', wrn: 'warnings', chn: 'war channels', chl: 'lines of its war channels', tel: 'how warnings reach the player', pas: 'armies that passed through its land' });
+export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases', dph: 'design builds', dec: 'declarations', ord: 'unit orders', spy: 'files on other nations', cap: 'what it lost in a day', rep: 'battle reports', wrn: 'warnings', chn: 'war channels', chl: 'lines of its war channels', tel: 'how warnings reach the player', pas: 'armies that passed through its land', ask: 'requests for passage' });
 /* the Military Power titles, lowest first. They are the same for everyone, so rankings compare like with like
    (decision 20): never per region, never from the config. Their thresholds are the config's power.titles */
 export const CA_TITLES = Object.freeze([

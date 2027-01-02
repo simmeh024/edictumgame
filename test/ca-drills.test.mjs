@@ -243,7 +243,7 @@ test('the card at every moment: the offer, no building, no food, under way, rest
 
 test('the food’s purse: set aside with the materials’, given back, and never more than the stock holds', () => {
   const src = read('game/parts/js/2026-12-18-ca-bases.js'); assert.match(src, /const CAB_STK=Object\.freeze\(\['food',\.\.\.CAB_RES\]\),CAB_SET=Object\.freeze\(\[\.\.\.CAB_STK,'gold'\]\);/);
-  assert.match(src, /cabPayClean[\s\S]{0,400}for\(const k of CAB_SET\)/); assert.equal((src.match(/for\(const k of CAB_STK\)if\(/g) || []).length, 2, 'taken from the stock, and back into it'); assert.match(src, /!\(r\.base\|\|r\.rd\|\|r\.al\|\|r\.dl\)/, 'an answer with a drill settles the payment');
+  assert.match(src, /cabPayClean[\s\S]{0,400}for\(const k of CAB_SET\)/); assert.equal((src.match(/for\(const k of CAB_STK\)if\(/g) || []).length, 2, 'taken from the stock, and back into it'); assert.match(src, /!\(r\.base\|\|r\.rd\|\|r\.al\|\|r\.dl\|\|r\.ask\)/, 'an answer with a drill settles the payment');
 });
 
 test('the timer: a drill’s end is asked for at once, with the refits’', async () => {

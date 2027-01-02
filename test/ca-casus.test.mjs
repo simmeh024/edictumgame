@@ -311,7 +311,7 @@ test('the letter and the push: who, why, what, and until when', () => {
 
 /* ── dark, and what is where ── */
 test('dark: a ca1 op of the lever group cb; its numbers; its records; its document public and the server’s alone', () => {
-  assert.ok(CA_OPS.ca1.includes('caCasus')); assert.equal(caPartOf('caCasus'), 'ca1'); assert.equal(caGroupOf('caCasus'), 'cb'); assert.deepEqual([...CA_GROUPS.cb.ops], ['caCasus', 'caCasusAns', 'caCasusSee', 'caCease', 'caPeace', 'caChanMute']); assert.ok(CA_OPS.ca1.includes('caCasusSee') && caPartOf('caCasusSee') === 'ca1' && caGroupOf('caCasusSee') === 'cb');
+  assert.ok(CA_OPS.ca1.includes('caCasus')); assert.equal(caPartOf('caCasus'), 'ca1'); assert.equal(caGroupOf('caCasus'), 'cb'); assert.deepEqual([...CA_GROUPS.cb.ops], ['caCasus', 'caCasusAns', 'caCasusSee', 'caCease', 'caPeace', 'caChanMute', 'caAsk']); assert.ok(CA_OPS.ca1.includes('caCasusSee') && caPartOf('caCasusSee') === 'ca1' && caGroupOf('caCasusSee') === 'cb');
   for (const k of Object.values(C.CAS_CFG)) { const e = SCHEMA.entries[k]; assert.ok(e && e.issue === (k === 'casus.wait' ? 841 : 840) && e.part === 'ca1' && !valueError(e, e.def), k); }
   assert.equal(LEDGER_KINDS.casus.type, 'record');
   for (const f of ['firestore.rules', 'firestore.forbidden.rules']) { const m = read(f).match(/match \/caCasus\/\{id\} \{([\s\S]*?)\n {4}\}/); assert.ok(m, f); assert.match(m[1], /allow write: if (frIn\(\) && \()?false\)?;/); }

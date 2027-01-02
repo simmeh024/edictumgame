@@ -6,7 +6,7 @@
 
      PAUSE_DUE, the handler of that event (RES_KINDS.pause), {d: {i: the pause's id, c?: how far it came {f, id}}}
        It goes through everything in the region that a pause holds up, a page at a time, and moves it: the marches (with the
-       looks at them and the warnings given), the base sieges, the casus belli and the wars, by their due events; then today's
+       looks at them and the warnings given), the base sieges, the casus belli, the wars and the passages asked for, by their due events; then today's
        sieges of capitals and cities, which have none. A due event moves where it is, so nothing else has to know of it, and it
        says which pause it was moved for (pz, pauseTag). Asked again, for a pause that now ends sooner or later, it moves
        everything by the difference.
@@ -19,19 +19,21 @@ import { FieldPath } from 'firebase-admin/firestore';
 import { forceRef, forcesRef } from './ca-forces.js';
 import { holdRef } from './ca-fight.js';
 import { marchAt, marchHolds, marchWhen } from './ca-march-core.js';
-import { heldCasus, heldMarch, heldOld, heldSiege, heldWar } from './ca-pause-core.js';
+import { heldAsk, heldCasus, heldMarch, heldOld, heldSiege, heldWar } from './ca-pause-core.js';
 import { siegeTag } from './ca-siege-hold.js';
 import { casusRef, casusSet } from './ca-casus-due.js';
 import { warSet } from './ca-war-due.js';
 import { WAR_COL, warSum } from './ca-war-core.js';
 import { WARN_KIND, warnSet } from './ca-warnings.js';
+import { ASK_KIND } from './ca-ask-core.js';
+import { askPut, askRef } from './ca-ask-due.js';
 
 export const PAUSE_KIND = 'pause';
 /* the kinds of due event a pause holds up */
-export const HELD_KINDS = Object.freeze(['arrive', WARN_KIND, 'siege', 'casus', 'war']);
+export const HELD_KINDS = Object.freeze(['arrive', WARN_KIND, 'siege', 'casus', 'war', ASK_KIND]);
 /* what is gone through, in this order: due events by their kind (a march's look goes with its arrival), then the collections of
    today's sieges; and how many documents a run takes */
-const DUE = 'caDue', BY_DUE = Object.freeze(['arrive', 'siege', 'casus', 'war']), OLD = Object.freeze(['sieges', 'csieges']);
+const DUE = 'caDue', BY_DUE = Object.freeze(['arrive', 'siege', 'casus', 'war', ASK_KIND]), OLD = Object.freeze(['sieges', 'csieges']);
 export const PAUSE_PAGE = 40;
 
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -110,6 +112,20 @@ const MOVE = {
       const n = heldCasus(c, p, e.at);
       if (!n) return false;
       casusSet(tx, ctx.db, c.id, n.c, ctx.now);
+      moveDue(tx, ctx, e, p, e.at + n.by);
+      return true;
+    },
+  },
+  /* a passage, or a request for one (#927), in the pair's own document and both copies */
+  [ASK_KIND]: {
+    async read(tx, ctx, e) {
+      const k = plain(e.d) && typeof e.d.p === 'string' && /^[A-Za-z0-9_~-]{3,260}$/.test(e.d.p) ? e.d.p : '', s = k ? await tx.get(askRef(ctx.db, k)) : null;
+      return s && s.exists && s.get('reg') === ctx.reg && s.get('due') === e.id ? { e, A: s.data() } : null;
+    },
+    write(tx, ctx, p, { e, A }) {
+      const n = heldAsk(A, p, e.at);
+      if (!n) return false;
+      askPut(tx, ctx.db, n.A, { reg: ctx.reg, parts: ctx.parts, now: ctx.now });
       moveDue(tx, ctx, e, p, e.at + n.by);
       return true;
     },

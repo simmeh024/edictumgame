@@ -114,7 +114,7 @@
   }
 
   /* ── marches: the nation's own, and those its border patrols have seen ── */
-  const STATE = m => (m.st === 'back' ? 'Going home' : m.st === 'go' ? (m.k === 'at' ? 'Attacking' : 'Moving') : m.hd ? (m.sg ? 'Besieging' : 'Holding') : 'Standing');
+  const STATE = m => (m.st === 'back' ? (Number.isInteger(m.sb) ? 'Moving' : 'Going home') : m.st === 'go' ? (m.k === 'at' ? 'Attacking' : 'Moving') : m.hd ? (m.sg ? 'Besieging' : 'Holding') : 'Standing');
   function marchesHTML(now) {
     const W = warnings(), X = lzMod('camarchcore'), L = divs();
     const mine = (L || []).filter(d => d.mr).map(d => ({ d, m: D().marchOf(d) })), at = m => (!m ? Infinity : m.st === 'go' ? m.end : m.st === 'back' ? m.hm : Infinity);

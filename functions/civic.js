@@ -65,6 +65,7 @@ import { CASUS_SEE, begunTell, caCasusOp, casusWarNote, casusWars, isCasusOp } f
 import { pauseSave } from './ca-pause.js';
 import { caCeaseOp, isCeaseOp } from './ca-cease.js';
 import { caPeaceOp, isPeaceOp } from './ca-peace.js';
+import { caAskOp, isAskOp } from './ca-ask.js';
 import { caMuteOp, isMuteOp } from './ca-chan-mute.js';
 import { warSaves, warSavesNote } from './ca-war.js';
 import { moveHeld } from './ca-quit-leave.js';
@@ -1552,7 +1553,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   const came = Date.now();
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isRoleplayOp(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isLookOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isStandOp(op) && !isLeaveOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isDrillOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isRoleplayOp(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isAskOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isLookOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isStandOp(op) && !isLeaveOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isDrillOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1657,6 +1658,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     ...(isCeaseOp(op) ? [['ccf:' + uid, 8, 1 / 15]] : []),
     // peace offered, taken or refused (ca-peace.js, #848): the same; the three cards an hour are the op's own (ca-card-core.js)
     ...(isPeaceOp(op) ? [['cpe:' + uid, 8, 1 / 15]] : []),
+    // passage asked for, answered, told of or called off (ca-ask.js, #927): eight at once, then one every ten seconds
+    ...(isAskOp(op) ? [['cak:' + uid, 8, 1 / 10]] : []),
     // a war channel muted, or told again (ca-chan-mute.js, #848): eight at once, then one every ten seconds
     ...(isMuteOp(op) ? [['cmu:' + uid, 8, 1 / 10]] : []),
     // how warnings reach the player, read or changed in Settings (ca-warn-tell.js, #859): twelve at once, then one every five seconds
@@ -1754,6 +1757,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isPowerOp(d.op)) return caPowerOp(db, req.auth, d);
   if (isCasusOp(d.op)) return caCasusOp(db, req.auth, d, (tx, o) => eligibility(tx, who, o), came);
   if (isCeaseOp(d.op)) return caCeaseOp(db, req.auth, d, (tx, o) => eligibility(tx, who, o), came);
+  /* Citadel Ares: passage asked of a nation that is no friend, answered, told of or called off (ca-ask.js, #927), gated the same */
+  if (isAskOp(d.op)) return caAskOp(db, req.auth, d, (tx, o) => eligibility(tx, who, o), came);
   /* Citadel Ares: peace offered and answered by a card (ca-peace.js, #848), and a war channel muted (ca-chan-mute.js), gated the same */
   if (isPeaceOp(d.op)) return caPeaceOp(db, req.auth, d, (tx, o) => eligibility(tx, who, o), came);
   if (isMuteOp(d.op)) return caMuteOp(db, req.auth, d, (tx, o) => eligibility(tx, who, o));

@@ -215,7 +215,7 @@ test('dissolved: its wars are gone, and the divisions of the nation it fought go
   for (const k of [...db.store.keys()]) if (k.startsWith('caForces/nB') || k === 'nations/nB' || k === 'caPublic/nB') db.store.delete(k);
   assert.deepEqual(day(await run(db, t), 'halt'), { w: 'gone', back: 1, home: 0, still: 0 }); assert.deepEqual([mar(db, a.id).st, mar(db, a.id).cb], ['back', 'gone']); assert.equal(await LV.quitForget(db, 'nB', t), 0, 'twice does nothing');
   const real = await world({ reg: REAL }); assert.equal(await LV.quitForget(real, 'nB', t), 0, 'a real region while ca1 is off'); assert.equal(war(real).st, 'war');
-  assert.match(read('functions/index.js'), /await quitForget\(db, uid\)[^\n]*\n\s*await ledgerForget\(db, uid\);\n\s*await forcesForget\(db, uid\);/);
+  assert.match(read('functions/index.js'), /await quitForget\(db, uid\)[^\n]*\n[^\n]*#927[^\n]*\n\s*await askForget\(db, uid\)[^\n]*\n\s*await ledgerForget\(db, uid\);\n\s*await forcesForget\(db, uid\);/);
 });
 
 /* ── moving to another region ── */

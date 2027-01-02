@@ -165,6 +165,14 @@ check('nor drew a refit, followed a design for one, or fetched their pages', !rf
 const pa0 = await P.evaluate(() => { const Q = window.EDICTUM_PROBE.caPassage, now = Date.now(); Q.CPA.all = new Map([['x', { f: 'x', a: now - 1, x: now + 9e5, reg: 'x', m: ['m'] }]]);
   const out = [Q.here(), Q.CPA.reads, !!Q.CPA.off, Q.bell().length, /passing through your land/.test(document.body.innerText)]; Q.CPA.all = new Map(); return out; });
 check('nor followed or told of an army passing through', JSON.stringify(pa0) === '[false,0,false,0,false]', JSON.stringify(pa0));
+/* asking for passage (#927; game/parts/js/2027-01-15-ca-ask.js): no request followed, none to be made, its lazy pages never asked for, and
+   one put in the page's memory by hand is drawn nowhere: not in the notices, the first page, a war box or the War Room */
+const ak0 = await P.evaluate(async () => { const Q = window.EDICTUM_PROBE.caAsk, C = Q.CAK, now = Date.now(), T = G.territory(), x = T.list.find(y => !y.me), Z = window.EdictumLazy || {}, was = [C.all, C.ready];
+  C.ready = true; C.all = new Map([[x.id, { reg: 'x', i: 'q', s: 'h', o: x.id, on: 'SECRETASK', hx: [1], n: 3, at: now - 1, st: 'ask', x: now + 9e5 }]]); await Q.room(x.id, null, { hx: [1] });
+  const out = { here: Q.here(), may: Q.may(x.id).k, lets: Q.lets(now).size, reads: C.reads, on: !!C.off, bell: Q.bell().length, notice: /data-cak|SECRETASK/.test(Q.notice()), box: /data-cak/.test(Q.box(x)), dlg: !!document.getElementById('cas-dlg'),
+    files: [...document.scripts].filter(s => /\/lazy-caask/.test(s.src)).length, mods: !!(Z.caask || Z.caaskcore), sent: await Q.act(x.id, { a: 'yes', i: 'q' }) };
+  [C.all, C.ready] = was; return out; });
+check('nor can it ask for passage, or hear that it is asked', !ak0.here && ak0.may === '' && !ak0.lets && ak0.reads === 0 && !ak0.on && !ak0.bell && !ak0.notice && !ak0.box && !ak0.dlg && !ak0.files && !ak0.mods && ak0.sent !== '', JSON.stringify(ak0));
 /* marches and divisions on the map (#836; game/parts/js/2026-12-23-ca-march-map.js): even with a march and a division put
    in the page's memory by hand, a real region's World map draws none, its key and its hover name none, and the drawing is
    never fetched; the memory is put back after */

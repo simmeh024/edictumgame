@@ -104,8 +104,10 @@ battalions below half strength, marks behind, the sea crossing, supply, the surp
 - **The way** is worked out on the page by the server's own rules (`marchRoute`), from its base or from the hex it stands on.
   An attack starts from a hex the nation holds beside the target. It leads through friendly land, and around the land of
   anyone else (#925, [ca-marches.md](ca-marches.md) › Passage). A row names the friends whose land it passes through, and the
-  nation whose land it goes around with how much longer that takes.
-- **Closed land in the way** has a question under the list: whose it is, how much longer the way round takes, or that there is
+  nation whose land it goes around with how much longer that takes. Hexes a nation let it over for a time are open too, as long as the
+  division is off them in time (#927, [ca-passage.md](ca-passage.md)); the row says until when.
+- **Closed land in the way** can be asked for, where its nation can be: "Ask Zatra for passage…" opens the private room (#927). It also has
+  a question under the list: whose it is, how much longer the way round takes, or that there is
   none, and a button "Go to war with Zatra too?". It opens the declaration that nation's own war box offers: the casus belli's
   form, or that box. It looks at the three starting places that are there first, or the three nearest where no
   division has a way, and asks about at most two ways, each at least a tenth longer than it would be.

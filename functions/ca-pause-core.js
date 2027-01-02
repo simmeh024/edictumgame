@@ -96,6 +96,11 @@ export function heldCasus(c, p, at) {
   const M = plain(c) && (c.st === 'on' || c.st === 'war') ? moved(c.pu, p, c.at, at) : null;
   return M ? { by: M.by, c: { ...c, ...Object.fromEntries(['w', 'x', 'a'].filter(k => fin(c[k]) && c[k] > M.pu.f).map(k => [k, c[k] + M.by])), pu: M.pu } } : null;
 }
+/* a request for passage that waits for its answer, or a passage that was let (#927): it stands as much longer */
+export function heldAsk(A, p, at) {
+  const M = plain(A) && (A.st === 'ask' || A.st === 'yes') ? moved(A.pu, p, A.st === 'ask' ? A.at : A.oa, at) : null;
+  return M ? { by: M.by, A: { ...A, x: A.x + M.by, pu: M.pu } } : null;
+}
 /* a war: the pause is one of those its clocks leave out (pa), and its ceasefire and an offer of one stand as much longer. At peace:
    its truce. An offer of peace goes on, as peace may be made in a pause. by: how much; the war's own sums are the caller's (warSum) */
 export function heldWar(W, p, at) {

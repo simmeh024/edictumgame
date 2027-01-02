@@ -110,3 +110,21 @@ test('where a march goes and which hex a division holds: closed to every other p
   await assertFails(as('me').collectionGroup('mar').get(), 'the nation itself asks for its own alone');
   await assertFails(as('me').doc('caHex/forbidden_77').get());
 });
+
+/* passage asked for in secret (#927; docs/ca-passage.md): the pair's document is the server's alone, each of the two reads its own copy,
+   and an ally reads the line it was told, and nothing before it is told */
+test('a request for passage: each of the two reads its own copy; an ally only what it was told; nobody else anything', async () => {
+  const A = { v: 1, reg: 'forbidden', p: 'me~them', us: ['me', 'them'], i: 'r1', u: 'them', h: 'me', hx: [5], n: 24, st: 'ask', x: 9 };
+  await seed(async db => { await db.doc('caAsks/me~them').set(A); await db.doc('caForces/me/ask/them').set({ ...A, s: 'h', o: 'them', tl: { ally: { t: 1 } } }); await db.doc('caForces/them/ask/me').set({ ...A, s: 'u', o: 'me' }); });
+  /* the pair's own document holds what each of the two may not know of the other: nobody reads it, the two and the staff included */
+  const all = { me: as('me'), them: as('them'), ally: as('ally'), other: as('other'), mod: as('mod', { mod: true }), owner: as('owner', { admin: true }), guest: anon() };
+  for (const [who, db] of Object.entries(all)) { await assertFails(db.doc('caAsks/me~them').get(), who); await assertFails(db.collection('caAsks').get(), who); await assertFails(db.doc('caAsks/me~them').set(A), who); await assertFails(db.doc('caAsks/me~them').delete(), who); await assertFails(db.collectionGroup('ask').get(), who); }
+  await assertSucceeds(all.me.doc('caForces/me/ask/them').get()); await assertSucceeds(all.me.collection('caForces/me/ask').get()); await assertSucceeds(all.them.doc('caForces/them/ask/me').get());
+  /* the guest does not read the host's copy, which says whom the host told; nor does anyone else read either */
+  await assertFails(all.them.doc('caForces/me/ask/them').get()); await assertFails(all.me.doc('caForces/them/ask/me').get());
+  for (const who of ['ally', 'other', 'mod', 'owner', 'guest']) for (const p of ['caForces/me/ask/them', 'caForces/them/ask/me']) await assertFails(all[who].doc(p).get(), who + ' ' + p);
+  for (const [who, db] of Object.entries(all)) { await assertFails(db.doc('caForces/me/ask/them').set({ ...A, st: 'yes' }), who); await assertFails(db.doc('caForces/them/ask/me').update({ st: 'yes' }), who); await assertFails(db.doc('caForces/me/ask/them').delete(), who); }
+  /* told: a line of its own, which it alone reads */
+  await seed(db => db.doc('caForces/ally/ask/t-r1').set({ v: 1, reg: 'forbidden', i: 'r1', s: 't', h: 'me', o: 'them', hx: [5], n: 24, at: 1 }));
+  await assertSucceeds(all.ally.collection('caForces/ally/ask').get()); for (const who of ['me', 'them', 'other', 'mod', 'owner', 'guest']) await assertFails(all[who].doc('caForces/ally/ask/t-r1').get(), who); await assertFails(all.ally.doc('caForces/me/ask/them').get());
+});

@@ -31,10 +31,12 @@
     /* going home: back over the hexes it came by, from where it turned (k0 legs out). The time left says where it is, as
        the way back takes the time of the way there. One that had marched on from the field has the way from its first hex
        to its base still before it (hb): that march is over and no longer read, so a straight line stands for it */
-    const base = bases.find(b => b.id === m.b), hb = fin(m.hb) && m.hb > 0 ? m.hb : 0, out = now => gone(t[0] + m.hm - now - hb);
+    /* one that clears land it was let over (#927) goes back no further than hex sb of its way, and stays there */
+    const sb = Number.isInteger(m.sb) && m.sb >= 0 && m.sb < n ? m.sb : -1, z = Math.max(0, sb);
+    const base = bases.find(b => b.id === m.b), hb = sb < 0 && fin(m.hb) && m.hb > 0 ? m.hb : 0, out = now => Math.max(z, gone(t[z] + m.hm - now - hb));
     const k0 = out(fin(m.bk) ? m.bk : Date.now()), i0 = Math.max(0, Math.ceil(k0 - 1e-9) - 1), pts = [], legs = [];
     if (k0 > 0) { pts.push(mid(at(h[i0]), at(h[i0 + 1]), k0 - i0)); legs.push([h[i0 + 1], h[i0]]); }
-    for (let i = i0; i >= 0; i--) { pts.push(at(h[i])); if (i) legs.push([h[i], h[i - 1]]); }
+    for (let i = i0; i >= z; i--) { pts.push(at(h[i])); if (i > z) legs.push([h[i], h[i - 1]]); }
     const far = hb && base && base.c !== h[0], last = pts.length - 1;
     if (far) pts.push(at(base.c));
     if (pts.length < 2) return null;
@@ -44,7 +46,7 @@
       const k = Math.min(k0, out(now));
       return k0 <= 0 ? 0 : k > i0 ? (k0 - k) / (k0 - i0) : 1 + i0 - k;
     };
-    return { m, k: 'hm', from: k0 > 0 ? h[Math.ceil(k0 - 1e-9)] : h[0], to: far ? base.c : h[0], end: m.hm, pts, legs, u };
+    return { m, k: 'hm', from: k0 > 0 ? h[Math.ceil(k0 - 1e-9)] : h[0], to: far ? base.c : h[z], end: m.hm, pts, legs, u, clr: sb >= 0 };
   }
   /* marches that share a stretch are drawn side by side, whichever way each goes: a lane is a place beside the line, counted
      from the way it goes, and no two marches have the same place on the same stretch */
@@ -206,12 +208,15 @@
     const now = Date.now(), out = [], verb = (n, a, b) => (n === 1 ? a : b), home = st.home.get(c), on = st.stand.get(c);
     if (home) out.push(home.length > 3 ? `${home.length} of your divisions are here` : `Your ${names(home.map(d => d.id))} ${verb(home.length, 'is', 'are')} here`);
     if (on) out.push(`Your ${names(on.map(d => d.id))} ${on.some(d => d.sg) ? verb(on.length, 'besieges the base here', 'besiege the base here') : on.some(d => d.hold) ? verb(on.length, 'holds this hex', 'hold this hex') : verb(on.length, 'stands here', 'stand here')}`);
-    for (const w of st.ways.filter(w => w.to === c).slice(0, 3)) out.push(`Your ${name(w.m.div)} ${w.k === 'at' ? 'attacks here' : w.k === 'mv' ? 'arrives here' : 'is home'} ${w.end > now ? 'at ' + when(w.end, now) : 'any moment now'}`);
+    for (const w of st.ways.filter(w => w.to === c).slice(0, 3)) out.push(`Your ${name(w.m.div)} ${w.k === 'at' ? 'attacks here' : w.k === 'mv' || w.clr ? 'arrives here' : 'is home'} ${w.end > now ? 'at ' + when(w.end, now) : 'any moment now'}`);
     return out.join(' · ');
   }
   const baseAt = c => { const b = (Array.isArray(CAB.mine) ? CAB.mine : []).find(b => b.c === c); return b ? b.nm || 'its base' : ''; };
   function wayText(w, now) {
-    const by = w.end > now ? 'at ' + when(w.end, now) : 'any moment now', sea = w.k !== 'hm' && typeof w.m.g === 'string' && w.m.g.includes('s') ? ' Part of its way is over the sea.' : '', via = w.k !== 'hm' && Array.isArray(w.m.fr) && w.m.fr.length ? ` It passes through the land of ${list([...new Set(w.m.fr.map(r => nameOf(r.u)))])}, as a friend.` : '';
+    const by = w.end > now ? 'at ' + when(w.end, now) : 'any moment now', sea = w.k !== 'hm' && typeof w.m.g === 'string' && w.m.g.includes('s') ? ' Part of its way is over the sea.' : '', fr = w.k !== 'hm' && Array.isArray(w.m.fr) ? w.m.fr : [];
+    /* gr: that nation is no friend, and let it over its land (#927) */
+    const via = [[false, 'as a friend'], [true, 'as you were let']].map(([gr, how]) => [[...new Set(fr.filter(r => !!r.gr === gr).map(r => nameOf(r.u)))], how]).filter(([l]) => l.length).map(([l, how]) => ` It passes through the land of ${list(l)}, ${how}.`).join('');
+    if (w.clr) return `is leaving the land it was let over, for a hex ${placePhrase(w.to)}: there ${by}.`;
     if (w.k === 'hm') return `is on its way home${baseAt(w.to) ? ' to ' + baseAt(w.to) : ''}: there ${by}.`;
     return `${w.k === 'at' ? 'is on its way to attack a hex' : 'is on its way to a hex'} ${placePhrase(w.to)}: there ${by}.${sea}${via}`;
   }

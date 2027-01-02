@@ -83,7 +83,7 @@
   function state(d) {
     if (d.mr) {
       const m = D().marchOf(d);
-      return !m ? 'on a march' : m.st === 'back' ? 'on its way home' : m.st === 'go' ? (m.k === 'at' ? 'on its way to attack' : 'on a march') : m.hd ? (m.sg ? 'besieging a base' : 'holding a hex') : 'in the field';
+      return !m ? 'on a march' : m.st === 'back' ? (Number.isInteger(m.sb) ? 'leaving land it was let over' : 'on its way home') : m.st === 'go' ? (m.k === 'at' ? 'on its way to attack' : 'on a march') : m.hd ? (m.sg ? 'besieging a base' : 'holding a hex') : 'in the field';
     }
     return C().inDrill(d) ? 'in a drill' : d.s.some(sl => sl.rf) ? 'in refit' : D().baseOf(d) ? 'at its base' : 'at the capital, with no base';
   }

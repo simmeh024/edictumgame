@@ -31,6 +31,9 @@
               one), offers it a ceasefire of two days (#845, docs/ca-ceasefires.md). The tester takes it or refuses on its page;
      - peace  "Offer me peace": the same computer nation offers peace, each side keeping the land it holds (#848, docs/ca-cards.md).
               The tester takes it, refuses it or makes an offer of its own, in the war channel or on its page;
+     - ask    "Ask me for passage": the computer nation asks to let its armies over the hexes the page names, of the test nation's
+              land, for a day, and promises the same in return (#927, docs/ca-passage.md). The tester answers it, and may tell its
+              allies. A computer nation sends no army then. Asked for passage itself, it lets every army through at once;
      - fade   "Let my army fade": as if nobody had played the test nation for 14, 25, 35 or 50 days, for its army alone (#851,
               docs/ca-quit.md): no nation fades in the Reach. Each press runs one day of its bases at once. No computer nation
               is asked for;
@@ -186,6 +189,16 @@ export const FR_SCENARIOS = Object.freeze({
     async run(tx, db, uid, n, d, now) {
       const x = npcOf(d), [{ peaceFromNpc }, parts] = await Promise.all([import('./ca-peace.js'), caParts(db)]);
       const r = await peaceFromNpc(tx, db, { x, uid, reg: FR_SCEN_REGION, parts, now });
+      if (r.why) no(r.why, r.say);
+      return { npc: x.id, name: x.name, ...r };
+    },
+  },
+  ask: {
+    async run(tx, db, uid, n, d, now) {
+      const x = npcOf(d), g = await grantsOf(tx, db, uid);
+      if (warWithNpc(n, x.id) || warWaiting(g, x.id, num(n.founded))) no('fr_scen_war', `${x.name} is at war with you already.`);
+      const [{ dueAdd, dueDrop }, { askFromNpc }, parts] = await Promise.all([import('./ca-resolver.js'), import('./ca-ask.js'), caParts(db)]);
+      const r = await askFromNpc(tx, db, { x, uid, reg: FR_SCEN_REGION, parts, hx: d && d.hx, now, dueAdd, dueDrop });
       if (r.why) no(r.why, r.say);
       return { npc: x.id, name: x.name, ...r };
     },

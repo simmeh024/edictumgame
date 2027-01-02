@@ -1,0 +1,8 @@
+/* Citadel Ares: the private room of a passage (#927; game/lazy/caask.js): its window, the nation's box and the War Room's list, in the theme's own colours */
+.cak p{margin:8px 0}.cak .cak-terms{margin:10px 0}.cak .cas-pick{margin-left:0}
+.cak .cas-pick .lbl{flex:1 1 210px}
+.cak-r{margin-top:6px;gap:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+.cak-r label{color:var(--ink-2);font-size:14px;display:block}.cak-r .input{width:100%;min-width:0;height:44px;margin-top:3px}
+.war-box .cak-row{margin-top:10px}
+.cak-l{list-style:none;margin:8px 0 0;padding:0}.cak-l li{border-bottom:1px solid var(--rule-2);padding:10px 0}
+.cak-l p{margin:0 0 4px;overflow-wrap:anywhere}.cak-o .h3{margin:16px 0 0}

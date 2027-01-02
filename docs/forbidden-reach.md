@@ -1404,6 +1404,10 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   - **Offer me peace** (#848, [ca-cards.md](ca-cards.md)): in such a war the computer nation offers peace, each side keeping the
     land it holds. The tester answers on the card in the war channel, or in the war box. Refused with no such war
     (`fr_scen_peace`).
+  - **Ask me for passage** (#927, [ca-passage.md](ca-passage.md)): the computer nation asks to let its armies over a few hexes of the
+    tester's land for a day, against a promise. The tester answers in the private room, and can call it off after that. No army of its
+    comes: computer nations do not march. Refused while at war, while there is a request or a passage between the two, and for 7 days after
+    the tester refused it (`fr_scen_ask`).
   - **Let my army fade** (#851, [ca-quit.md](ca-quit.md)): the tester's army counts as one nobody has commanded for 14, 25, 35 or 50 days, or as
     played again, for 6 hours, and a day of its bases runs at once at every press. No computer nation is asked for. Refused without a
     base (`fr_scen_base`).

@@ -1217,6 +1217,18 @@
       "indexes": []
     },
     {
+      "collectionGroup": "ask",
+      "fieldPath": "exp",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "caAsks",
+      "fieldPath": "exp",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "supply",
       "fieldPath": "exp",
       "ttl": true,
