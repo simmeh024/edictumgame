@@ -53,6 +53,11 @@ test('the portal gets the count of everyone and the newest of them', async () =>
   const big = await roleplayAdmin(db, NOW);assert.equal(big.n, RP_LIST + 2);assert.equal(big.rows.length, RP_LIST);
 });
 
+test('the Orchestrator never opens the region, and never sends newcomers there', async () => {
+  const { REGIONS } = await import('../functions/efo.js'), all = JSON.parse(read('functions/civic-data.json')).regions;
+  assert.ok(!REGIONS.some(R => R.id === RP_REG));assert.equal(REGIONS.length, all.length - 1);assert.ok(all.some(R => R.id === RP_REG));
+  assert.match(read('functions/efo.js'), /if \(needsRegion && reg === RP_REG\) throw/);assert.match(read('functions/admin.js'), /if \(target === RP_REG\) throw/);
+});
 test('the ops go through civic, paced, and the record goes with the account', () => {
   const civic = read('functions/civic.js'), rules = read('firestore.rules');
   assert.ok(RP_OPS.every(isRoleplayOp) && !isRoleplayOp('vote'));

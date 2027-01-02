@@ -44,7 +44,7 @@ import { m1000LineClear, dblSet, DBL_DOC } from './m1000.js';
 import { councilAdmin, WAC_ADMIN_OPS } from './council.js';
 import { mentorAdmin, MT_ADMIN_OPS } from './mentors.js';
 import { surveyAdmin } from './survey.js';
-import { roleplayAdmin } from './roleplay.js';
+import { roleplayAdmin, RP_REG } from './roleplay.js';
 import { ADMIN_ONLINE_MS, onlineHistory, onlineRange } from './online-log.js';
 import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
 import { frAdmin, FR_ADMIN_OPS, fadeHoldOf } from './forbidden.js';
@@ -566,6 +566,8 @@ async function setRegion(db, actor, data) {
 async function setDefaultRegion(db, actor, data) {
   const target = text(data.reg, 40);
   if (target && !REGIONS.has(target)) throw new HttpsError('invalid-argument', 'Choose a region.');
+  // new visitors start there, and nobody founds a nation in the roleplay region (docs/roleplay-region.md)
+  if (target === RP_REG) throw new HttpsError('failed-precondition', 'New visitors cannot start in the roleplay region.');
   const event = db.collection('adminAudit').doc();
   await db.runTransaction(async tx => {
     const marked = await tx.get(db.collection('regionStatus').where('def', '==', true));

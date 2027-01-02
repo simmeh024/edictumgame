@@ -28,6 +28,9 @@ Server: `functions/roleplay.js` (ops on `civic` and `adminConsole`; no new Cloud
 
 ## Before the region opens
 
+Only an admin opens it, in Region control: the Frontier Orchestrator (`functions/efo.js`) leaves it out, so it never opens the
+region by itself and never sends newcomers there, and it cannot be the region new visitors start in.
+
 The move the World page makes today (`moveTo`) keeps laws, treasury, people and history, which goes against the rules
 above. **Do not open the region in Region control before its own move is built**: the reset both ways, half the land
 credits, and the staff's warning and moving out.
