@@ -294,6 +294,7 @@ const FKW={
   cat:['e|The Bureau of Statistics now classifies {N} as {CB}, not {CA}. Make of that what you will. {TAG}','w|We’re {CB} now, apparently. I’ll update my passport. {TAG}'],
   flag:['b|New flag! Already ordered the tea towel. {TAG}','g|New flag. Same problems. {TAG}','w|New flag. My old flag mug is now a collector’s item. {TAG}'],
   rec:['r|New land off {LAND}: {K} reclaimed from the sea. {TAG}','w|They made more land. Still can’t find a parking space. {TAG}'],
+  capmove:['r|{N} has a new capital: {NEW}. {TAG}','b|{NEW} is the capital now! Somebody tell the map makers. {TAG}','g|They moved the capital out of {OLD}. The potholes stay. {TAG}','w|Helped the ministry pack in {OLD}. Found a form from before I was born. {TAG}'],
   cityren:['r|{OLD} is now called {NEW}. {TAG}','g|They renamed {OLD} to {NEW}. My post will never arrive again. {TAG}'],
   caught:['r|A spy from {N} has been caught in {X}. {TAG}','s|One of ours got caught in {X}. Awkward dinner parties ahead. {TAG}','u|A “spy”, they say. Convenient. {TAG}'],
   move:['r|{N} has moved to {RT}. {TAG}','w|New region, who dis. {TAG}'],
@@ -544,7 +545,7 @@ function fkCityPosts(C){
   }
 }
 /* the record's log: wars, peace, trade, alliances, milestones, the Games, discoveries, the cabinet */
-const FK_LOGW={war:9,npcwar:8,peace:7,conq:6,lost:6,trade:4,tradeend:3,aljoin:5,alfound:5,alleave:4,mile:6,games:6,host:6,hostwin:6,disc:5,sack:4,leader:6,retire:5,resign:5,cat:5,flag:3,rec:3,cityren:3,caught:6,move:7,settle:6,found:6};
+const FK_LOGW={war:9,npcwar:8,peace:7,conq:6,lost:6,trade:4,tradeend:3,aljoin:5,alfound:5,alleave:4,mile:6,games:6,host:6,hostwin:6,disc:5,sack:4,leader:6,retire:5,resign:5,cat:5,flag:3,rec:3,cityren:3,capmove:7,caught:6,move:7,settle:6,found:6};
 function fkLogPosts(C){
   const F=C.F,n=F.n,seenConq=new Set();if(F.npc)return;
   const hasSettle=(n.log||[]).some(l=>l&&l.k==='settle');
@@ -573,6 +574,7 @@ function fkLogPosts(C){
       case 'provon':ex.K=l.a;ex.TERMS=String(l.b||'provinces').toLowerCase();tag=fkTag(n.name+' '+(l.b||''));tls=['r','b','w','g','e'];break;
       case 'govnew':case 'govsack':ex.PROV=l.a;ex.GOV=l.b;ex.GT=prvLtLog(n,l.a,l.b);ex.GTL=prvLow(ex.GT);tag=fkTag(l.a||ex.GT);tls=k==='govsack'?['r','s','g','w']:['r','b','w','s'];break;
       case 'rec':ex.LAND=l.fx;ex.K=l.a==='1'?'a hex':(l.a+' hexes');tag=fkTag(l.fx||'Land');tls=['r','w'];break;
+      case 'capmove':ex.OLD=l.a;ex.NEW=l.b;tag=fkTag(l.b||'');tls=['r','b','g','w'];break;
       case 'cityren':ex.OLD=l.b;ex.NEW=l.a;tag=fkTag(l.a||'');tls=['r','g'];break;
       case 'caught':tag=fkTag('Spy '+X);tls=['r','s','u'];go={act:'go',v:'intel',l:'Intelligence'};break;
       case 'move':ex.RT=REG.the;tag=fkTag('Hello '+REG.name);tls=['r','w'];break;

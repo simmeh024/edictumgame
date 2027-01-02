@@ -163,12 +163,27 @@ export function spyGifts(intel, gt, now) {
    nation fights on; only a nation with no city left falls. The new capital is its biggest city: the most finished
    buildings, then the oldest, then by id, as the record has them (by id, not by hex: a record from before the frontier
    numbers its hexes on the charted map, and the referee knows no map). Left out: the capital itself (the record's first
-   city, as the game saves it), every capital that fell before (prior: the cities they were, ci, and became, ni), and the
+   city, as the game saves it, and capitalId), every capital that fell before (prior: the cities they were, ci), and the
    cities the attacker's game sees held by another nation (occ). null when none is left: the nation falls. */
+/* the capitals nation n lost before while its government moved on, oldest first: of its sieges, those of the nation as
+   founded now, since its land last began (another region, or a sleep) */
+export function capitalsLost(sieges, n) {
+  const df = num(n && n.founded), d = n && Array.isArray(n.dorm) && n.dorm.length ? num(n.dorm[n.dorm.length - 1]?.b) : 0, from = Math.max(num(n && n.mvAt), d);
+  return sieges.filter(x => x && x.st === 'fell' && typeof x.ni === 'string' && num(x.df) === df && num(x.ft) > from).sort((a, b) => num(a.ft) - num(b.ft));
+}
+/* the fall the record does not know of yet: its capital is where its government fled (ni, nn), until a save since then
+   says where it stands (capAt). From then on the record's own first city is the capital: since 2 January 2027 a government
+   may move to another city by itself (docs/move-capital.md), after a fall too, and the city it fled to is one like any other */
+const fledTo = (n, prior) => { const F = prior[prior.length - 1]; return F && !(num(n && n.capAt) > num(F.ft)) ? F : null; };
+export function capitalId(n, prior = []) {
+  const F = fledTo(n, prior), cs = n && Array.isArray(n.cities) ? n.cities : [];
+  return String(F && F.ni || (cs[0] && cs[0].id) || 'cap');
+}
+export function capitalName(n, prior = []) { const F = fledTo(n, prior); return F && F.nn || (n && n.capital); }
 export function successor(n, { prior = [], occ = [], now = Date.now() } = {}) {
   const cs = Array.isArray(n && n.cities) ? n.cities.filter(c => c && typeof c === 'object' && typeof c.id === 'string' && c.id) : [];
   if (!cs.length) return null;
-  const out = new Set([cs[0].id, ...prior.flatMap(F => [F && F.ci, F && F.ni]), ...(Array.isArray(occ) ? occ : [])].filter(x => typeof x === 'string'));
+  const out = new Set([cs[0].id, capitalId(n, prior), ...prior.map(F => F && F.ci), ...(Array.isArray(occ) ? occ : [])].filter(x => typeof x === 'string'));
   let best = null;
   for (const c of cs) {
     if (out.has(c.id)) continue;

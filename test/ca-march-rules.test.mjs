@@ -1,7 +1,7 @@
 // The march rules (functions/ca-march-core.js, ca-march.js and ca-march-due.js; docs/ca-marches.md › The march rules; #827;
 // ideas 144, 145, 458, 466, 467 and 470 in the private design document), one test or more for every rule:
-//   - where a march may pass (own land, hexes held, the land of nations at war with it, its tunnels, shallow sea; not
-//     friendly land yet), what it is (an attack on enemy land, a move to a hex held), an attack's last step from a hex
+//   - where a march may pass (own land, hexes held, the land of nations at war with it, friendly land, its tunnels, shallow
+//     sea; friendly land in full: test/ca-passage.test.mjs), what it is (an attack on enemy land, a move to a hex held), an attack's last step from a hex
 //     held, every enemy hex's nation named, and the fastest route that keeps to it;
 //   - departure: an attack spends one readiness point at its base's speed and reserves a place in the conquest cap (the
 //     hexes taken in 21 hours and the attacks on their way together); a move spends neither; the division is away, and
@@ -141,10 +141,11 @@ const run = async (db, now, parts = OFF, reg = REG) => noLooks(await R.resolveRu
 test('where a march may pass, and what it is: an attack on enemy land from a hex held, or a move', () => {
   const h = [0, 1, 2, 3];
   assert.deepEqual(K.marchRules({ h, g: 'ooee', e: { 2: 'nB', 3: 'nB' }, uid: 'nA' }), { why: 'ca_mar_border' }, 'an attack starts from a hex you hold');
-  assert.deepEqual(K.marchRules({ h, g: 'oeoe', e: { 1: 'nB', 3: 'nC' }, uid: 'nA' }), { k: 'at', to: 3, fo: 'nC', foes: ['nB', 'nC'] }, 'through enemy land and back to your own first');
-  assert.deepEqual(K.marchRules({ h, g: 'oseh', e: { 2: 'nB' }, uid: 'nA' }), { k: 'mv', to: 3, fo: '', foes: ['nB'] }, 'a march to a hex you hold is a move');
-  assert.deepEqual(K.marchRules({ h, g: 'otoo', uid: 'nA' }), { k: 'mv', to: 3, fo: '', foes: [] }, 'through your tunnel, no nations named');
-  assert.deepEqual(K.marchRules({ h, g: 'ofoe', e: { 3: 'nB' }, uid: 'nA' }), { why: 'ca_mar_pass' }, 'friendly land opens with granted passage (#925)');
+  assert.deepEqual(K.marchRules({ h, g: 'oeoe', e: { 1: 'nB', 3: 'nC' }, uid: 'nA' }), { k: 'at', to: 3, fo: 'nC', foes: ['nB', 'nC'], hosts: [] }, 'through enemy land and back to your own first');
+  assert.deepEqual(K.marchRules({ h, g: 'oseh', e: { 2: 'nB' }, uid: 'nA' }), { k: 'mv', to: 3, fo: '', foes: ['nB'], hosts: [] }, 'a march to a hex you hold is a move');
+  assert.deepEqual(K.marchRules({ h, g: 'otoo', uid: 'nA' }), { k: 'mv', to: 3, fo: '', foes: [], hosts: [] }, 'through your tunnel, no nations named');
+  assert.deepEqual(K.marchRules({ h, g: 'ofoe', e: { 3: 'nB' }, uid: 'nA' }), { why: 'ca_mar_owner' }, 'friendly land needs its nation named too (#925)');
+  assert.deepEqual(K.marchRules({ h, g: 'ofoe', e: { 3: 'nB' }, f: { 1: 'nC' }, uid: 'nA' }), { k: 'at', to: 3, fo: 'nB', foes: ['nB'], hosts: ['nC'] }, 'and is open then');
   assert.deepEqual(K.marchRules({ h, g: 'ooos', uid: 'nA' }), { why: 'ca_mar_to' });
   /* every enemy hex and only those, each with a nation, never the marcher's own */
   for (const e of [{}, { 3: 'nB', 1: 'nB' }, { 3: '' }, { 3: 'nA' }, { 3: 'x'.repeat(200) }, ['nB'], 'nB'])
@@ -243,7 +244,7 @@ test('departure: at war with every nation crossed, the target out of its grace, 
   /* a computer nation that is none of the region's (one that is: test/ca-npc-war.test.mjs) */
   await assert.rejects(depart(world(), { ...ATT, e: { [H8[8]]: 'npc-7' } }), e => code(e) === 'ca_mar_npc');
   /* the rules and the map: friendly land, an attack not from a hex held, a nation missing, the wrong nation, the wrong base */
-  await assert.rejects(depart(world(), { ...ATT, g: 'ooofoooo' + 'e' }), e => code(e) === 'ca_mar_pass');
+  await assert.rejects(depart(world(), { ...ATT, g: 'ooofoooo' + 'e' }), e => code(e) === 'ca_mar_owner');
   await assert.rejects(depart(world(), { h: H8, g: 'o'.repeat(7) + 'ee', e: { [H8[7]]: 'nB', [H8[8]]: 'nB' } }), e => code(e) === 'ca_mar_border');
   await assert.rejects(depart(world(), { ...ATT, e: {} }), e => code(e) === 'ca_mar_owner');
   await assert.rejects(depart(world({ more: { 'nations/nA': nation(recA(), 'meridian') } }), ATT), e => code(e) === 'ca_mar_nation');

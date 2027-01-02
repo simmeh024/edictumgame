@@ -83,7 +83,7 @@ import { trId, trLive, trVoid, trReadyMs, TR_FX, TR_RECORD } from './treaty-rule
 import { alRelLive } from './alliance-rules.js';
 import { rcPactUntil } from './recruit-rules.js';
 import { warWord, fadeWord } from './letters.js';
-import { warOf, shielded, num, SIEGE_MS, siegeStands, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK, CONQ_WIN, siegeDefence, siegeReady, csgMs, csgReady, csgLive, csgCityAt, CSG_MULTS, CSG_MAX_ON } from './war-rules.js';
+import { warOf, shielded, num, SIEGE_MS, siegeStands, milReady, milMs, memorial, successor, capitalsLost, capitalId, capitalName, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK, CONQ_WIN, siegeDefence, siegeReady, csgMs, csgReady, csgLive, csgCityAt, CSG_MULTS, CSG_MAX_ON } from './war-rules.js';
 import { undeclHold, undeclMark } from './ca-undeclared-hold.js';
 import { wacForget } from './council.js';
 import { symForget } from './region-symbols.js';
@@ -326,15 +326,15 @@ async function battle(uid, data) {
       tx.set(sg.ref, doc);
       Object.assign(out, { fell: true, id: sg.id, doc });
     } else if (win && sg) {
-      const them = record(foe), df = num(them.founded);
-      /* the capitals it lost before (moves of this nation as founded now), oldest first */
-      const prior = besieged.docs.map(s => s.data()).filter(x => x.st === 'fell' && typeof x.ni === 'string' && num(x.df) === df).sort((a, b) => num(a.ft) - num(b.ft));
+      const them = record(foe);
+      /* the capitals it lost before (this nation as founded now), oldest first */
+      const prior = capitalsLost(besieged.docs.map(s => s.data()), them);
       const occ = Array.isArray(data.occ) ? data.occ.filter(x => typeof x === 'string' && x.length <= 16).slice(0, 300) : [];
       const next = successor(them, { prior, occ, now });
       let doc;
       if (next) {
         /* the capital has fallen, and the government moves to its biggest city: the war goes on */
-        const cs = Array.isArray(them.cities) ? them.cities : [], ci = prior.length ? prior[prior.length - 1].ni : String((cs[0] && cs[0].id) || 'cap');
+        const cs = Array.isArray(them.cities) ? them.cities : [], ci = capitalId(them, prior);
         doc = { ...sg.data(), st: 'fell', ft: now, ni: next.id.slice(0, 16), nn: str(next.nm), ci: String(ci).slice(0, 16), cb: builtKeys(cs.find(c => c && c.id === ci), now) };
         Object.assign(out, { fell: true, id: sg.id, doc, _word: { kind: 'moved', to: d, by: str(mine.name), nation: str(them.name), capital: str(sg.get('cn') || them.capital), nn: doc.nn } });
       } else {
@@ -405,17 +405,16 @@ async function siege(uid, data) {
     const wait = npc ? 0 : await bareWait(tx, db, uid, mine, d, now, them);
     if (wait) return { ok: false, why: 'wait', next: wait - now };
     const df = num(them.founded);
-    let moved = null;
     for (const s of q.docs) {
       const x = s.data();
       if (num(x.df) !== df) continue;
       /* fallen with its last capital: gone; a capital it lost before (ni: where the government moved) is no bar */
-      if (x.st === 'fell') { if (typeof x.ni !== 'string') return { ok: false, why: 'gone' }; if (!moved || num(x.ft) > num(moved.ft)) moved = x; continue; }
+      if (x.st === 'fell') { if (typeof x.ni !== 'string') return { ok: false, why: 'gone' }; continue; }
       /* this nation's siege of the same capital, still standing */
       if (x.a === uid && x.st === 'on' && x.c === c && siegeStands(x, now, callerMs)) return { ok: true, t: x.t, id: s.id, doc: x, again: true };
     }
     /* the capital's name: the city the government last moved to, while its record still names the old one */
-    const cn = str((moved && moved.nn) || (npc ? data.cn : them.capital));
+    const cn = str(npc ? data.cn : capitalName(them, capitalsLost(q.docs.map(s => s.data()), them)));
     const id = `${uid}_${d}_${now}`, doc = { reg: myReg, a: uid, d, c, t: now, st: 'on', an: str(mine.name), dn: str(npc ? NPC.get(d).name : them.name), df, cn, ed: siegeDefence(them, c, now, callerMs) };
     tx.set(db.doc('sieges/' + id), doc);
     if (npc) return { ok: true, t: now, id, doc };
@@ -634,8 +633,8 @@ export const referee = onCall({ region: REGION, minInstances: WARM, maxInstances
     if (!reg) return { ok: false, why: 'nation' };
     const r = await resolveRegion(db, reg, { by: 'u:' + uid });
     /* a look at a march (#856) is not counted, nor a warning held back (#859): a nation that asks all the time must not learn
-       that one is near, or that another nation was warned */
-    return { ok: true, n: r.ev.filter(e => e.k !== 'warn' && e.k !== 'tell').length, runs: r.runs, more: r.more };
+       that one is near, or that another nation was warned; nor an army on friendly land (#925), which is its host's to know */
+    return { ok: true, n: r.ev.filter(e => e.k !== 'warn' && e.k !== 'tell' && e.k !== 'pass').length, runs: r.runs, more: r.more };
   }
   /* free cities (functions/free-cities.js) */
   if (data.op === 'fc') {

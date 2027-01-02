@@ -81,9 +81,11 @@ function mapAhead(d){return !!d&&typeof d==='object'&&(typeof d.cv==='number'&&d
    page would take away.
    15 (1 January 2027): the keepsakes a hundred edicts bring (ids in n.ppx and cz; docs/edict-keepsakes.md), which an older
    page would drop from the list it knows.
+   16 (2 January 2027): a capital its government moved to another city (n.cpm; docs/move-capital.md), whose land an older
+   page would lay out round the new capital instead.
    RAISE IT BY ONE with every new kind of building, a higher CLAIM_MAX, or anything else an older page would leave out of
    a field it knows: test/old-pages.test.mjs says when. Never lower it, not even to take a change back. */
-const SAVE_BV=15;
+const SAVE_BV=16;
 /* the SAVE_BV of the page that wrote record d, 0 for one from before it: a page that does not know the field keeps the
    number it read, but lists it among the fields it does not know */
 const buildOf=d=>d&&Number.isInteger(d.bv)&&d.bv>0&&!(Array.isArray(d._fk)&&d._fk.includes('bv'))?d.bv:0;
@@ -110,7 +112,7 @@ function normalize(d){
     if(!(k in r))continue;let s;try{s=JSON.stringify(r[k]);}catch(e){continue;}if(s!==undefined)n[k]=JSON.parse(s);}
   return n;
 }
-const MAP_KEEP=['loc','cv','cities','infra','dep','mapPlan','claims','conq','bx','rec','isl','isx','isw','mvCap'];
+const MAP_KEEP=['loc','cv','cities','infra','dep','mapPlan','claims','conq','bx','rec','isl','isx','isw','mvCap','cpm'];
 
 /* ───────── moving ───────── */
 /* A move keeps the nation: people, laws, cabinet, treasury, history, honours and museum. The land starts
@@ -748,7 +750,7 @@ function dormWake(){
   n.chain=(n.chain||[]).filter(c=>!c.nb);n.inbox=(n.inbox||[]).filter(e=>!e.nb&&!e.sh);
   delete n.alNpc;delete n.wck;delete n.mig;delete n.geo;
   n.discArc=(n.discArc||[]).concat((n.disc||[]).map(e=>({t:e.t,o:e.o,f:e.f?1:0,k:SITES[e.s]?SITES[e.s].k:'',nm:e.f?(e.nm||(SITES[e.s]?siteDefault(e.s):'')):'',reg:REG.id}))).slice(-200);n.disc=[];
-  n.dorm=(Array.isArray(n0.dorm)?n0.dorm:[]).concat({a:last,b:now,...(oldCap>=0?{c:oldCap}:{}),z:Math.min(now,Math.round(dozeAt(n0))),...(kept.w.length?{w:kept.w}:{})}).slice(-DORM_KEEP);
+  n.dorm=(Array.isArray(n0.dorm)?n0.dorm:[]).concat({a:last,b:now,...(oldCap>=0?{c:oldCap,...(capHome(n0)!==oldCap?{h:capHome(n0)}:{})}:{}),z:Math.min(now,Math.round(dozeAt(n0))),...(kept.w.length?{w:kept.w}:{})}).slice(-DORM_KEEP);
   n.log.unshift({t:now,k:'wake',a:String(days)});n.log=n.log.slice(0,60);
   DORM.waking=true;try{commit(n);}finally{DORM.waking=false;}
   if(isDormant(S.nation))return false;
@@ -827,13 +829,14 @@ mapPanel=(f=>function(){
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='dorm-name'){DORM.draft=e.target.value;}});
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='dorm-form'){e.preventDefault();const i=document.getElementById('dorm-name');dormTry(i?i.value:DORM.draft);}});
 
-/* what a record keeps: its dormant periods, a = last activity before the sleep, b = woken, c = the old capital's hex, z = when
+/* what a record keeps: its dormant periods, a = last activity before the sleep, b = woken, c = the old capital's hex, h = its first one's, where its core was,
+   if its government had moved (capHome), z = when
    it fell asleep, w = what it had held of the land others won or got from it (sleptKeep) */
 NORM_HOOKS.push((n,d)=>{
   if(!Array.isArray(d.dorm))return;const lim=Date.now()+6e4,out=[];
   for(const e of d.dorm.slice(-DORM_KEEP*2)){if(!e||typeof e!=='object')continue;const a=e.a,b=e.b;
     if(typeof a!=='number'||typeof b!=='number'||!isFinite(a)||!isFinite(b)||a<=0||b<a||b>lim)continue;
-    const o={a:Math.round(a),b:Math.round(b)};if(Number.isInteger(e.c)&&e.c>=0&&e.c<1e6)o.c=e.c;
+    const o={a:Math.round(a),b:Math.round(b)};if(Number.isInteger(e.c)&&e.c>=0&&e.c<1e6)o.c=e.c;if(Number.isInteger(e.h)&&e.h>=0&&e.h<1e6)o.h=e.h;
     if(typeof e.z==='number'&&e.z>=a&&e.z<=b)o.z=Math.round(e.z);
     if(Array.isArray(e.w)){const w=e.w.filter(q=>Array.isArray(q)&&q.length>1&&q.length<=8&&q.every(v=>Number.isInteger(v)&&v>=0)&&q[0]<1e6).slice(-SLEPT_KEEP);if(w.length)o.w=w;}
     out.push(o);}

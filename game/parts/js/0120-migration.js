@@ -77,7 +77,7 @@ function atlasData(){
   const key=new Set(),ev=[],nm=id=>{const x=findNation(id);return x?x.n.name:'a former nation';};
   for(const [id,d] of docs){
     if(!d||cellOf(d.loc)<0)continue;const N=d.name;
-    if(d.founded){key.add(d.founded);ev.push({t:d.founded,txt:`${N} was founded on ${landName(cellOf(d.loc))}.`});}
+    if(d.founded){key.add(d.founded);ev.push({t:d.founded,txt:`${N} was founded on ${landName(capHome(d))}.`});}
     const cl=new Map();for(const e of d.claims||[]){key.add(e.t);const b=Math.floor(e.t/3600e3);cl.set(b,(cl.get(b)||{t:e.t,k:0}));const o=cl.get(b);o.k++;o.t=Math.max(o.t,e.t);}
     for(const o of cl.values())ev.push({t:o.t,txt:`${N} expanded by ${o.k} ${o.k===1?'hex':'hexes'}.`});
     for(const e of d.conq||[]){key.add(e.t);ev.push({t:e.t,txt:e.n?`${nm(e.n)} took a hex on ${landName(e.c)} from ${N}.`:`${N} took a hex on ${landName(e.c)} by force.`});}
@@ -89,7 +89,8 @@ function atlasData(){
     {const X=Array.isArray(d.isx)?d.isx.filter(e=>e&&typeof e.t==='number'):[],nmI=k=>typeof islClean==='function'&&islClean(d.isn&&d.isn[k])||'an artificial island';
       for(const kind of ['b','g']){const a=X.filter(e=>e.k===kind);if(!a.length)continue;const t=Math.min(...a.map(e=>e.t));key.add(t);
         ev.push({t,txt:kind==='b'?`${N} joined ${nmI(a[0].i)} to the mainland with ${typeof islClean==='function'&&islClean(d.isw&&d.isw.bn)||'a land bridge'}.`:`${N} added ${a.length===1?'a hex':a.length+' hexes'} of land to ${nmI(a[0].i)}.`});}}
-    for(const c of d.cities||[])if(c.t&&c.c!==cellOf(d.loc)){key.add(c.t);ev.push({t:c.t,txt:`${N} founded the city of ${c.nm||'a new city'}.`});}
+    for(const c of d.cities||[])if(c.t&&c.c!==capHome(d)){key.add(c.t);ev.push({t:c.t,txt:`${N} founded the city of ${c.nm||c.c===cellOf(d.loc)&&d.capital||'a new city'}.`});}
+    capMoves(d).forEach((m,i,L)=>{const to=i+1<L.length?L[i+1].c:cellOf(d.loc),q=(d.cities||[]).find(c=>c&&c.c===to);key.add(m.t);ev.push({t:m.t,txt:`${N} moved its capital to ${q&&cityLabel(d,q)||landName(to)}.`});});
     for(const e of d.disc||[])if(e.f)ev.push({t:e.t,txt:`${N} discovered ${e.nm||siteDefault(e.s)}.`});
   }
   const keys=[...key].filter(t=>t>0).sort((a,b)=>a-b),now=Date.now();

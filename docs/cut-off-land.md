@@ -12,7 +12,9 @@ with their holder (`test/war-cut-off.test.mjs`) instead of dropping them. Both n
 
 Since 24 December 2026 (VIT-71C8R) a **capital that falls** can do so too: its government moves to another city, and the
 land round the old capital stays with whoever held it (`capSeats`, `test/capital-land.test.mjs`) instead of going back to
-nobody. What the nation still holds there is cut off from its new capital until it is joined again.
+nobody. What the nation still holds there is cut off from its new capital until it is joined again. Since 2 January 2027 a
+nation may also **move its capital** itself (docs/move-capital.md): what is cut off is then counted from the new one, and the
+page says beforehand what that will take a day.
 
 - **Game**: the block "land cut off from your capital (1 December 2026)" at the end of `game/edictum.html`. No server
   part and nothing on a record: it is worked out fresh from the map on every pass, so a later change to a region's
