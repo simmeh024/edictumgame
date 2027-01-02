@@ -141,9 +141,11 @@ const NPC_CITY_DEF={
 const CITY_ROOTS=['Ash','Bram','Cald','Dun','Elm','Fen','Gale','Holt','Ivy','Kel','Lark','Mor','Oak','Pell','Quill','Rook','Sel','Thorn','Wil','Yar','Brack','Cress','Dray','Hask','Lind','Marl','Ost','Skel','Tarn','Wend'];
 const CITY_ENDS=['ford','haven','bury','field','wick','mouth','stead','holm','gate','mere','bridge','ton','dale','combe','minster','well'];
 
+/* the hexes within R of hex c, each with its distance, kept: a key of its own for every hex and every R (c*8+R until
+   2 January 2027: a colony's claim reach of 9 or 10 round its landing and the 1 or 2 round the hex east of it shared one) */
 const ringMemo=new Map();
 function ringCells(c,R){
-  const key=c*8+R;let v=ringMemo.get(key);if(v)return v;
+  const key=R*MAP.N+c;let v=ringMemo.get(key);if(v)return v;
   v=[[c,0]];const seen=new Set([c]);let front=[c];
   for(let d=1;d<=R;d++){const nx=[];for(const a of front)for(let e=0;e<6;e++){const nb=MAP.nbr[a*6+e];if(nb<0||seen.has(nb))continue;seen.add(nb);nx.push(nb);v.push([nb,d]);}front=nx;}
   ringMemo.set(key,v);return v;
