@@ -141,9 +141,11 @@ const NPC_CITY_DEF={
 const CITY_ROOTS=['Ash','Bram','Cald','Dun','Elm','Fen','Gale','Holt','Ivy','Kel','Lark','Mor','Oak','Pell','Quill','Rook','Sel','Thorn','Wil','Yar','Brack','Cress','Dray','Hask','Lind','Marl','Ost','Skel','Tarn','Wend'];
 const CITY_ENDS=['ford','haven','bury','field','wick','mouth','stead','holm','gate','mere','bridge','ton','dale','combe','minster','well'];
 
+/* the hexes within R of hex c, each with its distance, kept: a key of its own for every hex and every R (c*8+R until
+   2 January 2027: a colony's claim reach of 9 or 10 round its landing and the 1 or 2 round the hex east of it shared one) */
 const ringMemo=new Map();
 function ringCells(c,R){
-  const key=c*8+R;let v=ringMemo.get(key);if(v)return v;
+  const key=R*MAP.N+c;let v=ringMemo.get(key);if(v)return v;
   v=[[c,0]];const seen=new Set([c]);let front=[c];
   for(let d=1;d<=R;d++){const nx=[];for(const a of front)for(let e=0;e<6;e++){const nb=MAP.nbr[a*6+e];if(nb<0||seen.has(nb))continue;seen.add(nb);nx.push(nb);v.push([nb,d]);}front=nx;}
   ringMemo.set(key,v);return v;
@@ -229,8 +231,8 @@ function cityState(T){
   for(const ct of all){const o=T.owner[ct.c],fi=T.byId[ct.fid];ct.hi=o;ct.fi=fi;ct.active=o>=0&&(o===fi||T.occ[ct.c]===1);ct.dist=[];}
   mpAssignDistricts(all,T,()=>CITY_DISTRICT);
   for(const ct of all)ct.popDist=ct.dist.slice();
-  const populations=mpCityPopulations(T,all,Math.floor(now/60000)*60000);
-  for(const ct of all){ct.population=populations.get(ct)||0;ct.radius=mpRadius(ct.population);}
+  const m0=Math.floor(now/60000)*60000,populations=mpCityPopulations(T,all,m0),people=mpReachPeople(T,all,m0,populations);
+  for(const ct of all){ct.population=populations.get(ct)||0;ct.radius=mpRadius(people.get(ct)||0);}
   mpAssignDistricts(all,T,ct=>ct.radius);
   const z=()=>({food:0,timber:0,iron:0,oil:0,goods:0});
   const agg=T.list.map(()=>({add:z(),up:z(),prosper:0,army:0,growth:0,forts:[],wall:false,dev:0,cities:0,wonders:[]}));
@@ -405,7 +407,7 @@ function siteResidents(cell,T,mi,pd){
   const CS=cityState(T),x=T.list[mi],now=Math.floor(Date.now()/60000)*60000,take=new Set(pd);
   const mine=CS.all.filter(ct=>ct.active&&ct.hi===mi).map(ct=>{const o=Object.create(ct);o.popDist=(ct.popDist||ct.dist).filter(c=>!take.has(c));return o;});
   const nc={id:'~site',c:cell,cap:false,fid:x.id,fn:{cities:[{id:'~site',t:now}]},npc:false,done:[],active:true,hi:mi,popDist:pd,dist:pd};
-  return mpCityPopulations(T,mine.concat([nc]),now).get(nc)||0;
+  const cs=mine.concat([nc]);return mpReachPeople(T,cs,now,mpCityPopulations(T,cs,now)).get(nc)||0;
 }
 /* {dist: the hexes it would work, r: its reach, more: the hexes of yours a third ring would add later, pop} */
 function siteCity(cell,T){

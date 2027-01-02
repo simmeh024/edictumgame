@@ -327,6 +327,35 @@ function ppFleeOf(id,now){
   let f=0;try{for(const s of WR.docs.values())if(s.st==='on'&&s.d===id&&now<=wrSiegeEnd(s)&&now>=s.t)f=Math.max(f,PP_FLEE*Math.min(1,(now-s.t)/regMs(SIEGE_MS)));}catch(e){}
   return f;
 }
+/* the people of holder x's cities now. list: [the city, its share of the nation's people, whether it is x's own capital];
+   ut: the natural share living in towns and cities. rows: [the city, its people by its share, its people, capital]. Used by
+   ppPlaces, and by mpReachPeople while cityState is still being worked out: nothing in here may ask cityState or cpState */
+function ppCityRows(x,list,ut,now){
+  const base=Math.max(0,(x.npc?x.pop+(PP_RAW?0:ppNpcDelta(x.id)):x.pop)||0),left=x.npc?0:ppRampLeft(x.n,now),P=base+left;
+  const uf=x.npc||!ut?1:clamp(ppUrbanAt(x.n,ut,now)/ut,0.8,1.25);
+  const A=x.npc?null:(x.n.ppa||null),flee=x.npc?0:ppFleeOf(x.id,now),rows=[];let sumT=0,sumP=0;
+  for(const [ct,sh,cap] of list){
+    const tg=sh*P*uf;let p=tg;const a=A&&A[ct.c];
+    if(Array.isArray(a)&&a[0]>=0&&a[1]>0){const Pa=Math.max(0.1,+a[2]||P),d=Math.max(0,now-a[1])/DAY;p=tg+(a[0]*P/Pa-tg)*Math.exp(-PP_K*d);}
+    if(cap){if(flee>0)p*=1-flee;p=Math.max(p,PP_CAPMIN*tg);}
+    rows.push([ct,tg,Math.max(0,p),cap]);sumT+=tg;sumP+=Math.max(0,p);
+  }
+  const rT=Math.max(0,P-sumT),rMin=PP_RURAL_MIN*rT;
+  if(P-sumP<rMin&&sumP>sumT){const k2=Math.max(0,(P-rMin-sumT)/(sumP-sumT));sumP=0;for(const r of rows){r[2]=r[1]+(r[2]-r[1])*k2;sumP+=r[2];}}
+  return {rows,base,left,P,uf,flee,rT,sumP};
+}
+/* a city's reach follows the people shown living there (VIT-V8A95), and never falls below what its share gives it: a
+   siege, a sack or a slow move to the towns takes no land from a city that already worked three hexes */
+mpReachPeople=(f=>function(T,all,now,pops){
+  const out=f.apply(this,arguments);if(S.mode!=='world'&&S.mode!=='local')return out;
+  try{
+    const v=new Map(out),by=new Map();for(const ct of pops.keys()){let g=by.get(ct.hi);if(!g)by.set(ct.hi,g=[]);g.push(ct);}
+    for(const [hi,cs] of by){const x=T.list[hi];if(!x||!(x.pop>0))continue;
+      const H=ppCityRows(x,cs.map(ct=>[ct,pops.get(ct)/x.pop,ct.cap&&ct.fid===x.id]),cpUrban(x.n,cs.length,x.id)/100,now);
+      for(const [ct,,p] of H.rows)if(p>(v.get(ct)||0))v.set(ct,p);}
+    return v;
+  }catch(e){return out;}
+})(mpReachPeople);
 let ppSM={M:null,b:-1,k:null,v:null};
 function ppPlaces(T){
   const M=cpState(T),b=Math.floor(Date.now()/60000),I=ppIncoming(),k=[I,WR.rev,FC.rev];
@@ -335,17 +364,7 @@ function ppPlaces(T){
   for(const ct of M.v.all){const e=M.by.get(cpKey(ct));if(!e)continue;let g=groups.get(e.hi);if(!g)groups.set(e.hi,g=[]);g.push([ct,e]);}
   for(const [hi,list] of groups){
     const x=M.T.list[hi];if(!x)continue;
-    const base=Math.max(0,(x.npc?x.pop+(PP_RAW?0:ppNpcDelta(x.id)):x.pop)||0),left=x.npc?0:ppRampLeft(x.n,now),P=base+left;
-    const nat=M.nat.get(hi),ut=nat?nat.urban/100:0,uf=x.npc||!ut?1:clamp(ppUrbanAt(x.n,ut,now)/ut,0.8,1.25);
-    const A=x.npc?null:(x.n.ppa||null),flee=x.npc?0:ppFleeOf(x.id,now),rows=[];let sumT=0,sumP=0;
-    for(const [ct,e] of list){
-      const tg=e.sh*P*uf;let p=tg;const a=A&&A[ct.c];
-      if(Array.isArray(a)&&a[0]>=0&&a[1]>0){const Pa=Math.max(0.1,+a[2]||P),d=Math.max(0,now-a[1])/DAY;p=tg+(a[0]*P/Pa-tg)*Math.exp(-PP_K*d);}
-      if(e.cap){if(flee>0)p*=1-flee;p=Math.max(p,PP_CAPMIN*tg);}
-      rows.push([ct,tg,Math.max(0,p),e.cap]);sumT+=tg;sumP+=Math.max(0,p);
-    }
-    const rT=Math.max(0,P-sumT),rMin=PP_RURAL_MIN*rT;
-    if(P-sumP<rMin&&sumP>sumT){const k2=Math.max(0,(P-rMin-sumT)/(sumP-sumT));sumP=0;for(const r of rows){r[2]=r[1]+(r[2]-r[1])*k2;sumP+=r[2];}}
+    const nat=M.nat.get(hi),ut=nat?nat.urban/100:0,{rows,base,left,P,uf,flee,rT,sumP}=ppCityRows(x,list.map(([ct,e])=>[ct,e.sh,e.cap]),ut,now);
     for(const [ct,tg,p,cap] of rows)city.set(cpKey(ct),{p,tg,hi,cap,room:x.npc?tg:tg/Math.max(1e-6,base+left)*Math.max(base+left,num0(x.n.pk))});
     hold.set(hi,{P,base,left,rural:Math.max(0,P-sumP),rT,ut,ua:ut*uf,flee});
   }
