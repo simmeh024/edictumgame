@@ -9,4 +9,4 @@ LZ_API.mentor=()=>({S,MTR,SUP,RGC,REG,REG_BY_ID,DAY,PV,OBS,AMB_PILL,MOD_PILL,STA
   esc,rel,fmtDate,fmtTime,uiLang,myId,findNation:(...a)=>findNation(...a),regName,rgsOf,rgcRoleIc,isAmbId,isMentorId,mentorPillOf,
   render:(...a)=>render(...a),go:(...a)=>go(...a),toast:(...a)=>toast(...a),admShell,admSkel,civicRegistered,supApi,supRefresh,supRedraw,
   mtrNow,mtrName,mtrLangW,mtrMonthKey,mtrLastMonth,mtrMonthW,mtrAmb,mtrOnline,mtrQueue,mtrHeld,mtrSecond,mtrChatQs,mtrFrame,mtrDo,mtrDeskLoad,mtaLoad,
-  NWM,NWM_BOX,mtrCall,nwmLoad,nwmFigLoad,nwmSent,nwmWords,nwmRedraw,flagSVG,flagNorm,fmtPop,dmOpen,uxVisit:(...a)=>uxVisit(...a)});
+  NWM,NWM_BOX,mtrCall,nwmLoad,nwmFigLoad,nwmCoverLoad,nwmZone,nwmLangW,nwmSent,nwmWords,nwmRedraw,flagSVG,flagNorm,fmtPop,dmOpen,uxVisit:(...a)=>uxVisit(...a)});

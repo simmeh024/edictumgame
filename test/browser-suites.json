@@ -15,6 +15,7 @@
  {"suite":"player-view","name":"An admin seeing one player’s game","script":"test:player-view","secs":80},
  {"suite":"observe-look","name":"A mentor observing a nation with its player’s permission","script":"test:observe-look","secs":110},
  {"suite":"newcomers","name":"A mentor welcoming a new nation, its gift box and its mentor","script":"test:newcomers","secs":110},
+ {"suite":"newcomers2","name":"Newcomers: the language, “did your mentor help?”, handing over, and the desk's hours","script":"test:newcomers2","secs":110},
  {"suite":"roleplay","name":"Signing up for the roleplay region","script":"test:roleplay","secs":60},
  {"suite":"roleplay-move","name":"Moving into and out of the roleplay region","script":"test:roleplay-move","secs":200},
  {"suite":"hidden-land","name":"Hidden nations keep their land; woken nations begin again","script":"test:hidden-land","secs":47},

@@ -84,7 +84,7 @@ function desk() {
     'const num0=v=>Number(v)||0;const resName=r=>r[0].toUpperCase()+r.slice(1);', cut(nwPart, '\nconst NWM_LOOK=', '\n/* ── the new nation: its letter ── */'), cut(nwPart, '\nfunction nwmFree(', '\n'),
     'const STAFF_PILL="<span class=\\"staff-pill\\">Staff</span>",AMB_PILL="<span class=\\"staff-pill amb\\">Ambassador</span>",MOD_PILL="<span class=\\"staff-pill mod\\">Moderator</span>";',
     'const REG={id:"mer"},REG_BY_ID={},RGC={reg:"mer",list:[]},SUP={msg:{}};',
-    'this.S=S;this.MTR=MTR;this.NWM=NWM;this.G={NWM,NWM_BOX,nwmWords,flagSVG:()=>"<svg data-flag></svg>",flagNorm:f=>f,fmtPop:p=>String(p),S,MTR,SUP,RGC,REG,REG_BY_ID,DAY,PV,OBS,AMB_PILL,MOD_PILL,STAFF_PILL,MT_TOPICS,MT_TEAM,MT_TOPIC,MT_OPEN_MAX,MT_OPEN_ST,MT_ST,MT_X,MT_LANGS,MT_ONLINE,MT_TABS,MT_AMB_TABS,',
+    'this.S=S;this.MTR=MTR;this.NWM=NWM;this.G={NWM,NWM_BOX,nwmWords,nwmLangW,nwmZone:()=>"UTC",flagSVG:()=>"<svg data-flag></svg>",flagNorm:f=>f,fmtPop:p=>String(p),S,MTR,SUP,RGC,REG,REG_BY_ID,DAY,PV,OBS,AMB_PILL,MOD_PILL,STAFF_PILL,MT_TOPICS,MT_TEAM,MT_TOPIC,MT_OPEN_MAX,MT_OPEN_ST,MT_ST,MT_X,MT_LANGS,MT_ONLINE,MT_TABS,MT_AMB_TABS,',
     '  esc,rel,fmtDate:()=>"5 Dec",fmtTime:()=>"12:00",uiLang,myId,findNation,regName:r=>r||"",rgsOf:()=>null,rgcRoleIc:p=>p,isAmbId,isMentorId,mentorPillOf,',
     '  admShell:(v,b)=>"<main data-v=\\""+v+"\\">"+b+"</main>",admSkel:()=>"",civicRegistered:()=>true,supApi:async()=>null,supRefresh:async()=>{},supRedraw:()=>{},',
     '  mtrNow,mtrName,mtrLangW,mtrMonthKey,mtrLastMonth,mtrMonthW,mtrAmb,mtrOnline,mtrQueue,mtrHeld,mtrSecond,mtrChatQs:()=>[],mtrFrame};',
@@ -94,7 +94,7 @@ function desk() {
     render: () => { drawnN.n++; }, go: v => { went.push(v); }, toast: () => {},
     mtrDo: (key, d, ok, after) => { calls.push([key, JSON.parse(JSON.stringify(d))]); if (after) after({}); },
     mtrDeskLoad: f => { calls.push(['desk', !!f]); }, mtaLoad: f => { calls.push(['mta', !!f]); },
-    mtrCall: async d => { calls.push(['call', JSON.parse(JSON.stringify(d))]); return { until: Date.now() + 9e5 }; }, nwmLoad: f => { calls.push(['nw', !!f]); }, nwmFigLoad: () => { calls.push(['fig']); },
+    mtrCall: async d => { calls.push(['call', JSON.parse(JSON.stringify(d))]); return { until: Date.now() + 9e5 }; }, nwmLoad: f => { calls.push(['nw', !!f]); }, nwmFigLoad: () => { calls.push(['fig']); }, nwmCoverLoad: f => { calls.push(['cover', !!f]); },
     nwmSent: (r, x) => { calls.push(['sent', x]); }, nwmRedraw: () => {}, dmOpen: id => { went.push('dm:' + id); }, uxVisit: id => { went.push('visit:' + id); }
   });
   /* the file takes exactly what the game lends: every name it destructures is in G */
@@ -206,14 +206,37 @@ test('Newcomers, from the file: the figures say when there are too few to tell',
   const h = D.M.deskView(); assert.match(h, /50 of 200 \(25%\) new nations/); assert.match(h, /With a welcome<\/th><td>20 of 40 \(50%\)/); assert.match(h, /4 of 5: too few to say yet/); assert.match(h, /none yet/); assert.ok(!/NaN|undefined/.test(h));
 });
 
+test('Newcomers, from the file: handing one over, what is handed to you, and the language', () => {
+  const D = desk(), now = Date.now(); D.S.mentors = new Set(['me']); D.S.view = 'mentors'; D.MTR.tab = 'new'; D.MTR.mentors.set('h1', { nm: 'Helperia', reg: 'sea' });
+  const mine = (uid, o = {}) => ({ uid, name: uid, reg: 'mer', f: now - 8 * 864e5, at: now - 8 * 864e5, save: now, on: now, rp: now, sn: 5, bx: '', until: now + 864e5, ...o });
+  D.NWM.desk = { reg: 'mer', left: 7, hrs: false, rows: [{ uid: 'F1', name: 'Frland', reg: 'mer', pop: 1, f: now, t: now, on: now, st: '', lg: 'fr' }, { uid: 'G1', name: 'Gaveland', reg: 'sea', pop: 1, f: now, t: now, on: now, st: 'other', gave: true, by: 'me' }],
+    mine: [mine('m1', { th: now }), mine('m2', { o: { to: 'h1', nm: 'Helperia', t: now } }), mine('m3', { until: now - 1 })], give: [{ uid: 'g1', name: 'Givenland', reg: 'sea', f: now, save: now, on: 0, by: 'h1', nm: 'Helperia', t: now, x: 'Likes <trade>', lg: 'es' }] };
+  let h = D.M.deskView(); assert.match(h, /Newcomers <span class="rgn-tab-n">2</, 'the one handed over counts'); assert.match(h, /Handed to you[\s\S]*Givenland[\s\S]*Reads Spanish[\s\S]*Helperia asked[\s\S]*Likes &lt;trade&gt;[\s\S]*data-nwm="hold" data-id="g1"[\s\S]*I cannot take it/);
+  assert.match(h, /Frland[\s\S]{0,80}Reads French|Reads French/); assert.match(h, /Needs another mentor/); assert.match(h, /data-nwm="hold" data-id="G1"/, 'its old mentor may take it back'); assert.match(h, /Thanked you/); assert.match(h, /Still playing after a week/); assert.match(h, /You asked Helperia to take over/); assert.ok(!/data-nwm="give" data-id="m[23]"/.test(h)); assert.match(h, /data-nwm="hours">Add your hours/);
+  D.nwp('give', { id: 'm1' }); h = D.M.deskView(); assert.match(h, /Who takes over m1\?[\s\S]*Anyone: put it back on the list[\s\S]*Helperia · sea/); D.fire('change', { target: { dataset: { nwmF: 'gt' }, value: 'h1', closest: () => null } }); D.fire('input', { target: { dataset: { nwmF: 'gx' }, value: ' Be kind. ', closest: () => null } });
+  D.nwp('give-yes', { id: 'm1' }); assert.deepEqual(D.calls.find(c => c[0] === 'nwgive')[1], { op: 'nwGive', uid: 'm1', to: 'h1', x: 'Be kind.' }); D.nwp('give-back', { id: 'm2' }); assert.deepEqual(D.calls.find(c => c[0] === 'nwno')[1], { op: 'nwNo', uid: 'm2' });
+  /* a letter to somebody who reads French: that welcome, its example, and what the mentor before wrote */
+  D.MTR.stats = { wl: 'Hello {name}', wlfr: 'Bonjour {name}' }; D.NWM.w = null; D.NWM.hold = { uid: 'F1', name: 'Frland', until: now + 9e5, left: 0, box: 'day', lg: 'fr', from: { nm: 'Helperia', x: 'My letter', note: 'A note' }, about: { fx: [] } }; h = D.M.deskView();
+  assert.match(h, /Frland reads French best/); assert.match(h, /Bonjour \{name\}<\/textarea>/); assert.match(h, /data-nwm="ex" data-l="fr"/); assert.match(h, /Helperia was its mentor before you[\s\S]*A note[\s\S]*My letter/); D.nwp('ex', { l: 'fr', v: '0' }); assert.match(D.NWM.w, /^Bonjour \{name\}, et bienvenue/); D.NWM.keep = true; D.fire('input', { target: { dataset: { nwmF: 'p' }, value: 'Votre capitale est belle.', closest: () => null } }); D.nwp('send'); assert.equal(D.calls.find(c => c[0] === 'call' && c[1].op === 'nwWords')[1].l, 'fr');
+});
+
+test('the hours, from the file: one’s own, and where nobody is around', () => {
+  const D = desk(); D.S.mentors = new Set(['me']); D.S.view = 'mentors'; D.MTR.tab = 'stats'; let h = D.M.deskView(); assert.match(h, /No hours chosen yet\./); assert.match(h, /Counting the hours/);
+  const b = { dataset: { nwm: 'hr', k: 'd', h: '23' }, setAttribute: () => {} }; D.fire('click', { target: { closest: q => (q === '[data-nwm]' ? b : null) } }); b.dataset.h = '0'; D.fire('click', { target: { closest: q => (q === '[data-nwm]' ? b : null) } });
+  h = D.M.deskView(); assert.match(h, /Weekdays: 23:00–01:00\./, 'over midnight is one span'); D.nwp('hr-save'); assert.deepEqual(D.calls.find(c => c[0] === 'nwhours')[1], { op: 'nwHours', d: 1 << 23 | 1, e: 0, z: 'UTC' });
+  const z = () => Array(24).fill(0), C = D.NWM.cover = { n: 2, of: 5, days: 30, m: { d: z().map((_, i) => i < 12 ? 1 : 0), e: z().fill(1) }, f: { d: z().fill(1), e: z().fill(1) } }; h = D.M.deskView();
+  assert.match(h, /Nobody is usually around on weekdays \(12:00–00:00\)\. 36% of new nations are founded in those hours\./); assert.match(h, /2 of the 5 on the desk/); assert.equal((h.match(/class="c gap"/g) || []).length, 12); assert.match(h, /12:00 to 13:00: 1 nations founded a day, nobody around/); assert.match(h, /The same as a table/); assert.ok(!/NaN|undefined/.test(h));
+  C.m.d.fill(2); assert.match(D.M.deskView(), /Somebody is usually around at every hour/); C.n = 0; C.m = { d: z(), e: z() }; h = D.M.deskView(); assert.match(h, /Nobody has given their hours yet/); assert.ok(!h.includes('class="c gap"'));
+});
+
 test('Support › Mentors, from the file: the applications, the mentors and the month', () => {
   const D = desk();
   D.S.isOwner = true; D.S.view = 'admin-mentors';
   assert.match(D.M.mtaView(), /<main data-v="admin-mentors"><p class="eyebrow">Support<\/p><h1 class="display">Mentors<\/h1>/);
   D.later.forEach(f => f()); assert.deepEqual(D.calls.at(-1), ['mta', false], 'it reads the applications');
   D.MTR.adm.apps = [{ uid: 'p9', nm: 'Hopefulia', reg: 'mer', t: 1, lang: ['en'], why: 'I like helping', exp: 'Trade', when: 'Evenings', st: 'new', en: [] }];
-  D.MTR.adm.list = [{ uid: 'm1', nm: 'Mentorland', reg: 'mer', lang: ['fr'], stats: { ans: 3 } }]; D.MTR.adm.done = []; D.MTR.adm.at = Date.now();
+  D.MTR.adm.list = [{ uid: 'm1', nm: 'Mentorland', reg: 'mer', lang: ['fr'], stats: { ans: 3, kept: 4, hrs: { d: 1 << 9, e: 0, z: 'UTC' } } }]; D.MTR.adm.done = []; D.MTR.adm.at = Date.now();
   const h = D.M.mtaView();
   assert.match(h, /Applications <span class="chip">1<\/span>/); assert.match(h, /Hopefulia/); assert.match(h, /data-mta="ok" data-uid="p9" disabled/);
-  assert.match(h, /Mentors <span class="chip">1<\/span>/); assert.match(h, /Mentorland/); assert.match(h, /Français/);
+  assert.match(h, /Mentors <span class="chip">1<\/span>/); assert.match(h, /Mentorland/); assert.match(h, /Français/); assert.match(h, /4 newcomers who stayed/); assert.match(h, /Usually around weekdays 09:00–10:00/); assert.match(h, /Who is around when nations are founded/);
 });

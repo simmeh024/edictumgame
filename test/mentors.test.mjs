@@ -256,11 +256,14 @@ test('an idle mentor: a reminder at 30 days, a lapse at 37 once warned a week be
   assert.equal(mtIdleAct(T0 - HOUR, T0 - 2 * DAY, T0), 'clear', 'back on the desk');
 });
 
-test('Mentor of the Month: thanks, then solved, then answered, at least one thank, ties to the lower id', () => {
+test('Mentor of the Month: thanks and newcomers who stayed together, then solved, then answered, at least one of the first, ties to the lower id', () => {
   assert.equal(mtMonthKey(T0), '2026-12');assert.equal(mtLastMonth(T0), '2026-11');assert.equal(mtLastMonth(Date.UTC(2027, 0, 1)), '2026-12');
   assert.equal(mtMonthName('2026-11'), 'November 2026');
   const m = '2026-11', row = (uid, th, s, a) => ({ uid, mon: { [m]: { th, s, a }, '2026-10': { th: 99, s: 99, a: 99 } } });
-  assert.deepEqual(mtPickWinner([row('b', 3, 1, 1), row('a', 2, 9, 9)], m), { uid: 'b', th: 3, s: 1, a: 1 });
+  assert.deepEqual(mtPickWinner([row('b', 3, 1, 1), row('a', 2, 9, 9)], m), { uid: 'b', th: 3, k: 0, s: 1, a: 1 });
+  const kept = (uid, th, k, s, a) => ({ uid, mon: { [m]: { th, k, s, a } } });
+  assert.deepEqual(mtPickWinner([kept('b', 3, 0, 9, 9), kept('a', 1, 3, 0, 0)], m), { uid: 'a', th: 1, k: 3, s: 0, a: 0 }, 'a newcomer who stayed counts as a thank does');
+  assert.equal(mtPickWinner([kept('b', 2, 1, 4, 0), kept('a', 3, 0, 1, 0)], m).uid, 'b'); assert.equal(mtPickWinner([kept('a', 0, 1, 0, 0)], m).uid, 'a', 'one of either is enough');
   assert.equal(mtPickWinner([row('b', 3, 1, 1), row('a', 3, 2, 0)], m).uid, 'a');
   assert.equal(mtPickWinner([row('b', 3, 2, 5), row('a', 3, 2, 4)], m).uid, 'b');
   assert.equal(mtPickWinner([row('b', 3, 2, 4), row('a', 3, 2, 4)], m).uid, 'a', 'every instance picks the same');
