@@ -22,6 +22,7 @@ const ADM_LOADS={
   'admin-feed':()=>({a:'af-refresh',b:AF.busy,t:(AF.d||{}).at}),
   'admin-watch':()=>({a:'aw-refresh',b:AW.busy,d:AW.d}),
   'admin-efo':()=>({a:'efo-refresh',b:EFO.busy,d:EFO.d}),
+  'admin-roleplay':()=>({a:'rpa-load',b:RPA.busy,t:(RPA.d||{}).at}),
   'admin-help':()=>({a:'admh-refresh',b:ADMH.busy,d:ADMH.d}),
   'admin-inbox':()=>portalRole()==='admin'?{a:'admi-refresh',b:ADMH.busy,d:ADMH.d}:null,
   'admin-board':()=>({a:'cba-reload',b:CBA.lbusy,d:CBA.list}),

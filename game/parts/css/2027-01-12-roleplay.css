@@ -1,0 +1,18 @@
+/* ───────── signing up for the roleplay region (2027-01-12-roleplay.js) ───────── */
+.rps-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 16px;padding:14px 18px;border:1px solid #8a6aa6;border-radius:6px;background:#f4eef8;color:#2f2140}
+.rps-i{flex:none;width:34px;height:34px;fill:#6b4a8a}
+.rps-x{flex:1 1 300px;min-width:0}
+.rps-bar p{margin:0;font-size:14px;line-height:1.45}
+.rps-bar .rps-h{margin:0 0 2px;font-size:16px;font-weight:700}
+.rps-in{padding:10px 18px}
+.rps-in .rps-i{width:26px;height:26px}
+.rps-in .rps-h{font-size:14.5px;margin:0}
+.rps-rules{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:9px}
+.rps-rules li{padding-left:14px;border-left:3px solid #8a6aa6;line-height:1.45}
+.rps-promise{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px;line-height:1.45;cursor:pointer}
+.rps-promise input{flex:none;width:20px;height:20px;margin:1px 0 0}
+.rps-ok{font-weight:600}
+.rps-d .err:empty{display:none}
+:root[data-theme="dark"] .rps-bar{border-color:#7a5f94;background:#2a2133;color:#efe6f6}
+:root[data-theme="dark"] .rps-i{fill:#c3a3e0}
+@media (max-width:480px){.rps-bar{padding:12px 14px;gap:8px 12px}.rps-bar .rps-i{width:26px;height:26px}.rps-x{flex-basis:200px}.rps-bar p{font-size:13.5px}.rps-bar .rps-h{font-size:15px}}

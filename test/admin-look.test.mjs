@@ -29,7 +29,7 @@ function freshPage() {
     const ambRegName=r=>r,ADMX={player:null,busy:false,loadedAt:0},ADM={at:NOW-6e4,busy:false},AMB={at:NOW-6e4,busy:false,d:{reg:"Meridian"}},AMB_VIEWS=["amb","amb-rooms"];
     const ADM_PAGES=["admin","admin-regions","admin-reports","admin-hidden","admin-bans"],ADM_EXTRA=["admin-players","admin-health","admin-online","admin-alliances","admin-audit"],ADM_TIMED=ADM_PAGES.concat(ADM_EXTRA,"admin-triage","admin-balance");
     const admAt=()=>NOW-6e4,admBusyOn=()=>false;
-    const at=NOW-12e4,ADMST={d:{"":{at}},reg:"",busy:false},SPGA={d:{at}},ADSH={d:{at}},AF={d:{at}},AW={d:{}},EFO={d:{}},ADMH={d:{}},CBA={list:[]},BGA={at},DESK={open:""},CTA={d:{}},ACX={last:{}},AGN={d:{at}},ALS={d:{7:{at}},days:7},ASV={d:{}},WCA={at},ABN={at},FUA={at},FADE_UI={adm:{at}},FBR={adm:{at}},FAA={d:{}},MTR={adm:{at}},PPHA={d:{now:at}},CFGA={d:{}};
+    const at=NOW-12e4,ADMST={d:{"":{at}},reg:"",busy:false},SPGA={d:{at}},ADSH={d:{at}},AF={d:{at}},AW={d:{}},EFO={d:{}},ADMH={d:{}},CBA={list:[]},BGA={at},DESK={open:""},CTA={d:{}},ACX={last:{}},AGN={d:{at}},ALS={d:{7:{at}},days:7},ASV={d:{}},WCA={at},ABN={at},FUA={at},FADE_UI={adm:{at}},FBR={adm:{at}},FAA={d:{}},MTR={adm:{at}},PPHA={d:{now:at}},CFGA={d:{}},RPA={d:{at}};
     ${grab(game, 'const ADM_LOADS={')}\n${grab(game, 'const ADM_SEEN=')}\n${grab(game, 'function admSeenAt(')}\n${grab(game, 'const ADM_RF_SVG=')}\n${grab(game, 'function admFreshHTML(')}\n${grab(game, 'function admFresh(')}
     this.T={admFresh,ADM_LOADS,ADM_PAGES,ADM_EXTRA,AMB_VIEWS,ADMST,DESK,ADMX,as:r=>{R=r;S.isOwner=r==="admin";}};`, box);
   return box.T;
@@ -54,7 +54,7 @@ test('every page that counts has one refresh line, in one look and with one word
 });
 test('no page keeps a refresh of its own beside that line, but for the one next to an error', () => {
   const acts = ['admin-refresh', 'admin-extra-refresh', 'st-refresh', 'sh-refresh', 'af-refresh', 'aw-refresh', 'efo-refresh', 'admh-refresh', 'admi-refresh', 'cba-reload', 'bga-refresh', 'cta-refresh', 'acx-reload',
-    'agn-reload', 'als-reload', 'asv-reload', 'fua-refresh', 'fadm-reload', 'fbra-reload', 'cag-reload', 'faa-refresh', 'pphe-reload', 'cfga-reload', 'amb-refresh'];
+    'agn-reload', 'als-reload', 'asv-reload', 'rpa-load', 'fua-refresh', 'fadm-reload', 'fbra-reload', 'cag-reload', 'faa-refresh', 'pphe-reload', 'cfga-reload', 'amb-refresh'];
   for (const [name, src] of [['the game', game], ...lazy]) for (const a of acts) for (const m of src.matchAll(new RegExp(`<button[^>]*data-act="${a}"[^>]*>([^<]*)<`, 'g')))
     assert.match(m[1], /^Try again/, `${name}: ${m[0]}`);
   /* and every action on the line is one a click handler knows */
