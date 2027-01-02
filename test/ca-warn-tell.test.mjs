@@ -222,7 +222,7 @@ test('a message that cannot be sent keeps nobody else waiting, and the run is do
   const was = console.warn, said = []; console.warn = (...x) => said.push(x.join(' ')); try { const r = await run(db, look(db, a.id)); assert.ok(r.ev.length); } finally { console.warn = was; } assert.equal(mails(db).length, 1); assert.ok(said.some(s => /ca-warn push nB down/.test(s))); assert.equal(db.getAll, g);
 });
 test('who asks the server to look learns nothing of it, and one run is counted without it', () => {
-  assert.match(read('functions/index.js'), /n: r\.ev\.filter\(e => e\.k !== 'warn' && e\.k !== 'tell'\)\.length/);
+  assert.match(read('functions/index.js'), /n: r\.ev\.filter\(e => e\.k !== 'warn' && e\.k !== 'tell' && e\.k !== 'pass'\)\.length/);
   assert.equal(R.RES_KINDS.tell, T.TELL_DUE);
 });
 

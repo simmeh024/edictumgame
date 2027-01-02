@@ -161,6 +161,10 @@ const refitRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}, C 
   mine: !!(n.cfe || n.cfb), files: [...document.scripts].filter(s => /\/lazy-carefit/.test(s.src)).length, mods: !!(Z.carefitcore || Z.carefits) }; });
 const rf0 = await refitRead(P);
 check('nor drew a refit, followed a design for one, or fetched their pages', !rf0.sec && rf0.reads === 0 && rf0.on === 0 && rf0.key === '' && !rf0.mine && !rf0.files && !rf0.mods, JSON.stringify(rf0));
+/* passage (#925; game/parts/js/2027-01-13-ca-passage.js): a real region follows no passing army, and draws none put in the page's memory by hand */
+const pa0 = await P.evaluate(() => { const Q = window.EDICTUM_PROBE.caPassage, now = Date.now(); Q.CPA.all = new Map([['x', { f: 'x', a: now - 1, x: now + 9e5, reg: 'x', m: ['m'] }]]);
+  const out = [Q.here(), Q.CPA.reads, !!Q.CPA.off, Q.bell().length, /passing through your land/.test(document.body.innerText)]; Q.CPA.all = new Map(); return out; });
+check('nor followed or told of an army passing through', JSON.stringify(pa0) === '[false,0,false,0,false]', JSON.stringify(pa0));
 /* marches and divisions on the map (#836; game/parts/js/2026-12-23-ca-march-map.js): even with a march and a division put
    in the page's memory by hand, a real region's World map draws none, its key and its hover name none, and the drawing is
    never fetched; the memory is put back after */
