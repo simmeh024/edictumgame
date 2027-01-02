@@ -9,7 +9,7 @@
    neither downloads nothing. This part keeps the map's hooks. The map's own War switch hides the arrows and markers.
    Dark: only where Citadel Ares 1 is on (caHere('ca1')): the Forbidden Reach while the switch is off. */
 /* taken: a city, a capital or a base stands on the hex */
-LZ_API.camarchmap=()=>({S,caPzClock,CMR,CDV,CAB,MAP,HEX_W,MAP_FONT,clamp,esc,list,lzMod,mapTW,fmtDur,peaceWhen,placePhrase,
+LZ_API.camarchmap=()=>({S,caPzClock,CMR,CDV,CAB,MAP,HEX_W,MAP_FONT,clamp,esc,list,lzMod,mapTW,fmtDur,peaceWhen,placePhrase,nameOf,
   taken:(T,c)=>!!(T&&(T.isCap[c]||cityState(T).byCell.has(c)))||!!cabAt(c),
   flag:T=>cabFlag(T,myId()),bold:()=>typeof axMapB==='function'?axMapB():1,big:()=>typeof axMapL==='function'?axMapL():1});
 /* a page that only looks (an admin observing a region, or a player's view) draws none: the marches it reads are its own */

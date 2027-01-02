@@ -102,7 +102,13 @@ speaks for it and against it, only where it counts on this hex: this ground, the
 battalions below half strength, marks behind, the sea crossing, supply, the surprise and Mountain Troops.
 
 - **The way** is worked out on the page by the server's own rules (`marchRoute`), from its base or from the hex it stands on.
-  An attack starts from a hex the nation holds beside the target.
+  An attack starts from a hex the nation holds beside the target. It leads through friendly land, and around the land of
+  anyone else (#925, [ca-marches.md](ca-marches.md) › Passage). A row names the friends whose land it passes through, and the
+  nation whose land it goes around with how much longer that takes.
+- **Closed land in the way** has a question under the list: whose it is, how much longer the way round takes, or that there is
+  none, and a button "Go to war with Zatra too?". It opens the declaration that nation's own war box offers: the casus belli's
+  form, or that box. It looks at the three starting places that are there first, or the three nearest where no
+  division has a way, and asks about at most two ways, each at least a tenth longer than it would be.
 - **A row opened** shows the battle: forces, situation, ground, support and the strength in all, for both sides, each at both
   ends. Every number is a button that opens its parts; the enemy's only as far as they are known.
 - **The order** sends the march (`caMarch`), which the server judges again by its own rules. A refusal is shown in its words.

@@ -196,6 +196,7 @@
     "test:ca-stand": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-stand-e2e.mjs\"",
     "test:ca-leave": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-leave-e2e.mjs\"",
     "test:ca-pact": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-pact-e2e.mjs\"",
+    "test:ca-passage": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-passage-e2e.mjs\"",
     "test:ca-pause": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-pause-e2e.mjs\"",
     "test:ca-bld-move": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-bld-move-e2e.mjs\"",
     "test:ca-quit": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-quit-e2e.mjs\"",

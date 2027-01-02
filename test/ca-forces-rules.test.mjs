@@ -87,6 +87,12 @@ test('a warning of an attack: read by the nation warned alone, and written by th
   await assertSucceeds(me.doc('caForces/me/tel/me').get()); await assertFails(me.doc('caForces/me/tel/me').set({ q: 0 }));
 });
 
+/* the friendly armies that passed through its land (#925; docs/ca-marches.md › Passage): the host's own */
+test('whose army passed through a nation’s land: read by that nation alone, and written by the server alone', async () => {
+  for (const db of [as('them'), as('mod', { mod: true }), anon()]) for (const q of [db.doc('caForces/me/pas/them'), db.collection('caForces/me/pas'), db.collectionGroup('pas')]) await assertFails(q.get());
+  const me = as('me'); await assertSucceeds(me.collection('caForces/me/pas').get()); await assertFails(me.doc('caForces/me/pas/them').set({ f: 'them' })); await assertFails(me.doc('caForces/me/pas/them').delete());
+});
+
 /* the war channel (#847; docs/ca-channel.md): each nation its own copy, and nobody writes in it, the nation itself included */
 test('a war channel and its lines: read by the nation whose copy it is, and written by the server alone', async () => {
   for (const db of [as('them'), as('mod', { mod: true }), as('owner', { admin: true }), anon()]) for (const q of [db.doc('caForces/me/chn/c1'), db.collection('caForces/me/chn'), db.collection('caForces/me/chl').where('c', '==', 'c1'), db.collectionGroup('chn'), db.collectionGroup('chl')]) await assertFails(q.get());

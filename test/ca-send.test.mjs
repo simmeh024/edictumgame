@@ -9,6 +9,8 @@
 //   - asked once for the same question, again when a minute old; an error says so and can be tried again;
 //   - a move onto own land or a held hex: once opened, with its time, and no odds asked;
 //   - a computer nation's land as any nation's once it has its army (#810), with today's way to declare war on one;
+//   - friendly land passed through and named, closed land gone around with what that costs, and the question whether to go to war
+//     for it (#925);
 //   - nothing where Citadel Ares 1 is off, for a page that only looks, for a computer nation with no army and for allies.
 // The server's side is test/ca-odds.test.mjs; in a real page, test/ca-send-e2e.mjs. Run with: node --test test/ca-send.test.mjs
 import { test } from 'node:test';
@@ -39,11 +41,13 @@ const division = (n, s, more = {}) => ({ b: 'B1', n, at: 0, rd: { gr: 1, p: 3, t
 const DIVS = () => ({ D1: division(1, [slot('landship', 60, 2)]), D2: division(2, [slot('boltRifle', 30)]) });
 const head = divs => ledgerNext(ledgerEmpty(), Object.entries(Object.values(divs).flatMap(d => d.s).reduce((o, s) => ({ ...o, [s.m]: (o[s.m] || 0) + s.u[1] }), {})).map(([m, c]) => ({ k: 'build', m, mk: 1, c })), { now: T0, o: 'test' }).head;
 
-function game({ divs = DIVS(), marches = [], own = [0, 1, 2, 3, 4], theirs = [5, 6, 7], war = { war: true, direct: true, byMe: true }, title = 'standing', npc = false, ally = false, cap = '', safe = 0, foeRec = {}, vals = VALS, fail = null, hold = 0, pause = false, truce = 0, base = 7, spied = null } = {}) {
+function game({ divs = DIVS(), marches = [], own = [0, 1, 2, 3, 4], theirs = [5, 6, 7], war = { war: true, direct: true, byMe: true }, title = 'standing', npc = false, ally = false, cap = '', safe = 0, foeRec = {}, vals = VALS, fail = null, hold = 0, pause = false, truce = 0, base = 7, spied = null, zatra = [], friend = false, can = true, hid = false, put = [] } = {}) {
   const P = { now: T0 + 5 * MIN, sent: [], toasts: [], drawn: 0, asked: [] };
   const owner = new Int32Array(N).fill(-1); for (const i of own) owner[at(i)] = 0; for (const i of theirs) owner[at(i)] = 1;
   const enemy = { id: 'nB', n: { name: 'Brask', army: 1, ...foeRec }, me: false, npc, hid: false }, me = { id: 'nA', n: { name: 'Ardent' }, me: true, npc: false, hid: false };
-  P.T = { owner, byId: { nA: 0, nB: 1 }, list: [me, enemy], isCap: new Uint8Array(N) };
+  /* a third nation, on the hexes named: a friend, or not (#925) */
+  const third = { id: 'nZ', n: { name: 'Zatra' }, me: false, npc: false, hid }; for (const c of zatra) owner[c] = 2; for (const c of put) owner[c] = 0;
+  P.T = { owner, byId: { nA: 0, nB: 1, nZ: 2 }, list: [me, enemy, third], isCap: new Uint8Array(N) }; P.too = []; P.boxes = []; P.can = can;
   P.CDV = { army: { rv: 4, reg: REG, div: divs, rs: {} }, head: head(divs), ui: {}, msg: '', busy: false };
   P.CMR = { all: new Map(marches.map(m => [m.id, m])) };
   P.CAB = { mine: [{ id: 'B1', c: BASE, lv: 1, nm: 'Fort Ardent' }], sum: new Map([['nB', { title, bases: [{ id: 'b1', hex: at(base), lv: 1, nm: 'Fort Brask' }] }]]) };
@@ -70,7 +74,8 @@ function game({ divs = DIVS(), marches = [], own = [0, 1, 2, 3, 4], theirs = [5,
   load('camarchcore', {}); load('cadivcore', {}); load('careadycore', {});
   load('cadivs', { ...common, CAB_LV: ['', 'Outpost'], render: () => {}, cabActs: () => true, cabPaid: () => {}, cabLack: () => [], cabCost: () => '', maxReady: () => 3, READY_BASE: 3, RESERVE_READY: 1, rsFxN: () => ({}), MAP: { COLS: M.cols } });
   load('casend', { ...common, CSN: P.CSN, CPW_TITLES: { militia: 'Militia', standing: 'Standing Army', regional: 'Regional Power', hyper: 'Hyperpower' }, MAP: { N, COLS: M.cols, T }, MAP_T0: T, list: a => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]), peaceWhen: t => new Date(t).toISOString().slice(11, 16), territory: () => P.T, cityState: () => ({ byCell: new Map() }), myId: () => 'nA',
-    warWith: () => war, sameAlliance: () => ally, conqCap: () => cap, wrAttackWhy: () => (pause ? 'The wars are paused.' : ''), wrSafeUntil: () => safe, casHere: () => true, cundHold: () => hold, ccfHold: () => truce, ccfWaitSay: () => 'A ceasefire holds.', cundAsk: id => { P.cund = id; }, cpwTitle: () => title, updateMapPanel: () => { P.drawn++; }, redrawMaps: () => {}, tunnels: () => new Set() });
+    alSame: (_, id) => id === 'nZ' && friend, warCan: x => { P.boxes.push(x.id); return x.id === 'nZ' && P.can; }, warToo: id => P.too.push(id),
+    warWith: id => (id === 'nZ' ? P.zwar || { war: false } : war), sameAlliance: () => ally, conqCap: () => cap, wrAttackWhy: () => (pause ? 'The wars are paused.' : ''), wrSafeUntil: () => safe, casHere: () => true, cundHold: () => hold, ccfHold: () => truce, ccfWaitSay: () => 'A ceasefire holds.', cundAsk: id => { P.cund = id; }, cpwTitle: () => title, updateMapPanel: () => { P.drawn++; }, redrawMaps: () => {}, tunnels: () => new Set() });
   P.m = mods.casend; P.html = c => P.m.panel(P.T, c); P.txt = c => text(P.html(c));
   P.press = (csn, more = {}) => P.m.on({ dataset: { csn, k: 'x', ...more } });
   P.settle = async () => { for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); };
@@ -193,6 +198,48 @@ test('in a ceasefire (#845) no other division comes to a hex held on the other s
   /* land of its own behind theirs: in the war the way there leads through it */
   const behind = truce => { const P = game({ own: [0, 1, 2, 3, 4, 6], theirs: [5, 7], truce }); P.html(at(6)); P.press('mv'); return P.html(at(6)); };
   assert.match(behind(0), /data-csn="send"/); assert.doesNotMatch(behind(T0 + 9e6), /data-csn="send"/);
+});
+
+/* ── friendly land, and going around the rest (#925) ── */
+/* its own land is the base's hex and the far end of the row, Zatra's what lies between them */
+const Z3 = [2, 3].map(at), ring = (c, n) => { let s = new Set([c]); for (let i = 0; i < n; i++) for (const x of [...s]) for (const y of K.marchNbrs(x, M.cols, M.rows)) s.add(y); return s; };
+
+test('through friendly land: the way there, who the friend is, and its hexes named in the order', async () => {
+  const P = game({ zatra: Z3, friend: true }), r = P.m.choices(P.T, FOE1, 'nB').rows[0]; assert.equal(r.w.g, 'offoe'); assert.deepEqual(J(r.via), ['nZ']);
+  const t = await P.see(FOE1); assert.match(t, /It passes through the land of Zatra, as a friend\./); assert.doesNotMatch(t, /Go to war with/);
+  P.press('div', { id: 'D1' }); P.press('send', { id: 'D1' }); await P.settle(); const q = P.sent.find(x => x.op === 'caMarch'); assert.deepEqual([q.g, q.f, q.e], ['offoe', Object.fromEntries(Z3.map(c => [c, 'nZ'])), { [FOE1]: 'nB' }]);
+  const v = K.marchRules({ h: q.h, g: q.g, e: q.e, f: q.f, uid: 'nA' }); assert.deepEqual([v.k, v.hosts], ['at', ['nZ']]); assert.equal(K.marchCheck({ h: q.h, g: q.g, from: BASE, cols: M.cols, rows: M.rows, land: M.land, shallow: M.shallow, made: new Set(), tunnels: new Set(), cfg: K.marchCfg(k => VALS[k]) }), '');
+  /* a friend at war with it is none; its land is no way, and no place to end */
+  const W = game({ zatra: Z3, friend: true }); W.zwar = { war: true, direct: false }; assert.equal(W.m.choices(W.T, FOE1, 'nB').rows.length, 0);
+  assert.equal(game({ zatra: Z3, friend: true, hid: true }).m.choices(P.T, FOE1, 'nB').rows.length > 0, true); const Hd = game({ zatra: Z3, friend: true, hid: true }); assert.equal(Hd.m.choices(Hd.T, FOE1, 'nB').rows.length, 0, 'nor one the moderators hid');
+});
+
+test('closed land with no way round: whose it is, and the question whether to go to war with it too', async () => {
+  const P = game({ zatra: Z3 }), Z = P.m.choices(P.T, FOE1, 'nB'); assert.equal(Z.rows.length, 0); assert.deepEqual(J(Z.asks.map(a => [a.over, a.more])), [[['nZ'], null]]);
+  const h = P.html(FOE1); assert.match(text(h), /only over your own land, friendly land, land of a nation you are at war with, and a little shallow sea/); assert.match(text(h), /The way there crosses Zatra, and there is no way round\. Its land is closed to your army: you share no alliance, and you are not at war\. Go to war with Zatra too\?/);
+  assert.match(h, /<button type="button" class="btn ghost small" data-csn="too" data-k="too-nZ" data-id="nZ">Go to war with Zatra too\?<\/button>/); P.press('too', { id: 'nZ' }); assert.deepEqual(P.too, ['nZ']); assert.equal(P.sent.length, 0, 'and nothing else is done');
+  /* asked only where a war can be declared, and never of a nation that is hidden */
+  for (const o of [{ can: false }, { hid: true }]) { const Q = game({ zatra: Z3, ...o }); assert.equal(Q.m.choices(Q.T, FOE1, 'nB').asks.length, 0); assert.doesNotMatch(Q.txt(FOE1), /Zatra/, JSON.stringify(o)); }
+  for (const w of [{ war: false, truceUntil: T0 + 9e9 }, { war: true, direct: false }]) { const Q = game({ zatra: Z3 }); Q.zwar = w; assert.doesNotMatch(Q.txt(FOE1), /Go to war with Zatra/, JSON.stringify(w)); }
+  /* the war box is read only of a nation in the way, and only once; while it is being fetched nothing is asked, or kept */
+  assert.ok(P.boxes.every(id => id === 'nZ')); const S0 = game({ zatra: [at(3) - M.cols * 3] }); S0.m.choices(S0.T, FOE1, 'nB'); assert.deepEqual(S0.boxes, []);
+  const L = game({ zatra: Z3, can: null }), plan = () => L.m.choices(L.T, FOE1, 'nB'); assert.equal(plan().asks.length, 0);
+  L.can = true; const first = plan(); assert.equal(first.asks.length, 1); assert.equal(plan(), first, 'kept while the box says the same');
+  /* the server's word that it is too small to attack comes a moment later: the question goes */
+  L.can = false; assert.equal(plan().asks.length, 0);
+  /* a move: the same question */
+  const V = game({ zatra: Z3 }); V.html(at(4)); V.press('mv'); assert.match(V.txt(at(4)), /No other division of yours can come here now\. The way there crosses Zatra, and there is no way round/);
+});
+
+test('closed land gone around: the shortest way that is open, how much longer it takes, and nothing said when that is little', async () => {
+  /* its own land all round the wall, two hexes high: Zatra's wall stands across the row */
+  const near = [...ring(at(3), 4)].filter(c => T[c] > 1), col = at(3) % M.cols, r0 = Math.floor(at(3) / M.cols), high = n => near.filter(c => c % M.cols === col && Math.abs(Math.floor(c / M.cols) - r0) <= n);
+  const theirs = [5, 6, 7], mine = z => near.filter(c => !z.includes(c) && !theirs.map(at).includes(c)), P = game({ zatra: high(2), put: mine(high(2)), theirs }), r = P.m.choices(P.T, FOE1, 'nB').rows[0];
+  assert.ok(r && !r.w.g.includes('f') && r.w.h.every(c => P.T.owner[c] !== 2), 'never over Zatra’s land'); assert.ok(r.w.h.length > 5); assert.deepEqual(J(r.ask.over), ['nZ']); assert.ok(r.ask.more > 0);
+  const t = await P.see(FOE1); assert.match(t, /It goes round the land of Zatra, which takes \d+ min longer\./); assert.match(t, /The straight way there crosses Zatra\. Going round takes \d+ min longer\. Its land is closed to your army: .* Go to war with Zatra too\?/); assert.equal((t.match(/Go to war with/g) || []).length, 1, 'asked once, however many divisions go round');
+  P.press('div', { id: 'D1' }); P.press('send', { id: 'D1' }); await P.settle(); assert.ok(!('f' in P.sent.find(x => x.op === 'caMarch')), 'no friendly land, none named');
+  /* beside the way, it is not spoken of */
+  const Q = game({ zatra: [at(3) - M.cols * 2], put: mine([at(3) - M.cols * 2]), theirs }); assert.equal(Q.m.choices(Q.T, FOE1, 'nB').asks.length, 0); assert.doesNotMatch(await Q.see(FOE1), /Zatra/);
 });
 
 test('a computer nation’s land as any nation’s once its army is there (#810)', async () => {

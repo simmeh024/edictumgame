@@ -634,8 +634,8 @@ export const referee = onCall({ region: REGION, minInstances: WARM, maxInstances
     if (!reg) return { ok: false, why: 'nation' };
     const r = await resolveRegion(db, reg, { by: 'u:' + uid });
     /* a look at a march (#856) is not counted, nor a warning held back (#859): a nation that asks all the time must not learn
-       that one is near, or that another nation was warned */
-    return { ok: true, n: r.ev.filter(e => e.k !== 'warn' && e.k !== 'tell').length, runs: r.runs, more: r.more };
+       that one is near, or that another nation was warned; nor an army on friendly land (#925), which is its host's to know */
+    return { ok: true, n: r.ev.filter(e => e.k !== 'warn' && e.k !== 'tell' && e.k !== 'pass').length, runs: r.runs, more: r.more };
   }
   /* free cities (functions/free-cities.js) */
   if (data.op === 'fc') {

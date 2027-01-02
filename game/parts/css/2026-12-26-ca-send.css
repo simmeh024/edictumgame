@@ -12,6 +12,8 @@ p.csn-nm{display:flex;justify-content:space-between;align-items:center;gap:10px;
 .csn-p{flex:none;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .csn .csn-w{margin:3px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2)}
 .csn-war{padding:8px 10px;border-radius:3px;background:var(--stamp-soft);font-size:14px;line-height:1.45}
+.csn-shut{background:var(--sheet-2);border-left:3px solid var(--rule-2);margin:10px 0;padding:8px 10px;font-size:14px;line-height:1.45}
+.csn-shut p{margin:0 0 8px}
 .csn-open{margin-top:10px;padding-top:8px;border-top:1px solid var(--rule)}
 .csn-t{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
 .csn-t th{padding:3px 6px 3px 0;text-align:left;font-weight:500;color:var(--ink-2);vertical-align:middle;overflow-wrap:anywhere}
