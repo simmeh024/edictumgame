@@ -86,7 +86,7 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    (functions/ca-warn-tell.js, #859), and a base's standing order and the alert (functions/ca-plan.js, #860), and peace offered and answered by a card (functions/ca-peace.js, #848) and a war channel
    muted (functions/ca-chan-mute.js, #848), and Muster Day's army kept or stood down (functions/ca-stand.js, #809),
    and leave asked for, called off and ended (functions/ca-leave.js, #852) */
-const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caOdds', 'caSpy', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff', 'caRefit', 'caRefitOff', 'caRefitKeep', 'caDrill', 'caCasus', 'caCasusAns', 'caCasusSee', 'caRebuild', 'caCease', 'caWarnMe', 'caPlan', 'caAlert', 'caPeace', 'caChanMute', 'caStand', 'caLeave'] };
+const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caOdds', 'caSpy', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff', 'caRefit', 'caRefitOff', 'caRefitKeep', 'caDrill', 'caCasus', 'caCasusAns', 'caCasusSee', 'caRebuild', 'caCease', 'caWarnMe', 'caPlan', 'caAlert', 'caPeace', 'caChanMute', 'caStand', 'caLeave', 'caAsk'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
 /* the fields by part: the price set aside for a military base's founding (n.cbe, #797) and for a design phase or a
    section upgrade (n.cde, #814 and #815), an order's (n.coe) and the orders called off whose materials are back in the
@@ -99,7 +99,7 @@ export const CA_FIELDS = each(k => FIELDS_OF[k] || []);
    also under its part in CA_OPS). The keys are stored in the switches' document, so they never change: a group is added,
    never renamed */
 export const CA_GROUPS = Object.freeze({
-  cb: Object.freeze({ n: 'Casus belli', parts: Object.freeze(['ca1']), ops: Object.freeze(['caCasus', 'caCasusAns', 'caCasusSee', 'caCease', 'caPeace', 'caChanMute']) }),
+  cb: Object.freeze({ n: 'Casus belli', parts: Object.freeze(['ca1']), ops: Object.freeze(['caCasus', 'caCasusAns', 'caCasusSee', 'caCease', 'caPeace', 'caChanMute', 'caAsk']) }),
   camp: Object.freeze({ n: 'Campaigns', parts: Object.freeze(['ca2']), ops: Object.freeze([]) }),
   mkt: Object.freeze({ n: 'The market and aid', parts: Object.freeze(['ca4']), ops: Object.freeze([]) }),
   spy: Object.freeze({ n: 'Spies, leaks and bombing', parts: Object.freeze(['ca3', 'ca2']), ops: Object.freeze([]) }),

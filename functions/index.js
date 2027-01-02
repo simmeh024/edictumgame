@@ -96,6 +96,7 @@ import { capAttack, capTook } from './ca-cap.js';
 import { ledgerForget } from './ca-ledger.js';
 import { forcesForget } from './ca-forces.js';
 import { quitForget } from './ca-quit-leave.js';
+import { askForget } from './ca-ask-due.js';
 import { dueAdd, dueDrop, resolveRegion } from './ca-resolver.js';
 import { warBattle, warDone, warGone, warRead } from './ca-war-due.js';
 import { peaceBy } from './ca-peace-core.js';
@@ -579,6 +580,8 @@ async function forget(uid) {
      nation founded again starts with none */
   /* first the wars it leaves: they are over, and the divisions of the nations it fought go home (functions/ca-quit-leave.js, #851) */
   await quitForget(db, uid).catch(e => console.warn('ca-quit', String(e && e.message).slice(0, 200)));
+  /* and what it asked of others, or others of it: an offer goes back to who made it (functions/ca-ask-due.js, #927) */
+  await askForget(db, uid).catch(e => console.warn('ca-ask', String(e && e.message).slice(0, 200)));
   await ledgerForget(db, uid);
   await forcesForget(db, uid);
   const account = await db.doc('accountIdentity/' + uid).get();
@@ -633,8 +636,9 @@ export const referee = onCall({ region: REGION, minInstances: WARM, maxInstances
     if (!reg) return { ok: false, why: 'nation' };
     const r = await resolveRegion(db, reg, { by: 'u:' + uid });
     /* a look at a march (#856) is not counted, nor a warning held back (#859): a nation that asks all the time must not learn
-       that one is near, or that another nation was warned; nor an army on friendly land (#925), which is its host's to know */
-    return { ok: true, n: r.ev.filter(e => e.k !== 'warn' && e.k !== 'tell' && e.k !== 'pass').length, runs: r.runs, more: r.more };
+       that one is near, or that another nation was warned; nor an army on friendly land (#925), which is its host's to know,
+       nor a passage that is over (#927), which two nations alone know of */
+    return { ok: true, n: r.ev.filter(e => e.k !== 'warn' && e.k !== 'tell' && e.k !== 'pass' && e.k !== 'ask').length, runs: r.runs, more: r.more };
   }
   /* free cities (functions/free-cities.js) */
   if (data.op === 'fc') {

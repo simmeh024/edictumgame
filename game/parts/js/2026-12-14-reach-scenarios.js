@@ -22,6 +22,7 @@ const FRS=[
   {k:'basesiege',n:'Besiege and take a base',d:'The computer nation you choose gets a military base on its land, the hex nearest to a base of yours, and declares war first if it has not. One of your divisions stands on that hex and besieges it. The final storm comes after two minutes and always wins here. Watch it on the Cities page, under Divisions, and on the map. The land stays the computer nation’s.'},
   {k:'cease',n:'Offer me a ceasefire',d:'The computer nation you choose offers you a ceasefire of two days, in a war that began with a casus belli: press “Go to war with me while I was away” first. Answer it on its page. You can also offer it one there yourself: it takes every ceasefire at once. Then try to attack it, and end the ceasefire early.'},
   {k:'peace',n:'Offer me peace',d:'The computer nation you choose offers you peace, each side keeping the land it holds, in a war that began with a casus belli: press “Go to war with me while I was away” first. Answer it in the war channel, in the chat, or on its page. You can also offer it peace yourself: it takes every offer that asks it for no land.'},
+  {k:'ask',n:'Ask me for passage',d:'The computer nation you choose asks to let its armies over a few hexes of your land for a day, and promises you the same. Nobody else hears of it. Answer it in the War Room, under Passage: let it through or refuse, and tell your allies if you like. No army of its comes. To ask for passage yourself, choose a hex on the map that your divisions can reach only over the land of a computer nation: each of them lets you through at once.'},
   {k:'fade',n:'Let my army fade',d:'As if nobody had played your nation for as long as you choose, for its army alone: no nation fades in the Forbidden Reach. A day passes for your bases at once, and another at each press: see it on the Cities page. It lasts a day of the Reach, or until you choose that you play it again. An army that leaves does not come back.',solo:true,stages:true},
   {k:'pact',n:'Offer me a pact',d:'The computer nation you choose offers you a treaty: a non-aggression pact, unless you choose another kind. Answer it on the Diplomacy page, under Treaties.',kinds:true}];
 /* how far the army fades (functions/ca-quit-core.js QUIT_STAGES) */
@@ -49,6 +50,7 @@ function frsDone(k,r,x){
   if(k==='basesiege')return `Your division besieges ${r&&r.nm||'a base'} of ${nm}${r&&r.war?', which declared war first':''}. The final storm comes in two minutes.`;
   if(k==='cease')return `${nm} offers you a ceasefire of ${r&&r.n===1?'one day':(r&&r.n||2)+' days'}. You can take it until ${peaceWhen(r&&r.x||Date.now(),Date.now())}, on its page.`;
   if(k==='peace')return r&&r.again?`${nm}’s offer of peace stands already. Answer it in the war channel, or on its page.`:`${nm} offers you peace. Answer it in the war channel, or on its page.`;
+  if(k==='ask')return r&&r.again?`${nm}’s request stands already. Answer it in the War Room, under Passage.`:`${nm} asks to cross your land. Answer it in the War Room, under Passage, before ${peaceWhen(r&&r.x||Date.now(),Date.now())}.`;
   if(k==='fade')return r&&r.st==='active'?'You command your army again. Its morale goes by the life at your bases from now on.':r&&r.st==='dormant'?'Your army leaves with your nation, its bases too, and its wars end.':`Your army counts as one nobody has commanded for ${({quiet:14,neglect:25,unrest:35})[r&&r.st]||14} days. A day passes for your bases now: see the Cities page.`;
   if(k==='pact')return r&&r.again?`${nm}’s offer waits for your answer on the Diplomacy page, under Treaties.`:`${nm} offers you ${tyA(r&&r.k||'nap')}. Answer it on the Diplomacy page, under Treaties.`;
   return 'Done.';
@@ -59,6 +61,7 @@ async function frsRun(k){
   const d={op:'frScenario',s:k,...(x?{npc:x.id}:{})};if(sc.stages)d.st=FRS_ST[FRSC.st]?FRSC.st:'quiet';
   if(k==='siege'){const c=cellOf(S.nation.loc);if(c<0){FRSC.msg[k]='Your capital is not on the map yet.';FRSC.err[k]=true;render();return null;}d.c=c;}
   if(k==='basesiege'){const c=cbgSceneHex(x.id);if(c<0){FRSC.msg[k]=cabMine().length?`${x.name} has no land for a base.`:'Found a military base first, on the Cities page. It comes with a division.';FRSC.err[k]=true;render();return null;}d.c=c;}
+  if(k==='ask'){const T=territory(),i=T.byId[myId()],hx=[];for(let c=0;c<MAP.N&&hx.length<4;c++)if(T.owner[c]===i&&MAP_T0[c]>0&&c!==cellOf(S.nation.loc))hx.push(c);if(!hx.length){FRSC.msg[k]='Your nation has no land that an army could cross yet.';FRSC.err[k]=true;render();return null;}d.hx=hx;}
   if(sc.kinds)d.k=TY_K[FRSC.k]?FRSC.k:'nap';
   FRSC.busy=k;FRSC.msg[k]='';FRSC.err[k]=false;render();
   try{const r=(await alReq(d))||{};FRSC.msg[k]=frsDone(k,r,x);FRSC.err[k]=false;toast(FRSC.msg[k]);

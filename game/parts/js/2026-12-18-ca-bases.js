@@ -348,7 +348,7 @@ async function cabFound(c){
    payment's id). A payment set aside before that paid for nothing goes to this price when it covers it; one that does not
    goes back to the stock first, and the price is set aside anew. Refused: the payment goes back. With no answer it may
    have paid: the bases read settle it (cabSettle), and if none has its id it stays set aside for the next price.
-   → the server's answer (with base, a readiness raise's rd, #802, an alert's al or a drill's dl), or null once say() has said why. CAB.busy is set
+   → the server's answer (with base, a readiness raise's rd, #802, an alert's al, a drill's dl or a request for passage, ask), or null once say() has said why. CAB.busy is set
    by the caller and cleared here */
 async function cabPaid(price,ask,say,fail){
   let was=cabLeft();if(was&&!cabCovers(was.r,price)){cabPayDo('rel',was.id);was=null;}
@@ -359,7 +359,7 @@ async function cabPaid(price,ask,say,fail){
   try{const api=await window.claude.use('civic');r=await ask(d=>api.request(Object.assign(d,{pay})));}
   catch(e){CAB.busy=false;if(e&&e.details&&e.details.code)cabPayDo('rel',pay);else cabSettleSoon();say((e&&e.message)||fail);return null;}
   CAB.busy=false;
-  if(!r||!r.ok||!(r.base||r.rd||r.al||r.dl)){cabSettleSoon();say(fail);return null;}
+  if(!r||!r.ok||!(r.base||r.rd||r.al||r.dl||r.ask)){cabSettleSoon();say(fail);return null;}
   cabPayDo('drop',pay);return r;
 }
 /* raising a base a level: its price set aside and saved, then the server starts the upgrade (op caBaseUp), and the

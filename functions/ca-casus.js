@@ -48,6 +48,7 @@ import { rcPactUntil } from './recruit-rules.js';
 import { csgCityAt, num, shielded, warOf } from './war-rules.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
+import { askLive, askWarDue } from './ca-ask-due.js';
 import { CASUS_KIND, CASUS_LEVER, casusList, casusOf, casusOpen, casusRef, casusSet, dealRef, isNpc } from './ca-casus-due.js';
 import { CASUS_ANSWER, casusAnswerOp } from './ca-casus-settle.js';
 import { warBegin, truceUntil } from './ca-war.js';
@@ -157,6 +158,8 @@ export async function casusFromNpc(tx, db, { x, uid, name, reg, parts, cfg, war 
   /* on leave nobody begins a war with it, a computer nation neither (#852) */
   const pub = await tx.get(publicRef(db, uid)), until = lvUntil(pub.exists ? pub.get('lv') : 0, now);
   if (until) throw refuse('ca_cas_away', { until });
+  /* a war ends what one of the two asked the other, or let it (#927) */
+  const asks = war || bare ? await askLive(tx, db, reg, [[x.id, uid]]) : new Set();
   const ms = t => regionMs(reg, t), T = bare ? casNdTimes(cfg.vals, now, ms) : casTimes(cfg.vals, now, ms, war ? 'gone' : 'away'), id = casusId();
   if (!T) throw refuse(bare ? 'ca_und_unset' : 'ca_cas_unset');
   const c = { reg, p: casPair(uid, x.id), u: x.id, un: text(x.name), d: uid, dn: text(name), ...(bare ? { nd: true, r: '', m: [] } : { r: 'border', m: [{ k: 'tribute', n: 14 }, { k: 'pay', n: 10 }, { k: 'sorry' }] }), at: now, ...T,
@@ -165,6 +168,7 @@ export async function casusFromNpc(tx, db, { x, uid, name, reg, parts, cfg, war 
   casusSet(tx, db, id, c, now);
   chanOpen(tx, db, { ...c, id }, { reg, parts, now });
   if (war) chanWar(tx, db, { ...c, id }, { by: x.id, reg, parts, at: now, now });
+  if (asks.size) dueAdd(tx, db, { reg, parts, now, ...askWarDue(x.id, uid, now) });
   if (war || bare) warBegin(tx, db, { c: { ...c, id }, t: now, was, reg, vals: cfg.vals, now, add: e => dueAdd(tx, db, { reg, parts, now, ...e }), drop: x => dueDrop(tx, db, x) });
   return { id, casus: { ...c, id } };
 }

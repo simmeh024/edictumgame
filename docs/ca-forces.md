@@ -59,6 +59,7 @@ army record with its mark `np`.
 | a spy's file | `dv` (how many divisions) and `st` (how strong together), each as a range, and `md` (the models seen), [ca-spies.md](ca-spies.md) (#853) | the spy's nation: `caForces/{uid}/spy/{nation}` |
 | a battle's report | its own side whole; of the enemy the division's number and type, the models that came and its losses by branch as a range, [ca-battle-report.md](ca-battle-report.md) (#834) | each side's nation: `caForces/{uid}/rep/{battle}` |
 | a warning | the hex troops are coming to, when, and whose they are: what its level of warning tells and no more, [ca-warnings.md](ca-warnings.md) (#856) | the nation they are coming to: `caForces/{uid}/wrn/{march}` |
+| a request for passage | what was asked, offered and answered, without whom the host told; an ally that was told: who asked whom, for which hexes, and against whom if that was said ([ca-passage.md](ca-passage.md), #927) | each of the two: `caForces/{uid}/ask/{the other}`; the ally: `caForces/{uid}/ask/t-{request}` |
 | a war channel's line | what its kind lists and no more, its own version for each side where the two know different things, [ca-channel.md](ca-channel.md) (#847) | each nation that hears it: `caForces/{uid}/chl/{id}`, its channel `caForces/{uid}/chn/{casus belli}` |
 
 - **A base, as everyone sees it:** `{id, hex, lv, nm?, air?, sea?}`. That is where it is, its level, its name (#797:

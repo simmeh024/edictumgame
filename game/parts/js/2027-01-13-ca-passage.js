@@ -10,18 +10,20 @@ const CPA={all:new Map(),off:null,key:'',err:'',reads:0,t:0};
 /* how long the notices keep the line once they have gone */
 const CPA_KEEP=3*864e5;
 const cpaHere=()=>caHere('ca1')&&!OBS&&!PV&&!!S.nation;
-const cpaName=p=>casName(p.f,'A friendly nation');
+const cpaName=p=>casName(p.f,p.gr?'A nation':'A friendly nation');
+/* gr: it is no friend, and this nation let it over its land (#927, 2027-01-15-ca-ask.js) */
+const cpaAs=p=>p.gr?'as you let them':'as your friends';
 /* those on its land now, the first to leave first */
 const cpaNow=now=>[...CPA.all.values()].filter(p=>p.a<=now&&p.x>now).sort((a,b)=>a.x-b.x||(a.f<b.f?-1:1));
 NOTIF_SOURCES.push((n,now)=>{
   if(!n||n!==S.nation||!cpaHere())return [];const t=now||Date.now();
   return [...CPA.all.values()].filter(p=>p.a<=t&&p.x>t-CPA_KEEP).map(p=>({t:p.a,k:'war',kl:'War office',read:true,go:'map',
-    txt:p.x>t?`Troops of ${cpaName(p)} are passing through your land, as your friends, until ${peaceWhen(p.x,t)}.`:`Troops of ${cpaName(p)} passed through your land, as your friends.`}));
+    txt:p.x>t?`Troops of ${cpaName(p)} are passing through your land, ${cpaAs(p)}, until ${peaceWhen(p.x,t)}.`:`Troops of ${cpaName(p)} passed through your land, ${cpaAs(p)}.`}));
 });
 /* under the map: while nothing is chosen, or a hex of its own is */
 MAP_PANEL.push(ctx=>{
   if(S.mpMode||!cpaHere()||!CPA.all.size||(ctx&&ctx.sel!=null))return '';const now=Date.now(),l=cpaNow(now);if(!l.length)return '';
-  return `<p class="hint" data-ca="ca1">${esc(list(l.slice(0,3).map(p=>`Troops of ${cpaName(p)} are passing through your land until ${peaceWhen(p.x,now)}`)))}${l.length>3?', and others with them':''}. Friends never fight, take a hex or stop on it.</p>`;
+  return `<p class="hint" data-ca="ca1">${esc(list(l.slice(0,3).map(p=>`Troops of ${cpaName(p)} are passing through your land until ${peaceWhen(p.x,now)}`)))}${l.length>3?', and others with them':''}. ${l.some(p=>p.gr)?'They':'Friends'} never fight, take a hex or stop on it.</p>`;
 });
 /* drawn again when the next of them leaves */
 function cpaTick(){clearTimeout(CPA.t);const now=Date.now(),l=cpaNow(now);if(!l.length)return;

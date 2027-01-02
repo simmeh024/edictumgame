@@ -29,7 +29,7 @@ function page({ marches = [], army = { D1: { b: 'B1', n: 1 }, D2: { b: 'B1', n: 
   const clock = t => { const d = new Date(t).toISOString(); return d.slice(11, 16); };
   const G = { S: { nation: {} }, caPzClock: (pu, t) => pauseClock(pu, t), CMR: P.CMR, CDV: P.CDV, CAB: P.CAB, MAP, HEX_W, MAP_FONT: 'serif', clamp: (v, a, b) => Math.max(a, Math.min(b, v)), esc: s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
     list: a => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]), lzMod: n => (n === 'camarchcore' ? core : n === 'cadivcore' ? divs : null), mapTW: (g, t) => t.length * (Number(/(\d+)px/.exec(g.font)[1]) * 0.55),
-    fmtDur: ms => Math.ceil(ms / MIN) + ' min', peaceWhen: t => clock(t), placePhrase: c => text('in the hills, hex ' + c), taken: (T, c) => taken(c), flag: () => '#123456', bold: () => 1, big: () => 1 };
+    fmtDur: ms => Math.ceil(ms / MIN) + ' min', peaceWhen: t => clock(t), placePhrase: c => text('in the hills, hex ' + c), nameOf: u => 'Nation ' + u, taken: (T, c) => taken(c), flag: () => '#123456', bold: () => 1, big: () => 1 };
   const box = { window: {}, Date: { now: () => P.now }, Map, Set, Math, Number, Array, Object, Infinity, String };
   vm.runInNewContext(read('game/lazy/camarchmap.js'), box);
   P.m = box.window.EdictumLazy.camarchmap(G);
@@ -86,6 +86,17 @@ test('the way home: back over the hexes it came by, from where it turned', () =>
     assert.deepEqual(J(page({ marches: [m] }).m.state().ways), [], JSON.stringify(m).slice(0, 90));
   /* called back on the page, before the server's record of it is here */
   assert.equal(page({ marches: [march('m1', 'D1', h, { st: 'back', hm: T0 + 25 * MIN })] }).m.state().ways[0].k, 'hm');
+});
+
+test('off land it was let over, once that is over (#927): back to the last hex it may stand on, and no further', () => {
+  /* turned after 25 minutes, two and a half hexes out, for hex 1 of its way: 15 minutes back */
+  const h = row(10, 5, 9), clear = more => march('m1', 'D1', h, { g: 'oofff', st: 'back', cb: 'pass', bk: T0 + 25 * MIN, hm: T0 + 40 * MIN, sb: 1, ...more }), P = page({ marches: [clear()] }), w = P.m.state().ways[0];
+  assert.deepEqual([w.k, w.clr, w.from, w.to, w.end, w.pts.length], ['hm', true, h[3], h[1], T0 + 40 * MIN, 3]); for (const [t, u] of [[25, 0], [27.5, 0.5], [30, 1], [40, 2], [99, 2]]) assert.ok(near(w.u(T0 + t * MIN), u), `${t} min: ${w.u(T0 + t * MIN)}`);
+  assert.match(P.m.panel({}), /is leaving the land it was let over, for a hex in the hills, hex \d+: there at 08:40/); assert.doesNotMatch(P.m.panel({}), /on its way home/); assert.match(P.m.tip(h[1]), /arrives here at/);
+  /* one that had marched on from the field goes no straight line to its base */
+  const on = page({ marches: [clear({ hb: 30 * MIN })] }).m.state().ways[0]; assert.deepEqual([on.to, on.pts.length], [h[1], 3]);
+  /* on its way, the map says who let it through, and who is a friend */
+  const via = page({ marches: [march('m1', 'D1', h, { g: 'offfo', fr: [{ u: 'nC', i: 1, j: 1, gr: 'r1' }, { u: 'nD', i: 2, j: 3 }] })] }); assert.match(via.m.panel({}), /through the land of [^.]*, as a friend\. It passes through the land of [^.]*, as you were let\./);
 });
 
 test('marches on one road run side by side, whichever way they go', () => {

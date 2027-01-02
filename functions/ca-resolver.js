@@ -52,6 +52,7 @@ import { TELL_KIND } from './ca-tell-core.js';
 import { TELL_DUE, warnTell } from './ca-warn-tell.js';
 import { HALT_DUE } from './ca-halt-due.js';
 import { PASS_DUE } from './ca-pass.js';
+import { ASK_DUE } from './ca-ask-due.js';
 import { PACT_DUE, pactAfter } from './ca-pact-due.js';
 import { PACT_KIND } from './ca-pact.js';
 import { PAUSE_DUE, PAUSE_KIND, pauseHolds, pauseLook } from './ca-pause-due.js';
@@ -72,6 +73,7 @@ export const RES_KINDS = Object.freeze({
   warn: WARN_DUE,                                      /* 1f-01: a march is looked at, and its target warned (functions/ca-warn-due.js) */
   tell: TELL_DUE,                                      /* 1f-04: a warning held back is told, or the gathered letter goes (functions/ca-warn-tell.js) */
   pass: PASS_DUE,                                      /* 1d-15: a march comes onto friendly land, and its host hears of it (functions/ca-pass.js) */
+  ask: ASK_DUE,                                        /* 1d-17: a passage is over, or a request for one (functions/ca-ask-due.js) */
   baseUp: BASE_UP_DUE,                                 /* 1b-03: a base's upgrade is done (functions/ca-base-levels.js) */
   bldUp: BLD_UP_DUE,                                   /* 1b-04: a base building is done (functions/ca-base-bld.js) */
   ground: MARCH_GROUND_DUE,                            /* 1d-01: the ground changed, so marches on the way are timed again */

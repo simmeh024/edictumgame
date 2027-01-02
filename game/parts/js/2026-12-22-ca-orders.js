@@ -21,7 +21,9 @@ LZ_API.caordercore=()=>({});
 const corCost=P=>cabCost(P).replace(/(^| )(\d{4,})/g,(m,a,d)=>a+Number(d).toLocaleString('en-GB'));
 LZ_API.caorders=()=>({S,COR,CAB,CAB_LV,esc,list,render,toast,fmtWait,caCfg,caHere,regMs,cabMine,cabActs,corCost,cabSaved,stockNow,rareNow,num0,lzMod,corEsc,corPay,corTake,corDue,cmpOrderWarn});
 const COR_ID=/^co[A-Za-z0-9]{10}$/,COR_RES=['iron','oil','goods'],COR_BACK=40;
-function corClean(r){if(!r||typeof r!=='object')return null;const o={};for(const k of COR_RES.concat('gold')){const v=Number(r[k]);if(Number.isFinite(v)&&v>0&&v<=WH_RECORD_MAX)o[k]=Math.round(v);}return Object.keys(o).length?o:null;}
+/* what may come back into the stock: what an offer for passage holds too (#927) */
+const COR_ALL=['food','timber',...COR_RES];
+function corClean(r,l=COR_RES){if(!r||typeof r!=='object')return null;const o={};for(const k of l.concat('gold')){const v=Number(r[k]);if(Number.isFinite(v)&&v>0&&v<=WH_RECORD_MAX)o[k]=Math.round(v);}return Object.keys(o).length?o:null;}
 /* a purse in the saved record: a payment set aside under its id (field esc, {id, r, t}, ids as ID), and the ids whose
    materials are back in the stock (field got, ids as BK). The orders' here, the refits' in 2026-12-23-ca-refits.js */
 const corHeld=(n,esc,ID)=>{const e=n&&n[esc];return e&&typeof e==='object'&&typeof e.id==='string'&&ID.test(e.id)&&e.r&&typeof e.r==='object'?e:null;};
@@ -33,7 +35,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
   if(!n||n.npc||!n.name)return [];const J=n[step];delete n[step];if(!J||typeof J!=='object')return [];now=now||Date.now();
   let st=null;const S0=()=>st||(st=stockNow(n,now)),e=corHeld(n,esc,ID),au=()=>n.au&&Number.isFinite(n.au.v)?n.au.v:0;
   /* in full. The most a stock may hold when it is read again (n.whPeak) goes up with it where it passes the limit */
-  const back=r=>{const s=S0();for(const k of COR_RES)if(r[k]>0){s[k]=num0(s[k])+r[k];if(s[k]>stockCap(n,now))n.whPeak=Math.min(WH_RECORD_MAX,Math.max(num0(n.whPeak),Math.ceil(s[k])));}
+  const back=r=>{const s=S0();for(const k of COR_ALL)if(r[k]>0){s[k]=num0(s[k])+r[k];if(s[k]>stockCap(n,now))n.whPeak=Math.min(WH_RECORD_MAX,Math.max(num0(n.whPeak),Math.ceil(s[k])));}
     if(r.gold>0)n.au={v:Math.min(GD_MAX_V,au()+r.gold),t:n.au&&n.au.t||now};};
   if(J.pk&&!e&&typeof J.pk.id==='string'&&ID.test(J.pk.id)){const r=corClean(J.pk.r),s=S0();
     if(r&&COR_RES.every(k=>num0(s[k])+1e-6>=(r[k]||0))&&au()+1e-6>=(r.gold||0)){for(const k of COR_RES)if(r[k])s[k]=num0(s[k])-r[k];
@@ -41,7 +43,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
   if(J.rel&&e&&e.id===J.rel){back(e.r);delete n[esc];}
   if(J.drop&&e&&e.id===J.drop)delete n[esc];
   if(J.back&&Array.isArray(J.back.o)){let got=Array.isArray(n[got0])?n[got0]:[];const open=Array.isArray(J.back.open)?J.back.open:[];
-    for(const o of J.back.o){const r=o&&corClean(o.r);if(!r||!BK.test(o.id)||got.includes(o.id))continue;back(r);got=got.concat(o.id);}
+    for(const o of J.back.o){const r=o&&corClean(o.r,COR_ALL);if(!r||!BK.test(o.id)||got.includes(o.id))continue;back(r);got=got.concat(o.id);}
     /* one still open stays listed, however many came after it: it would be taken in again */
     n[got0]=got.filter((id,i)=>i>=got.length-COR_BACK||open.includes(id));}
   if(st){n.stock=roundStock(st);n.stockAt=now;}

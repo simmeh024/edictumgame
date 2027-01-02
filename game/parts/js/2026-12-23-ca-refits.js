@@ -28,15 +28,19 @@ const crfEsc=n=>corHeld(n,'cfe',CRF_ID),crfGot=n=>Array.isArray(n&&n.cfb)?n.cfb:
 function crfPay(k,v){const n=clone(S.nation);n._cf={[k]:v};commit(n);}
 /* the nation's own game, its save read, where refits are on */
 const crfMine=()=>!!(S.nation&&S.uid&&S.mode==='world'&&S.ownIn&&CDV.army&&cabActs()&&caHere('ca1'));
-/* what refits called off give back, into the stock: once each. A commit that did not go through is tried again a few
-   seconds later. → what came back, or null */
+/* what comes back into the stock, once each by its id: what refits called off give back, and what other parts add here, each
+   with a line of its own (say; an offer for passage: 2027-01-15-ca-ask.js). One that gives null has not been read yet: nothing is
+   taken until it is, as an id that nobody names any more is forgotten, and would be taken again. */
+const CRF_BACKS=[()=>Array.isArray(CDV.army.rfo)?CDV.army.rfo:[]];
+/* A commit that did not go through is tried again a few seconds later. → what came back, or null */
 function crfTake(){
-  if(!crfMine())return null;const now=Date.now(),all=(Array.isArray(CDV.army.rfo)?CDV.army.rfo:[]).filter(x=>x&&CRF_ONE.test(x.id)),due=all.filter(x=>corClean(x.r)&&!crfGot(S.nation).includes(x.id));
+  if(!crfMine())return null;const l=CRF_BACKS.map(f=>f());if(l.includes(null))return null;
+  const now=Date.now(),all=l.flat().filter(x=>x&&CRF_ONE.test(x.id)),due=all.filter(x=>corClean(x.r,COR_ALL)&&!crfGot(S.nation).includes(x.id));
   if(!due.length||now-CRF.took<3000)return null;
   crfPay('back',{o:due.map(x=>({id:x.id,r:x.r})),open:all.map(x=>x.id)});
   if(!due.every(x=>crfGot(S.nation).includes(x.id))){CRF.took=now;return null;}
-  const sum={};for(const x of due)for(const [k,v] of Object.entries(corClean(x.r)))sum[k]=(sum[k]||0)+v;
-  toast(`Back in your stock: ${corCost(sum)}.`);return sum;
+  const sum={},own={};for(const x of due){const r=corClean(x.r,COR_ALL);for(const [k,v] of Object.entries(r)){sum[k]=(sum[k]||0)+v;if(!x.say)own[k]=(own[k]||0)+v;}if(x.say)toast(x.say(corCost(r)));}
+  if(Object.keys(own).length)toast(`Back in your stock: ${corCost(own)}.`);return sum;
 }
 /* every refit of the army record */
 const crfAll=()=>{const A=CDV.army||{};return [...Object.values(A.div||{}).map(d=>d&&d.s),...Object.values(A.rs||{})].flatMap(l=>Array.isArray(l)?l:[]).map(sl=>sl&&sl.rf).filter(r=>r&&Number.isFinite(r.s)&&r.ms>0);};

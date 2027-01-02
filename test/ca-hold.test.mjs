@@ -288,6 +288,13 @@ function card({ mr, m, s = [slot(RIFLE, 60)], supply = 0.25, base = 5000, acts =
 }
 const field = (more = {}) => ({ id: 'm1', reg: REG, div: 'D1', h: [5000, 5001, 5002], g: 'ooe', at: [0, 1, 2], end: 2, st: 'in', k: 'at', hd: true, w: true, ...more });
 
+test('the card of a division whose passage is over (#927): it leaves that land, or was called back before it came to it', () => {
+  const at = Date.now(), say = more => { const W = card({ mr: 'm1', m: field({ g: 'ofo', hd: false, k: 'mv', cb: 'pass', ...more }) }); return W.ui.section().replace(/<[^>]+>/g, ''); };
+  assert.match(say({ st: 'go', at: [at - 1e6, at - 5e5, at + 6e5], end: at + 6e5 }), /Its passage is over, so it leaves that land for a hex in the hills, hex 5002: there in 10 min\. It fights nobody on the way\./);
+  const back = say({ st: 'back', sb: 0, hm: at + 6e5 }); assert.match(back, /Its passage is over, so it leaves that land for a hex in the hills, hex 5000: there in 10 min\./); assert.doesNotMatch(back, /On its way home|Order home/);
+  assert.match(say({ st: 'back', hm: at + 6e5 }), /Called back: the passage it was to go by is over\. On its way home: there in 10 min\./); assert.match(say({ st: 'stop', sc: 0 }), /Stopped on a hex in the hills, hex 5000\. It can march on from there\./);
+});
+
 test('the division’s card: where it is, in supply or out of it with what that costs, and Order home', async () => {
   const home = card().ui.section();
   assert.match(home, /<p class="cdv-sup"><b>Supply<\/b> <span class="chip">In supply<\/span> <span class="hint">reaches and defends hexes up to 12 from its base<\/span><\/p>/);

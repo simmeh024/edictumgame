@@ -70,6 +70,8 @@ test('around closed land: the shortest way that is open, whose land the straight
   const wall = (top, mid) => Array.from({ length: ROWS }, (_, r) => 'oooo' + (r === 0 ? top : mid) + 'oooo');
   const round = plan(wall('o', 'Z'), { Z: 'zatra' }); assert.ok(round.w.h.includes(cell(0, 4)) && !round.w.g.includes('e')); assert.deepEqual(round.ask.over, ['zatra']);
   const straight = plan(wall('o', 'o'), {}).w; assert.ok(round.w.ms > straight.ms); assert.equal(round.ask.more, round.w.ms - round.ask.ms); assert.ok(round.ask.ms <= plan(wall('e', 'e'), {}).w.ms);
+  /* and which hexes of it: what passage is asked for (#927) */
+  const gap = round.ask.hx.zatra; assert.deepEqual(Object.keys(round.ask.hx), ['zatra']); assert.equal(gap.length, 1); assert.equal(gap[0] % COLS, 4);
   const none = plan(wall('Z', 'Z'), { Z: 'zatra' }); assert.equal(none.w, null); assert.deepEqual([none.ask.over, none.ask.more], [['zatra'], null]);
   const friend = plan(wall('Z', 'f'), { Z: 'zatra' }); assert.equal(friend.w.g.replace(/o/g, ''), 'f'); assert.equal(friend.ask, null, 'nothing is gained by a war'); assert.equal(friend.w.ms, straight.ms, 'at normal speed');
   /* closed land nothing can be done about, and land that is not in the way */
@@ -196,6 +198,8 @@ test('the host sees one quiet line while they pass, and that they did for three 
   assert.equal(V.under({}), '<p class="hint" data-ca="ca1">Troops of Ardent are passing through your land until T20. Friends never fight, take a hex or stop on it.</p>'); assert.equal(V.under({ sel: 'nA' }), '', 'nothing beside another nation'); assert.ok(V.box.timer > 0 && V.box.timer <= 36e5);
   assert.equal(V.notes(now + 30 * MIN)[0].txt, 'Troops of Ardent passed through your land, as your friends.'); assert.deepEqual(V.notes(now + 4 * 864e5), []);
   for (const o of [{ here: false }, { obs: true }]) { const D = page({ now, lines: { nA: l('nA', now - 1, now + MIN) }, ...o }); assert.deepEqual([D.listens.length, D.notes(), D.under({})], [0, [], '']); }
+  /* of one it let over its land, and that is no friend (#927) */
+  const G = page({ now, lines: { nA: l('nA', now - 5 * MIN, now + 20 * MIN, { gr: true }) } }); assert.equal(G.notes()[0].txt, 'Troops of Ardent are passing through your land, as you let them, until T20.'); assert.match(G.under({}), /until T20\. They never fight, take a hex or stop on it\.<\/p>$/);
   /* off again: no longer followed, and nothing kept */
   V.box.caHere = () => false; V.box.shell(); assert.equal(V.listens[0].off, true); assert.equal(V.box.CPA.all.size, 0);
   assert.ok(read('docs/initium-maxima/listeners.md').includes('| ca.passing | ca |'));

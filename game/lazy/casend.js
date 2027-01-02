@@ -7,14 +7,15 @@
      as this nation knows them; and the order to set out;
    - the player's own land, or a hex a division of theirs holds in the field: the divisions that can move there, once opened.
    Every way goes through friendly land, and round the land of anyone else (#925). Where that land lies in the way, the list says
-   whose it is and how much longer the way round takes, and asks whether to go to war with that nation too.
+   whose it is and how much longer the way round takes, and asks whether to go to war with that nation too, or to ask it for
+   passage (#927). Land a nation let this one over is open hex by hex, to a division that is off it in time.
    The odds and the Best choice are the server's (op caOdds, functions/ca-odds.js): nothing here works them out. The way, its
    time and its ground are worked out here, by the server's own rules (camarchcore marchRoute), and sent with the order (op
    caMarch), which the server judges again.
    The part that hooks it in is game/parts/js/2026-12-26-ca-send.js, and G is what it lends this file. */
 (window.EdictumLazy || (window.EdictumLazy = {})).casend = function (G) {
   'use strict';
-  const { S, CSN, caPzOn, caPzSay, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, rel, peaceWhen, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, ccfHold, ccfWaitSay, cmrDue, updateMapPanel, redrawMaps, tunnels, alSame, warCan, warToo } = G;
+  const { S, CSN, caPzOn, caPzSay, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, rel, peaceWhen, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, ccfHold, ccfWaitSay, cmrDue, updateMapPanel, redrawMaps, tunnels, alSame, warCan, warToo, lets, askMay, askSig, askRoom } = G;
   const X = () => lzMod('camarchcore'), K = () => lzMod('cadivcore'), R = () => lzMod('careadycore'), U = () => lzMod('cadivs');
   const fin = x => typeof x === 'number' && Number.isFinite(x);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -45,18 +46,21 @@
      → {ground: c → the letter of its ground, as marchRoute asks for it, ask: way → passAsk's answer for it, of nations a war can be
      declared on, same: whether the war boxes it looked in still say what they said} */
   function ways(T, foe, H, now) {
-    const C = X(), me = myId(), P = tunnels(now), at = id => T.list[T.byId[id]], shut = new Map(), box = new Map();
-    const kind = C.passMap({ me, held: H, ownerOf: c => (T.owner[c] >= 0 ? T.list[T.owner[c]].id : ''), of: id => { const x = at(id); return C.passOf({ war: id === foe || warWith(id).war, open: canBe(x) && (id === foe || passes(id, now)), friend: friend(x) }); } });
+    const C = X(), me = myId(), P = tunnels(now), at = id => T.list[T.byId[id]], shut = new Map(), box = new Map(), L = lets(now);
+    /* a nation that let this one over some of its land (#927): those hexes alone, and only while the two are at no war */
+    const some = (id, x) => (L.has(id) && id !== foe && !warWith(id).war && !friend(x) ? c => C.passOf({ grant: L.get(id).hx.has(c) }) : null);
+    const kind = C.passMap({ me, held: H, ownerOf: c => (T.owner[c] >= 0 ? T.list[T.owner[c]].id : ''), of: id => { const x = at(id); return some(id, x) || C.passOf({ war: id === foe || warWith(id).war, open: canBe(x) && (id === foe || passes(id, now)), friend: friend(x) }); } });
     /* closed land a war might open. Only of the nations the way turns out to cross is the war box itself read: that can ask the
        server how strong they are (#839). One with no way to declare war in it is as closed as the sea, and the way is looked for
        again. null: the box is still being fetched */
-    const may = id => { if (!shut.has(id)) { const x = at(id), w = warWith(id); shut.set(id, canBe(x) && !w.war && !(w.truceUntil > now)); } return shut.get(id); };
-    const can = id => { if (!box.has(id)) { box.set(id, warCan(at(id))); if (!box.get(id)) shut.set(id, false); } return !!box.get(id); };
+    const may = id => { if (!shut.has(id)) { const x = at(id), w = warWith(id); shut.set(id, !!askMay(id, now).k || (canBe(x) && !w.war && !(w.truceUntil > now))); } return shut.get(id); };
+    const can = id => { const ask = !!askMay(id, now).k; if (!box.has(id)) { box.set(id, warCan(at(id))); if (!box.get(id) && !ask) shut.set(id, false); } return !!box.get(id) || ask; };
     const shutOf = c => { if (!(MAP_T0[c] > 0) || kind(c) !== 'shut') return ''; const id = T.list[T.owner[c]].id; return may(id) ? id : ''; };
     return {
-      ask: way => { for (let i = 0; i < TRIES; i++) { const a = C.passAsk(way.q, way.w, shutOf); if (!a || a.over.map(can).every(Boolean)) return a; } return null; },
+      ask: way => { for (let i = 0; i < TRIES; i++) { const a = C.passAsk(way.q, way.w, shutOf); if (!a) return a; if (a.over.map(can).every(Boolean)) return { ...a, war: a.over.filter(id => !!box.get(id)) }; } return null; },
       same: () => [...box].every(([id, v]) => v !== null && warCan(at(id)) === v),
       ground: c => { if (P.has(c)) return 't'; const k = kind(c), l = C.PASS_KINDS[k]; return k === 'free' ? (MAP.T[c] === 1 ? 's' : '') : (l === 'e' || l === 'f') && !(MAP_T0[c] > 0) ? '' : l; },
+      lent: c => kind(c) === 'grant', till: L,
     };
   }
 
@@ -65,8 +69,20 @@
      tenth of its time */
   const ASKS = 3, LONGER = 0.1, TRIES = 4;
   let memo = null;
-  /* → {rows: [{id, d, m, base, w, sea, sup, ask, via}], away, far, asks}: w the way (marchRoute's), sea: it crosses water, via: the
-     friendly nations it passes through, ask: the closed land it goes round (passAsk's), away: the divisions on their way somewhere,
+  /* the quickest way for q. A way over land this nation was let over (#927) is taken only by a division that is off it in time: for one
+     that is not, that land is closed, and the way is looked for again. → {q, w, late: [the nations whose land it would leave too late]} */
+  function route(T, W, q, now) {
+    const C = X(), late = [], own = c => T.list[T.owner[c]].id;
+    for (;;) {
+      const s = late.slice(), g = s.length ? { ...q, groundOf: c => (W.lent(c) && s.includes(own(c)) ? '' : q.groundOf(c)) } : q, w = C.marchRoute(g);
+      const at = w && W.till.size && w.h.some(W.lent) ? C.marchTimes(w.g, q.p, now, q.scale) : null, i = at ? w.h.findIndex((c, k) => w.g[k] === 'f' && W.lent(c) && at[k + 1] > W.till.get(own(c)).x) : -1;
+      if (i < 0) return { q: g, w, late };
+      late.push(own(w.h[i]));
+    }
+  }
+  /* → {rows: [{id, d, m, base, w, sea, sup, ask, via, let, late}], away, far, late, asks}: w the way (marchRoute's), sea: it crosses water,
+     via: the friendly nations it passes through, let: those that let it, late: those it would leave too late (of all that have no way, in
+     late beside rows), ask: the closed land it goes round (passAsk's), away: the divisions on their way somewhere,
      far: those with no way there, asks: the closed land worth a question, one for each nation or nations, the dearest first. The
      soonest there first */
   function choices(T, c, foe) {
@@ -74,7 +90,7 @@
     const key = [T, c, foe, CDV.army, CDV.head, CMR.all, CAB.mine, rapid, Math.floor(now / 60000), warKey(T)];
     if (memo && memo.key.every((v, i) => v === key[i]) && memo.same()) return memo.v;
     const C = X(), L = U().layout(), cfg = C.marchCfg(k => caCfg(k)), H = holds(), W = ways(T, foe, H, now), kept = new Map(), rows = [];
-    let away = 0, far = 0;
+    let away = 0, far = 0; const gone = new Set();
     for (const [id, D] of Object.entries(L.divs)) {
       const d = { ...D, id };
       const p = C.marchPace(d.s, C.CAT, cfg, rapid);
@@ -84,10 +100,10 @@
       if (d.mr && from < 0) { away++; continue; }
       if (from < 0 || from === c) continue;
       const k = from + '|' + p.sp;
-      if (!kept.has(k)) { const q = { from, to: c, cols: MAP.COLS, rows: MAP.N / MAP.COLS, groundOf: W.ground, p, cfg, scale: ms => regMs(ms), ...(foe ? { last: C.MARCH_HOLD } : {}) }; kept.set(k, { q, w: C.marchRoute(q), ask: null }); }
+      if (!kept.has(k)) { const q = { from, to: c, cols: MAP.COLS, rows: MAP.N / MAP.COLS, groundOf: W.ground, p, cfg, scale: ms => regMs(ms), ...(foe ? { last: C.MARCH_HOLD } : {}) }; kept.set(k, { ...route(T, W, q, now), ask: null }); }
       const way = kept.get(k), w = way.w;
-      if (!w) { far++; continue; }
-      rows.push({ id, d, m, base, w, way, via: [...new Set(w.h.filter((_, i) => w.g[i] === 'f').map(h => T.list[T.owner[h]].id))], sea: C.marchSea(w.g), sup: C.marchSupply(base ? base.c : null, c, C.marchUnits(d.s, C.CAT), MAP.COLS, cfg) });
+      if (!w) { far++; for (const u of way.late) gone.add(u); continue; }
+      rows.push({ id, d, m, base, w, way, via: [...new Set(w.h.filter((h, i) => w.g[i] === 'f' && !W.lent(h)).map(h => T.list[T.owner[h]].id))], let: [...new Set(w.h.filter(W.lent).map(h => T.list[T.owner[h]].id))], late: way.late, sea: C.marchSea(w.g), sup: C.marchSupply(base ? base.c : null, c, C.marchUnits(d.s, C.CAT), MAP.COLS, cfg) });
     }
     rows.sort((a, b) => a.w.ms - b.w.ms || a.d.n - b.d.n || (a.id < b.id ? -1 : 1));
     /* closed land in the way of the first few to be there; where none has a way, of the nearest that would have one */
@@ -98,11 +114,11 @@
       if (!way.w) break;
     }
     for (const r of rows) { r.ask = r.way.ask; delete r.way; }
-    const v = { rows, away, far, asks: [...asks.values()].sort((a, b) => b.more - a.more).slice(0, 2) };
+    const v = { rows, away, far, late: [...gone], till: W.till, asks: [...asks.values()].sort((a, b) => b.more - a.more).slice(0, 2) };
     memo = { key, v, same: W.same };
     return v;
   }
-  const warKey = T => Object.keys((S.nation && S.nation.wars) || {}).filter(id => T.byId[id] !== undefined && warWith(id).war).map(id => id + (ccfHold(id) ? '=' : '')).join(',') + '|' + T.list.filter(friend).map(x => x.id).join(',');
+  const warKey = T => askSig(Date.now()) + '|' + Object.keys((S.nation && S.nation.wars) || {}).filter(id => T.byId[id] !== undefined && warWith(id).war).map(id => id + (ccfHold(id) ? '=' : '')).join(',') + '|' + T.list.filter(friend).map(x => x.id).join(',');
   const rv = () => (CDV.army && Number.isInteger(CDV.army.rv) ? CDV.army.rv : 0);
   /* a division's readiness now, as its card shows it */
   function ready(d, now) { const Q = R(), V = U().rdVals(); return Q.rdView(V, d, U().rdModsNow(), Q.rdFast(V, U().baseOf(d)), ms => regMs(ms), now); }
@@ -143,13 +159,26 @@
   const model = m => K().CAT[m] || { name: m, branch: '' };
   const wayText = (r, now) => `${plural(r.w.h.length - 1, 'hex', 'hexes')}, there in ${fmtWait(r.w.ms)} (${peaceWhen(now + r.w.ms, now)})`;
   const names = (T, ids) => list(ids.map(id => T.list[T.byId[id]].n.name));
-  /* a way's line on land that is not its own: whose friendly land it passes through, and whose closed land it goes round */
-  const landText = (T, r) => [r.via.length ? `It passes through the land of ${names(T, r.via)}, as a friend.` : '', r.ask && r.ask.more !== null ? `It goes round the land of ${names(T, r.ask.over)}, which takes ${fmtWait(r.ask.more)} longer.` : ''].filter(Boolean).join(' ');
-  const landHTML = (T, r) => { const t = landText(T, r); return t ? `<p class="csn-w">${esc(t)}</p>` : ''; };
+  /* a way's line on land that is not its own: whose friendly land it passes through, who let it through, and whose closed land it goes round */
+  const till = (T, Z, ids, now) => list(ids.map(id => `${names(T, [id])} until ${peaceWhen((Z.till.get(id) || {}).x || now, now)}`));
+  const landText = (T, r, Z, now = Date.now()) => [r.via.length ? `It passes through the land of ${names(T, r.via)}, as a friend.` : '', r.let.length ? `It passes through land open to you: ${till(T, Z, r.let, now)}.` : '', r.late.length ? `It would not be off the land of ${names(T, r.late)} before your passage there is over, so it takes another way.` : '', r.ask && r.ask.more !== null ? `It goes round the land of ${names(T, r.ask.over)}, which takes ${fmtWait(r.ask.more)} longer.` : ''].filter(Boolean).join(' ');
+  const landHTML = (T, r, Z) => { const t = landText(T, r, Z); return t ? `<p class="csn-w">${esc(t)}</p>` : ''; };
+  /* what there is between this nation and nation id about passage (#927): a button that asks for it, or opens their room, and a word */
+  const askHTML = (T, id, hx) => {
+    const m = askMay(id, Date.now()), who = esc(names(T, [id])), by = m.t ? esc(peaceWhen(m.t, Date.now())) : '', room = t => `<button type="button" class="btn ghost small" data-csn="room" data-k="room-${esc(id)}" data-id="${esc(id)}">${t}</button>`;
+    return m.k === 'ask' && hx.length ? { b: `<button type="button" class="btn ghost small" data-csn="pass" data-k="pass-${esc(id)}" data-id="${esc(id)}">Ask ${who} for passage…</button>`, t: '' }
+      : m.k === 'wait' ? { b: room('Your request'), t: `You asked ${who} for passage. It can answer until ${by}.` } : m.k === 'mine' ? { b: room('Answer it'), t: `${who} asks you for passage. Answer that first.` }
+        : m.k === 'on' ? { b: room('Open the room'), t: m.s === 'u' ? `${who} lets you over other hexes of its land until ${by}.` : `You let ${who} over your land until ${by}. You can ask it for passage after that.` }
+          : m.k === 'no' ? { b: '', t: `${who} refused you passage. You can ask it again at ${by}.` } : m.k === 'day' ? { b: '', t: `You can ask for passage again at ${by}.` } : { b: '', t: '' };
+  };
+  /* the closed hexes of the ways asked about, for their buttons: nation → {hx, ms: the whole way's time} */
+  const over = new Map();
   /* the closed land in the way, and the question whether to go to war for it: it opens that war's own declaration, with all its
-     rules. too: there is a war on already, or one in hand */
-  const shutHTML = (T, Z, too) => Z.asks.map(a => { const who = names(T, a.over), one = a.over.length === 1;
-    return `<div class="csn-shut"><p>${esc(a.more === null ? `The way there crosses ${who}, and there is no way round. ` : `The straight way there crosses ${who}. Going round takes ${fmtWait(a.more)} longer. `)}${one ? 'Its land is' : 'Their land is'} closed to your army: you share no alliance, and you are not at war.</p><div class="row">${a.over.map(id => `<button type="button" class="btn ghost small" data-csn="too" data-k="too-${esc(id)}" data-id="${esc(id)}">Go to war with ${esc(names(T, [id]))}${too ? ' too' : ''}?</button>`).join('')}</div></div>`; }).join('');
+     rules; or to ask for passage. too: there is a war on already, or one in hand */
+  const shutHTML = (T, Z, too) => Z.asks.map(a => { const who = names(T, a.over), one = a.over.length === 1, hx = id => (a.hx && a.hx[id]) || [], asks = a.over.map(id => askHTML(T, id, hx(id)));
+    for (const id of a.over) over.set(id, { hx: hx(id), ms: a.ms });
+    return `<div class="csn-shut"><p>${esc(a.more === null ? `The way there crosses ${who}, and there is no way round. ` : `The straight way there crosses ${who}. Going round takes ${fmtWait(a.more)} longer. `)}${one ? 'Its land is' : 'Their land is'} closed to your army: you share no alliance, and you are not at war.${asks.map(x => (x.t ? ' ' + x.t : '')).join('')}</p><div class="row">${asks.map(x => x.b).join('')}${(a.war || a.over).map(id => `<button type="button" class="btn ghost small" data-csn="too" data-k="too-${esc(id)}" data-id="${esc(id)}">Go to war with ${esc(names(T, [id]))}${too ? ' too' : ''}?</button>`).join('')}</div></div>`; }).join('')
+    + (Z.late.length ? `<p class="csn-w">${esc(`None of your divisions can be off the land of ${names(T, Z.late)} before your passage there is over, so that way is closed to them.`)}</p>` : '');
   const TER = { lowland: 'Lowland', hills: 'Hills', mountains: 'Mountains' };
   /* what speaks for and against a division on this hex: its own traits, as its card has them, and only those that count here.
      o: the server's answer for it, A the whole answer, or null while it is not in */
@@ -246,14 +275,14 @@
     if (W.why) h += `<p class="csn-war">${W.why}${W.ask ? ` <button type="button" class="linkish" data-csn="war" data-k="war" data-id="${esc(x.id)}">Attack without a casus belli…</button>` : ''}</p>`;
     if (F) h += `<p class="hint">${him} is a ${esc(CPW_TITLES[F.t] || F.t)}. ${F.hid ? 'Its army is classified' : F.taken ? 'It took this hex in war' : `Its Home Guard here is worth ${n0(F.gs)}`}; its divisions are not known to you, so the odds are a range.${city ? ` This is its ${city === 'city' ? 'city' : 'capital'}: winning here lets your division hold the hex, but the land stays with ${him}.` : (((CAB.sum && CAB.sum.get(x.id)) || {}).bases || []).some(b => b.hex === c) ? ` Its military base stands here: winning besieges it, and the land waits until the siege is over.` : ''}</p>`;
     if (at.err) h += `<p class="err" role="alert">${esc(at.err)} <button type="button" class="linkish" data-csn="again" data-k="again">Try again</button></p>`;
-    h += `<ul class="csn-list">${Z.rows.map(r => rowHTML(T, r, c, x, at, W, now)).join('')}</ul>${shutHTML(T, Z, true)}${rest ? `<p class="hint">${rest}</p>` : ''}`;
+    h += `<ul class="csn-list">${Z.rows.map(r => rowHTML(T, r, c, x, at, W, now, Z)).join('')}</ul>${shutHTML(T, Z, true)}${rest ? `<p class="hint">${rest}</p>` : ''}`;
     return wrap(h + msgHTML());
   }
-  function rowHTML(T, r, c, x, at, W, now) {
+  function rowHTML(T, r, c, x, at, W, now, Z) {
     const A = at.r, o = A ? A.d[r.id] : null, on = CSN.div === r.id, v = ready(r.d, now), best = A && A.best === r.id, tr = traits(r, c, A, o), name = K().divName(r.d), why = divSay(r, v, now);
     const say = o ? oddsText(o.p) : at.busy ? '<span class="hint">Working out…</span>' : '<span class="hint">No odds</span>';
     let h = `<li class="csn-div${best ? ' csn-best' : ''}" data-id="${esc(r.id)}"><button type="button" class="csn-row" data-csn="div" data-k="d-${esc(r.id)}" data-id="${esc(r.id)}" aria-expanded="${on}"><span class="csn-nm"><b>${esc(name)}</b>${best ? ' <span class="chip ok">Best choice</span>' : ''}</span><span class="csn-p">${say}</span></button>
-      <p class="csn-w">Readiness ${fin(v.max) ? `${v.p} of ${v.max}, grade ${R().RD_ROMAN[v.gr]}` : 'not known'} · ${esc(wayText(r, now))}</p>${landHTML(T, r)}`;
+      <p class="csn-w">Readiness ${fin(v.max) ? `${v.p} of ${v.max}, grade ${R().RD_ROMAN[v.gr]}` : 'not known'} · ${esc(wayText(r, now))}</p>${landHTML(T, r, Z)}`;
     if (tr.plus.length) h += `<p class="csn-w"><b>For it:</b> ${esc(list(tr.plus))}</p>`;
     if (tr.less.length) h += `<p class="csn-w"><b>Against it:</b> ${esc(list(tr.less))}</p>`;
     if (on) {
@@ -273,7 +302,7 @@
     const Z = choices(T, c, ''), rest = [Z.away ? `${plural(Z.away, 'division is', 'divisions are')} on the way somewhere.` : '', Z.far ? `${plural(Z.far, 'division has', 'divisions have')} no way here.` : ''].filter(Boolean).join(' ');
     const rows = Z.rows.map(r => { const name = K().divName(r.d), rf = refit(r.d), stop = rf || drill(r.d) > 0;
       return `<li class="csn-div" data-id="${esc(r.id)}"><p class="csn-nm"><b>${esc(name)}</b> <button type="button" class="btn small" data-csn="send" data-k="s-${esc(r.id)}" data-id="${esc(r.id)}"${stop || CSN.busy ? ' disabled' : ''} aria-label="Send the ${esc(name)} here">${CSN.busy === r.id ? 'Sending…' : 'Send'}</button></p>
-        <p class="csn-w">${esc(wayText(r, now))} · ${r.sup.ok ? 'in supply here' : 'out of supply here'}${stop ? ` · in ${rf ? 'refit' : 'a drill'}, so it stays where it is` : ''}</p>${landHTML(T, r)}</li>`; }).join('');
+        <p class="csn-w">${esc(wayText(r, now))} · ${r.sup.ok ? 'in supply here' : 'out of supply here'}${stop ? ` · in ${rf ? 'refit' : 'a drill'}, so it stays where it is` : ''}</p>${landHTML(T, r, Z)}</li>`; }).join('');
     return wrap(`<h3 class="lbl-h" id="csn-h">Move a division</h3>${b}${rows ? `<ul class="csn-list">${rows}</ul><p class="hint">A move costs no readiness. The division stands here and defends this hex until you send it on or order it home.</p>` : '<p class="hint">No other division of yours can come here now.</p>'}${shutHTML(T, Z, !!Object.keys((S.nation && S.nation.wars) || {}).some(id => warWith(id).war))}${rest ? `<p class="hint">${rest}</p>` : ''}${msgHTML()}`);
   }
   function panel(T, c) {
@@ -312,6 +341,8 @@
     if (a === 'send') { send(el.dataset.id); return; }
     if (a === 'war') { cundAsk(el.dataset.id); return; }
     if (a === 'too') { warToo(el.dataset.id, el); return; }
+    if (a === 'room') { askRoom(el.dataset.id, el); return; }
+    if (a === 'pass') { const T = territory(), H = kindOf(T, CSN.c), tg = H.k === 'foe' && warWith(H.x.id).war ? H.x.id : ''; askRoom(el.dataset.id, el, { ...(over.get(el.dataset.id) || {}), tg }); return; }
     if (a === 'div') { const same = CSN.div === el.dataset.id; Object.assign(CSN, { div: same ? '' : el.dataset.id, part: '', msg: '' }); }
     else if (a === 'part') CSN.part = CSN.part === el.dataset.p ? '' : el.dataset.p;
     else if (a === 'mv') Object.assign(CSN, { mv: !CSN.mv, msg: '' });

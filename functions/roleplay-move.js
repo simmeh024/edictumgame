@@ -30,6 +30,7 @@ import { nationText, deflateNation } from './nationtext.js';
 import { goneRecord } from './gone.js';
 import { RP_REG } from './roleplay.js';
 import { moveHeld, quitForget } from './ca-quit-leave.js';
+import { askForget } from './ca-ask-due.js';
 import { ledgerForget } from './ca-ledger.js';
 import { forcesForget } from './ca-forces.js';
 import { wacForget } from './council.js';
@@ -154,7 +155,7 @@ async function leave(db, uid, o, now) {
 }
 /* what a nation that is gone leaves with others: each on its own, so that one failure keeps none of the rest */
 async function rpClear(db, uid) {
-  const steps = [['wars', () => quitForget(db, uid)], ['army', () => db.recursiveDelete(db.doc('armies/' + uid))], ['ledger', () => ledgerForget(db, uid)], ['forces', () => forcesForget(db, uid)],
+  const steps = [['wars', () => quitForget(db, uid)], ['asks', () => askForget(db, uid)], ['army', () => db.recursiveDelete(db.doc('armies/' + uid))], ['ledger', () => ledgerForget(db, uid)], ['forces', () => forcesForget(db, uid)],
     ['alliance', () => alDrop(db, uid)], ['treaties', () => trDrop(db, uid)], ['borders', () => bdDrop(db, uid)], ['ventures', () => jvDrop(db, uid)], ['gateway', () => gwDrop(db, uid)], ['council', () => wacForget(db, uid)],
     ['fading', () => Promise.all(['fadeHold/', 'fadeNote/'].map(c => db.doc(c + uid).delete()))]];
   for (const [k, f] of steps) try { await f(); } catch (e) { console.error('rp-clear', k, uid, String(e && e.message).slice(0, 200)); }

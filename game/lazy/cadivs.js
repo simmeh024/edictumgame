@@ -214,8 +214,10 @@
     const at = F().marchAt(m), to = m.h[m.h.length - 1], left = t => (t > now ? 'in ' + fmtWait(t - now) : 'any moment now'), halt = caPzOn() ? ' The pause of the wars holds it where it is.' : '';
     /* it fell back, by its base's standing order (#860) */
     if (m.fl && (m.st === 'go' || m.st === 'in')) return `Fell back from ${m.fl.nm || 'its base'} to ${m.fl.to || 'another base'} as troops of ${nameOf(m.fl.f)} were coming: ${m.st === 'go' ? `there ${left(m.end)}` : 'it stands there, defends that hex, and waits for your order'}.`;
+    /* the passage it went by is over (#927): it clears that land, to the nearest hex it may stand on */
+    if (m.cb === 'pass' && (m.st === 'go' || Number.isInteger(m.sb))) { const go = m.st === 'go'; if (go || m.st === 'back') return `Its passage is over, so it leaves that land for a hex ${placePhrase(go ? to : m.h[m.sb])}: there ${left(go ? m.end : m.hm)}. It fights nobody on the way.${halt}`; }
     if (m.st === 'go') return `${m.k === 'at' ? 'On its way to attack a hex' : 'On its way to a hex'} ${placePhrase(to)}: there ${left(m.end)}.${halt}`;
-    if (m.st === 'back') return `${m.cb === 'cease' ? 'Called back by a ceasefire. ' : m.cb === 'peace' ? 'Called back by the peace. ' : m.cb === 'gone' ? 'Called back: the nation it was sent against is gone, and the war is over. ' : ''}On its way home: there ${left(m.hm)}.${halt}`;
+    if (m.st === 'back') return `${m.cb === 'cease' ? 'Called back by a ceasefire. ' : m.cb === 'peace' ? 'Called back by the peace. ' : m.cb === 'gone' ? 'Called back: the nation it was sent against is gone, and the war is over. ' : m.cb === 'pass' ? 'Called back: the passage it was to go by is over. ' : ''}On its way home: there ${left(m.hm)}.${halt}`;
     /* one whose base fell stays where it is until it has one again (#832) */
     const on = baseOf(d) ? 'can march on from there' : 'cannot march on while it has no base';
     /* a siege of the base on the hex (#832; game/parts/js/2026-12-26-ca-sieges.js) */
