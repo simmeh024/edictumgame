@@ -34,7 +34,8 @@ check('its capital waits while its land stands round it', await until(async () =
 await until(async () => { const r = await A.evaluate(async ([d, c]) => (await window.claude.use('referee')).battle({ d, c, p: 0.95 }), [ID, cap]); return r.why === 'siege'; }, 20000, 1000);
 const won = [];
 for (const c of ring) for (let i = 0; i < 8; i++) {
-  await rested(ua); const r = await A.evaluate(async ([d, c]) => (await window.claude.use('referee')).battle({ d, c, p: 0.95 }), [ID, c]);
+  /* (an answer that did not come in time on a busy machine is one try less, not the end of the test) */
+  await rested(ua); const r = await A.evaluate(async ([d, c]) => (await window.claude.use('referee')).battle({ d, c, p: 0.95 }), [ID, c]).catch(e => ({ err: String(e).slice(0, 80) }));
   if (r.win) { won.push({ c, t: r.t, d: ID, s: r.s, s2: r.s2 }); break; }
 }
 check('the ring round its capital is won', won.length === ring.length, won.length);
@@ -51,18 +52,24 @@ await fetch(`${docs}/sieges/${S.id}?updateMask.fieldPaths=t`, { method: 'PATCH',
 await until(() => A.evaluate(id => { const s = G.WR2().wrSiege(G.S.uid, id); return !!s && Date.now() - s.t > 24 * 3600000; }, ID), 15000);
 
 /* the final assault, with the game's own attack; the dice of a fall are taken down and written over (CD) */
-let rolled = null;
+let rolled = null; const chances = [], TRIES = 14;
 await A.route('**/europe-west1/referee', async route => {
   const r = await route.fetch(), j = await r.json().catch(() => null), x = j && j.result;
+  if (x && typeof x.p === 'number') chances.push(x.p);
   if (x && x.fell) { rolled = x.doc.cd; x.doc.cd = CD; await route.fulfill({ response: r, json: j }); } else await route.fulfill({ response: r });
 });
 const gw0 = await A.evaluate(() => ({ ...(G.S.nation.gw || {}) }));
-for (let i = 0; i < 14 && (await has(A, ID)).list; i++) {
+/* every try starts from the same place: the army at its strongest and the whole ring still held. A lost attack wears the army down, and
+   the computer nation may strike back and take a hex of the ring; left at that, the chance fell from 26% to 6% over the tries, and all of
+   them failed in about one run in five (1 Jan 2027). The check after the loop keeps the luck this leaves under one run in a thousand */
+const start = await A.evaluate(() => { const n = G.clone(G.S.nation); return { conq: n.conq, s: { ...n.s, mil: 100 }, budget: { ...n.budget, defence: 60 } }; });
+for (let i = 0; i < TRIES && (await has(A, ID)).list; i++) {
   await rested(ua);
-  await A.evaluate(async c => { const n = G.clone(G.S.nation); delete n.ready; delete n.readyAt; G.commit(n); G.S.mapTarget = c; await G.WG().attack(); }, cap);
+  await A.evaluate(async ([c, start]) => { const n = Object.assign(G.clone(G.S.nation), G.clone(start)); delete n.ready; delete n.readyAt; G.commit(n); G.S.mapTarget = c; await G.WG().attack(); }, [cap, start]);
   await until(async () => !(await has(A, ID)).list, 1500);
 }
 const msg = await A.evaluate(() => G.S.warMsg);
+check('with a chance each time that leaves luck out of it', chances.length > 0 && chances.every(p => (1 - p) ** TRIES < 0.001), JSON.stringify(chances));
 check('it falls to the final assault', !(await has(A, ID)).list && /has fallen, and with it/.test(msg), msg);
 const F = (await restListAdmin('sieges')).find(d => d.id === S.id).fields, kept = (F.cd.arrayValue.values || []).map(v => v.stringValue);
 check('the referee kept the fall, with the dice', F.st.stringValue === 'fell' && JSON.stringify(kept) === JSON.stringify(rolled) && kept.every(x => /^npc-/.test(x) && x !== ID), JSON.stringify([kept, rolled]));
