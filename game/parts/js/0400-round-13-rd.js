@@ -1533,7 +1533,8 @@ function mapPanel0(){
      discovery's panel used to stand in for the claim, so its hex could not be claimed on its own, and a lone shore
      hex not at all (VIT-VAF17, 18 December 2026) */
   if(S.mapSite!=null&&SITES[S.mapSite]){const cp=S.mapClaim&&mi!==undefined&&S.mapClaim.c===SITES[S.mapSite].c?claimPanel(T):'';
-    return wm+(cp?cp+`<div class="mp-site-also">${sitePanel(S.mapSite)}</div>`:sitePanel(S.mapSite));}
+    const sc=SITES[S.mapSite].c,own=mi!==undefined&&T.owner[sc]===mi&&MAP.T[sc]>=2?`<dl class="mp-dl land-dl">${landRows(sc,T)}</dl>`:'';
+    return wm+(cp?cp+`<div class="mp-site-also">${sitePanel(S.mapSite)}</div>`:sitePanel(S.mapSite)+own);}
   if(S.mapSel!=null&&T.byId[S.mapSel]!==undefined){
     const i=T.byId[S.mapSel],x=T.list[i];
     if(x.hid)return wm+`<p class="eyebrow">Held land</p><div class="mp-nat"><span class="mflag">${flagSVG(HID_FLAG,'')}</span><h2 class="mp-h">${HID_NAME}</h2></div>
@@ -1555,6 +1556,7 @@ function mapPanel0(){
     <dl class="mp-dl"><div><dt>Land area</dt><dd>${fmtArea(cnt)}</dd></div><div><dt>Hexes held</dt><dd>${cnt}</dd></div><div><dt>Population</dt><dd>${fmtPop(popNow(n))}</dd></div><div><dt>Location</dt><dd>${esc(cap1(landName(x.cap)))}</dd></div><div><dt>Borders</dt><dd>${nbLinks(mi)}</dd></div></dl>
     ${landBox(n)}
     ${sitePinsBox(T)}
+    ${bestLandBox(T)}
     ${svcBoxHTML(n)}
     ${armyBlock(T,mi)}
     <div class="row" style="margin-top:14px"><button class="btn ghost" data-act="map-me">Centre on ${esc(n.name)}</button></div>

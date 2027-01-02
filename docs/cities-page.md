@@ -39,6 +39,19 @@ rewritten in place; the rest is new.
 The search over every building (`cxFindHTML`) sits in the head and opens under the field (key F). Only what is open is
 drawn: the search results, a drawer, the queue panel and the active tab.
 
+## Where a hex ranks (the map panel, `0070-cities.js`)
+
+A hex of your land has two places, for two questions:
+
+- **Ranks** (`siteSpots`): among the hexes where a city could stand, by what is left there for a new city (`siteRing` leaves out
+  what a nearer city works). Only such a hex has it. The three suggested sites come from here.
+- **Its land ranks** (`landRanks`, 2 January 2027): among every land hex you hold, by all your land within `CITY_DISTRICT`
+  hexes, whoever works it. Every land hex has it: a city's, one too close to a city, one with a base or a discovery
+  (`landRows`). Lakes have none. `bestLandBox` lists the three best, spread out, in the panel of your own territory.
+
+Both weigh land with `landWorth`. They are worked out once a `cityState` (`siteNear`'s memo). On another nation's land, and on a
+discovery, the hex's own facts (`inspectFacts`) stand open under Tile details; what the player folds is kept for the visit.
+
 ## Landings, memory, keys
 
 - A landing from elsewhere (links, the search, the bell) on a building, plan, roads, walls, matter or the found form

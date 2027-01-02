@@ -107,9 +107,9 @@ try {
 
   /* the nation's own panel lists the three sites; each selects its hex */
   await page.click('#map-panel [data-act="map-desel"]'); await sleep(300);
-  const box = await page.evaluate(() => [...document.querySelectorAll('#map-panel .site-pins [data-act="ct-site-map"]')].map(b => +b.dataset.c));
+  const box = await page.evaluate(() => [...document.querySelectorAll('#map-panel .site-box:not(.land-box) .site-pins [data-act="ct-site-map"]')].map(b => +b.dataset.c));
   check('your territory’s panel lists the three suggested sites', box.join() === S0.join(), JSON.stringify(box));
-  await page.click('#map-panel .site-pins li:nth-child(3) [data-act="ct-site-map"]'); await sleep(400);
+  await page.click('#map-panel .site-box:not(.land-box) .site-pins li:nth-child(3) [data-act="ct-site-map"]'); await sleep(400);
   check('a site in that list selects its hex', await page.evaluate(c => window.__game.S.mapCell === c, S0[2]));
 
   /* a hex too close to the capital keeps the short Nearby line */
@@ -117,6 +117,35 @@ try {
   await page.evaluate(c => { const G = window.__game; G.S.mapCell = c; G.render(); }, near); await sleep(300);
   const pn = await txt('#map-panel');
   check('a hex too close to a city shows Nearby, not a city’s figures', /Nearby/.test(pn) && !/As a city/.test(pn), pn?.slice(0, 200));
+  /* every hex of your land has a place among all of it: near a city, under one, and where a city could stand */
+  const order = await page.evaluate(() => { const X = window.__game.CSITE(), T = X.territory(), L = X.landRanks(T), M = window.__game.MAP, mi = T.list.findIndex(x => x.me); let n = 0; for (let i = 0; i < M.N; i++) if (T.owner[i] === mi && M.T[i] >= 2) n++; return { list: L.list, n, best: X.landBest(T), cap: T.list[mi].cap }; });
+  check('every land hex you hold is ranked, once', order.list.length === order.n && new Set(order.list).size === order.n, JSON.stringify({ ranked: order.list.length, held: order.n }));
+  const place = c => { const k = order.list.indexOf(c), v = (k + 1) % 100, s = v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][(k + 1) % 10] || 'th'; return `Its land ranks${k ? `${k + 1}${s} best` : 'The best'} of all your ${order.n} hexes of land`; };
+  check('a hex too close to a city says its place among all your land', pn.includes(place(near)), pn?.match(/Its land ranks.{0,60}/)?.[0]);
+  check('and what keeps a city off it', /too close to/.test(pn));
+  await page.evaluate(c => { const G = window.__game; G.S.mapCell = c; G.render(); }, order.cap); await sleep(300);
+  const pc = await txt('#map-panel');
+  check('the capital’s hex says what it stands on, yields and where it ranks', /Stands on\s*\S/.test(pc) && /The hex yields a day\s*\S/.test(pc) && pc.includes(place(order.cap)), pc?.slice(0, 400));
+  await page.locator('#map-panel').screenshot({ path: path.join(OUT, 'city-sites-capital.png') });
+  await page.click('#map-panel [data-act="map-desel"]'); await sleep(300);
+  const bestBox = await page.evaluate(() => [...document.querySelectorAll('#map-panel .land-box li')].map(li => ({ c: +li.querySelector('[data-act="ct-site-map"]').dataset.c, t: li.querySelector('button').textContent, why: li.querySelector('.land-why').textContent })));
+  check('your territory’s panel lists your best land, the best first', bestBox.map(x => x.c).join() === order.best.map(x => x[0]).join() && bestBox[0]?.c === order.list[0] && /^The best: /.test(bestBox[0]?.t), JSON.stringify(bestBox));
+  check('each with what stands there or keeps a city off it', bestBox.length === 3 && bestBox.every(x => /stands here\.|too close|could stand here\./.test(x.why)), JSON.stringify(bestBox.map(x => x.why)));
+  await page.locator('#map-panel').screenshot({ path: path.join(OUT, 'city-sites-best-land.png') });
+  await page.click('#map-panel .land-box li:first-child button'); await sleep(400);
+  check('the best hex opens from that list', await page.evaluate(c => window.__game.S.mapCell === c, order.list[0]) && (await txt('#map-panel')).includes(place(order.list[0])));
+  /* a discovery on your land used to take the card, and the place with it */
+  const was = await page.evaluate(c => { const G = window.__game, St = G.CSITE().SITES, was = St[0].c; St[0].c = c; Object.assign(G.S, { mapSite: 0, mapCell: c, mapInspect: c }); G.render(); return was; }, near); await sleep(300);
+  const pd = await txt('#map-panel');
+  check('a discovery on your land says the place too', /Discovery|Rumour/.test(pd) && pd.includes(place(near)), pd?.slice(0, 300));
+  check('with the facts of its hex open under it', await page.evaluate(() => !!document.querySelector('#map-panel .insp-more[open]')));
+  await page.evaluate(was => { const G = window.__game; G.CSITE().SITES[0].c = was; Object.assign(G.S, { mapSite: null, mapInspect: null }); }, was);
+  /* another nation's hex: the card is the nation's, and the hex's own facts stand open under it */
+  const theirs = await page.evaluate(() => { const G = window.__game, T = G.CSITE().territory(), i = T.list.findIndex(x => !x.me && !x.hid); if (i < 0) return null; Object.assign(G.S, { mapCell: null, mapSel: T.list[i].id, mapInspect: T.list[i].cap }); G.render(); return T.list[i].n.name; }); await sleep(300);
+  const pt = await page.evaluate(() => document.querySelector('#map-panel .insp-more[open]')?.textContent.replace(/\s+/g, ' ') || '');
+  check('another nation’s hex says what is on it without a click more', !!theirs && /Terrain/.test(pt) && /Yields a day/.test(pt) && /Capital/.test(pt), JSON.stringify({ theirs, pt: pt.slice(0, 300) }));
+  check('and no place among your land', !!pt && !/Its land ranks/.test(await txt('#map-panel')));
+  await page.evaluate(() => Object.assign(window.__game.S, { mapSel: null, mapInspect: null }));
   /* a free hex that is not suggested still ranks, without "Suggested site" */
   const other = await page.evaluate(() => { const X = window.__game.CSITE(), T = X.territory(), sp = X.siteSpots(T), s3 = X.citySites(T); return sp.find(c => !s3.includes(c)); });
   await page.evaluate(c => { const G = window.__game; G.S.mapCell = c; G.render(); }, other); await sleep(300);

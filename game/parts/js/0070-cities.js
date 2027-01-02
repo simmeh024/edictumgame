@@ -437,8 +437,10 @@ function siteLand(dist){
   const y=['food','timber','iron'].map(r=>[r,dist.reduce((a,c)=>a+CELL_RES[r][c],0)]).filter(([,v])=>v>=0.05).map(([r,v])=>fmtAmt(v)+' '+resName(r));
   return {y,hills:dist.filter(c=>MAP.T[c]>=3).length,oil:dist.filter(c=>CELL_RES.oil[c]>0).length};
 }
-function siteValue(cell,T){
-  let v=0;for(const c of siteRing(cell,T,CITY_DISTRICT))v+=CELL_RES.food[c]*0.4+CELL_RES.timber[c]+CELL_RES.iron[c]*1.6+CELL_RES.oil[c]*2.5;
+function siteValue(cell,T){return landWorth(cell,siteRing(cell,T,CITY_DISTRICT));}
+/* what a set of hexes round a cell is worth to a city: what they yield, and the coast */
+function landWorth(cell,cells){
+  let v=0;for(const c of cells)v+=CELL_RES.food[c]*0.4+CELL_RES.timber[c]+CELL_RES.iron[c]*1.6+CELL_RES.oil[c]*2.5;
   if(!isCoastal(cell))return v;let F={f:[],w:[]};try{F=fsNear(cell);}catch(e){}
   return v+3+F.f.length*FS_FISH_FOOD*0.4+F.w.length*1.5;
 }
@@ -455,6 +457,22 @@ function siteSpots(T){
   if(mi!==undefined)for(let i=0;i<MAP.N;i++){if(T.owner[i]!==mi||T.isCap[i]||citySpotProblem(i,T))continue;c.push([i,siteValue(i,T)]);}
   c.sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
   return M.spots=c.map(x=>x[0]);
+}
+/* ── every hex of your land, best first, whatever stands on it (2 January 2027, a player's request: the panel only said how
+   a hex ranks where a city could stand, so a hex near a city, or under one, had no place at all). Each is weighed as a
+   site is (landWorth), but by all your land within a city's first reach, also what a city works already: it says how
+   good the land is, where siteSpots says what is left of it for a new city. Lakes are not land, and not ranked. ── */
+function landRanks(T){
+  const M=siteNear(T);if(M.land)return M.land;
+  const mi=T.byId[myId()],mine=c=>T.owner[c]===mi&&MAP.T[c]>=2,v=[];
+  if(mi!==undefined)for(let i=0;i<MAP.N;i++){if(!mine(i))continue;const r=[];for(const x of ringCells(i,CITY_DISTRICT))if(mine(x[0]))r.push(x[0]);v.push([i,landWorth(i,r)]);}
+  v.sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
+  const list=v.map(x=>x[0]);return M.land={list,at:new Map(list.map((c,k)=>[c,k]))};
+}
+/* the three best, at least three hexes apart, as [hex, its place from 0] */
+function landBest(T){
+  const out=[];landRanks(T).list.some((c,k)=>{if(!out.some(o=>hexDist(o[0],c)<3))out.push([c,k]);return out.length>=3;});
+  return out;
 }
 /* the three best, at least three hexes apart, while the nation may found another city */
 function citySites(T){
@@ -672,18 +690,25 @@ function citiesSection(id,n){
 /* map panel for a hex of your own land */
 function hexPanel(T,cell){
   const mi=T.byId[myId()],CS=cityState(T),ct=CS.byCell.get(cell),n=S.nation;
-  const yields=RES.filter(r=>r!=='goods'&&CELL_RES[r][cell]>0).map(r=>fmtAmt(CELL_RES[r][cell])+' '+resName(r));
+  const yields=hexYields(cell);
   const lake=!ct&&isLake(cell),headEl=`<p class="eyebrow">${ct?(ct.cap?'Capital':'City'):lake?'Your lake':'Your land'}</p><h2 class="mp-h">${ct&&ct.rec&&ct.fn?ccSVG(ct,'cc-s cc-mp'):''}${ct?esc(ct.nm):lake?`Lake in ${esc(lakeShore(cell))}`:`${terrName(cell)} on ${esc(landName(cell))}`}</h2>`;
   const back=`<button class="btn ghost" data-act="map-desel">Back to ${esc(n.name)}</button>`;
   if(ct){
-    return headEl+c3Strip(n,Date.now(),{compact:true})+cpPanelCity(ct,T)+`<p class="muted">${ct.done.length?esc(list(ct.done.map(k=>BUILDINGS[k].n))):'No buildings yet.'}${ct.prog.length?` Building: ${esc(BUILDINGS[ct.prog[0].k].n)}.`:''}</p>
+    return headEl+c3Strip(n,Date.now(),{compact:true})+cpPanelCity(ct,T)+`<dl class="mp-dl land-dl"><div><dt>Stands on</dt><dd>${esc(terrName(cell))} on ${esc(landName(cell))}</dd></div><div><dt>The hex yields a day</dt><dd>${yields.length?esc(list(yields)):'Little'}</dd></div>${landRows(cell,T)}</dl><p class="muted">${ct.done.length?esc(list(ct.done.map(k=>BUILDINGS[k].n))):'No buildings yet.'}${ct.prog.length?` Building: ${esc(BUILDINGS[ct.prog[0].k].n)}.`:''}</p>
       ${warGiveHex(cell,T)}<div class="row" style="margin-top:16px"><button class="btn" data-act="ct-goto" data-id="${esc(ct.id)}">${ct.fid===myId()?'Open in Cities':'View in Cities'}</button>${back}</div>`;
   }
   const prob=cityProblem(cell,T);
   if(!S.cityName||S.citySite!==cell||ctnStale()){S.citySite=cell;S.cityName=cityNameIdea(cell);}
   const st=stockNow(n,Date.now()),miss=lacking(CITY_COST,st);
-  return headEl+svcHexHTML(cell)+c3Strip(n,Date.now(),{compact:true,need:prob?null:CITY_COST})+`<dl class="mp-dl"><div><dt>Yields a day</dt><dd>${yields.length?esc(list(yields)):lake?'Nothing':'Little'}</dd></div>${siteRows(cell,T,mi)}${hexFromCap(cell,T)}</dl>${siteMore(cell,T)}${releaseHex(cell,T)}${swapHex(cell,T)}${warGiveHex(cell,T)}
+  return headEl+svcHexHTML(cell)+c3Strip(n,Date.now(),{compact:true,need:prob?null:CITY_COST})+`<dl class="mp-dl"><div><dt>Yields a day</dt><dd>${yields.length?esc(list(yields)):lake?'Nothing':'Little'}</dd></div>${siteRows(cell,T,mi)}${landRows(cell,T)}${hexFromCap(cell,T)}</dl>${siteMore(cell,T)}${releaseHex(cell,T)}${swapHex(cell,T)}${warGiveHex(cell,T)}
     ${prob?`<p class="hint" style="margin-top:12px">${esc(prob)}</p><div class="row" style="margin-top:12px">${back}</div>`:`<form id="mc-form" novalidate style="margin-top:14px"><label class="lbl" for="mc-name">Found a city here</label><div class="name-row" style="margin-top:6px"><input class="input" id="mc-name" data-bind="ctname" value="${esc(S.cityName)}" maxlength="30" autocomplete="off">${ctnSuggestBtn()}<button class="btn" type="submit"${miss.length?' disabled':''}>Found</button></div><p class="hint" style="margin-top:6px">${miss.length?'You need '+esc(list(miss))+' more.':'Costs '+costText(CITY_COST)+'.'}</p></form><div class="row" style="margin-top:12px">${back}</div>`}`;
+}
+const hexYields=cell=>RES.filter(r=>r!=='goods'&&CELL_RES[r][cell]>0).map(r=>fmtAmt(CELL_RES[r][cell])+' '+resName(r));
+/* what lies in the ground of a hex of yours, and its place among all your land: on every hex, a city's too */
+function landRows(cell,T){
+  const d=[];if(CELL_RES.oil[cell]>0)d.push('oil');if(IRON_DEP[cell])d.push('a large iron deposit');
+  const L=landRanks(T),k=L.at.get(cell),n=L.list.length;
+  return (d.length?`<div><dt>Deposits</dt><dd>${esc(cap1(list(d)))}</dd></div>`:'')+(k===undefined?'':`<div><dt>Its land ranks</dt><dd>${k?ordinal(k+1)+' best':'The best'} of ${n===1?'your one hex':`all your ${n.toLocaleString('en-US')} hexes`} of land</dd></div>`);
 }
 /* a city on this hex, in the panel: the land it would work, what that yields (the nation's already), what its first
    buildings would add, and how the hex ranks among those where a city could stand; a hex too close to a city keeps the
@@ -728,6 +753,13 @@ function sitePinsDraw(g,T,scr,off,col,s){
 function sitePinsBox(T){
   let sites=[];try{sites=citySites(T);}catch(e){}if(!sites.length)return '';
   return `<section class="site-box"><p class="lbl-h">Sites for a new city</p><p class="hint">The numbered, dashed hexes on your land mark the three best places for your next city.</p><ol class="site-pins">${sites.map(c=>`<li><button type="button" class="linkish" data-act="ct-site-map" data-c="${c}">${esc(cap1(placePhrase(c).replace(/^in the |^on /,'')))}</button></li>`).join('')}</ol></section>`;
+}
+/* your best land, in the same panel: each place selects its hex, and the line under it says what stands there or what
+   keeps a city off it. Shown also when the nation may found no more cities: it is about the land, not the next city */
+function bestLandBox(T){
+  let b=[];try{b=landBest(T);}catch(e){}if(!b.length)return '';
+  const CS=cityState(T),why=c=>{const ct=CS.byCell.get(c);return ct?`${ct.nm} stands here.`:citySpotProblem(c,T)||'A city could stand here.';};
+  return `<section class="site-box land-box"><p class="lbl-h">Your best land</p><p class="hint">Every hex you hold is ranked by what your land within ${CITY_DISTRICT} hexes of it yields, and by its coast, whatever stands there. Select a hex on the map to see its place.</p><ul class="site-pins">${b.map(([c,k])=>`<li><button type="button" class="linkish" data-act="ct-site-map" data-c="${c}">${k?cap1(ordinal(k+1))+' best':'The best'}: ${esc(terrName(c))} on ${esc(landName(c))}</button><span class="hint land-why">${esc(why(c))}</span></li>`).join('')}</ul></section>`;
 }
 /* map markers: drawn after national labels, before capitals */
 function drawCities(g,T,scr,off,col,s,boxes){
