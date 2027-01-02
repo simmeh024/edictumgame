@@ -9,7 +9,8 @@
 const CQU={was:null,c:0};
 const cquNote=()=>{const A=caHere('ca1')&&CDV.army,q=A&&A.mo&&A.mo.q;return q&&typeof q==='object'&&typeof q.t==='number'?q:null;};
 /* why this nation cannot move now, each in a sentence; [] when it can. The server decides (functions/ca-quit-leave.js moveHeld) */
-function cquHeld(){
+/* here: only what holds the capital in its place (2027-01-13-move-capital.js), which troops away from home do not */
+function cquHeld(here){
   const n=S.nation;if(!n||OBS||PV||S.mode!=='world'||!caHere('ca1'))return [];
   const out=[],now=Date.now(),me=S.uid,at=new Map(),cas=new Map();
   for(const W of cwrMine())if(W.st==='war'){const f=W.a===me?W.d:W.a;at.set(f,casName(f,W.a===me?W.dn:W.an));}
@@ -17,7 +18,7 @@ function cquHeld(){
   for(const c of [...CCB.out.values(),...CCB.in.values()])if(c.open===true&&(c.st==='on'&&c.a>now||c.st==='gave'&&!(c.g&&c.g.ok===true))){const f=c.u===me?c.d:c.u;if(!at.has(f))cas.set(f,casName(f,c.u===me?c.dn:c.un));}
   if(at.size)out.push(`${n.name} is at war with ${list([...at.values()])}. Make peace or surrender first, or wait until it is over by itself.`);
   if(cas.size)out.push(`A casus belli is open between ${n.name} and ${list([...cas.values()])}. It has to be settled, or to run out, first.`);
-  const away=Object.values(CDV.army&&CDV.army.div||{}).filter(d=>d&&d.mr).length;
+  const away=here?0:Object.values(CDV.army&&CDV.army.div||{}).filter(d=>d&&d.mr).length;
   if(away)out.push(`${away===1?'One of your divisions is':cap1(numWord(away))+' of your divisions are'} away from ${away===1?'its base':'their bases'}. Call ${away===1?'it':'them'} home first.`);
   return out;
 }

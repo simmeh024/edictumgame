@@ -22,7 +22,8 @@ divisions on the World map (see "On the map"). The rest comes with the parts aft
 | While you were away | #835 |
 | A hostile march on the map, for the nation it is coming to | #859, in [ca-warnings.md](ca-warnings.md) › On the page |
 | A march on the map of a defence pact | #885 |
-| Friendly land and granted passage | #925 (1d-15) |
+| Passage granted by a nation that is no friend, and passing without it | #927 |
+| Marking a nation as an enemy, which closes its land to you and yours to it | #926 |
 
 ## Speed
 
@@ -133,7 +134,8 @@ From #827 (ideas 144, 145, 458, 466, 467 and 470).
   two nations become;
 - not the land of a nation it declared war on without a casus belli, for the first 12 hours of that war: `ca_mar_bare`, with
   `until` (#843, [ca-undeclared.md](ca-undeclared.md)). An enemy division on its own land may still be fought;
-- not friendly land (`f`) yet: granted passage comes with #925.
+- friendly land (`f`), which a march only passes through: the page names the nation of every friendly hex
+  (`f: {hex: nation}`), at most 6 nations, and the server checks that each is a friend. See "Passage".
 
 **What it is.** A march to a hex you hold is a **move**. A march to enemy land is an **attack**, and its last step starts
 from a hex you hold, so its target borders your land (`ca_mar_border`). The fastest route keeps to that rule when it is
@@ -188,6 +190,62 @@ The battle reads it (#828, below).
 - A hex on the way passing to a nation you are not at war with: the march goes on through it (only the target decides).
 - Combined attacks (each division pays its point; the march arrives with its slowest unit) come with the campaign planner
   (part 2).
+
+## Passage
+
+From #925 (ideas 679, 681, 682 and 692). A nation can march anywhere its armies may go, and the land of a friend is open to
+them.
+
+**Who is a friend.** A nation is friendly while both hold a seat in the same alliance, of any type: defence, trade, culture or
+research (`allyOf/{id}.s`). A seat a nation only waits for does not count. Two nations at war with each other are no friends,
+whatever they share. A computer nation in the alliance is a friend like any other.
+
+**The map of where a nation's armies may go** (`passMap`, `PASS_KINDS`) is one function for the page's planner:
+
+| Kind | Which hexes | Letter |
+|---|---|---|
+| `own` | the nation's own land | `o` |
+| `held` | a hex its division holds in the field | `h` |
+| `war` | the land of a nation at war with it, once marches may set out in that war | `e` |
+| `friend` | the land of a nation it shares an alliance with | `f` |
+| `grant` | the land of a nation that let it through (nobody can yet: #927) | `f` |
+| `shut` | any other nation's land, and an enemy's in a ceasefire | closed |
+| `free` | nobody's land and the sea; shallow sea is crossed as ever | closed |
+
+A war comes before a friendship: nobody passes as a friend through the land of a nation it is at war with.
+
+**On friendly land** a march goes at the speed of the host's roads, as on its own. It never fights, takes a hex, ends
+(`ca_mar_stay`) or stops there. An attack still sets out from a hex the nation holds itself (`ca_mar_border`), so a hex that
+only borders a friend's land cannot be attacked from there.
+
+**At departure** the server checks every host in the same transaction (`passShut` in `functions/ca-pass.js`), and refuses the
+march when one is no friend (`ca_mar_friend`, with whose land it is in `d`). What it finds holds for the whole march: one that has
+set out goes on, and comes home, through the land of a nation that is a friend no more. Nobody is stranded.
+
+**The host's line.** The march keeps its stretches of friendly land (`fr`), and a due event of kind `pass` waits for the first of
+them. When the army is there, its host gets a line, and the event for the next stretch is added:
+`caForces/{host}/pas/{nation}` with whose army it is (`f`), since when it is there (`a`), until when (`x`) and the ids of the
+marches (`m`).
+
+- There is one document a nation: two divisions there together are one line, until the last of them is off the land. A later
+  passing takes the place of the one before.
+- The host is not told where the army goes, or what it is. Only the way out has a line; the way home has none. A march that turns
+  back while it is on the land leaves the line as it was.
+- A march that turned back before it was there leaves no line. One held up by a pause or slower ground has its line when it is
+  there.
+- On the host's page (`game/parts/js/2027-01-13-ca-passage.js`) it is a line in the notices, kept for 3 days, that adds nothing to
+  the bell's number and is pushed to nobody, and a line under the World map while the army is there.
+
+**Around closed land.** The planner ([ca-odds.md](ca-odds.md)) always offers the fastest way that is open. `passAsk` works out what
+closed land costs: it asks for the fastest way again with the closed land open, and says whose land that way crosses and how much
+sooner it is. Where one nation's land alone saves time, that nation is named, the one that saves the most; otherwise every nation
+in the way. The planner then says how much longer the way round takes, and offers "Go to war with Zatra too?". The button opens
+the declaration of war that nation's own box offers, with all its rules. It is shown:
+
+- when the way round takes at least a tenth longer, or there is no way round;
+- only for a nation this one could declare war on now: not under a truce, with too few people, or in a pause of the wars. Its
+  war box says so, and is read only of the nations a way turns out to cross, as reading it can ask the server how strong they are
+  ([ca-power.md](ca-power.md)). Land with no way to war for it counts as closed for good, and the way is looked for again.
 
 ## Range
 
@@ -406,6 +464,7 @@ A march's fields:
 | `bt`, `w`, `p`, `cw` | its battle (`caBattles/{bt}`); it won; its chance; when it won land (its conquest in the cap for 21 hours) |
 | `hd`, `cq`, `ls`, `lh` | it holds its target in the field; the conquest the referee sealed (`{c, t, d, s, s2}`); why the land stayed its owner's (`full`: its owner had lost all a day may cost it); when it lost the hex (#831) |
 | `fu` | it stopped because its target's owner could lose no more land: until when ([ca-caps.md](ca-caps.md), #849) |
+| `fr` | the friendly land it passes through (#925): `[{u, i, j}]`, its host and the first and last hex of each stretch, by their place in `h` |
 | `hb`, `ow` | the way home before this march's first hex, for one that set out from the field; an attack on its own land (#831) |
 | `cv`, `rt` | the config's version it set out with; how many times the ground has retimed it |
 | `v`, `t`, `reg` | the forces' own (`functions/ca-forces.js`) |
@@ -459,7 +518,8 @@ once every 30 seconds at most, and the resolver's own tick fights it otherwise.
 
 | What | Reads | Writes |
 |---|---|---|
-| A march set out | the nation's record, its army, its bases, its marches holding a place in the cap (1 query), its tunnels (1 query), who holds the target, its marches holding a hex (1 query, only with an `h` hex on the way), and the record of each nation it crosses (at most 6) | 3: the march, its arrival and the army record; 4 when it marches on from the field |
+| A march set out | the nation's record, its army, its bases, its marches holding a place in the cap (1 query), its tunnels (1 query), who holds the target, its marches holding a hex (1 query, only with an `h` hex on the way), and the record of each nation it crosses (at most 6); for each host (at most 6) its record, its seats and the war between the two, and the nation's own seats (#925) | 3: the march, its arrival and the army record; 4 when it marches on from the field; 1 more for the first stretch of friendly land |
+| An army comes onto friendly land (#925) | the march, and the host's line | 1 or 2: the line, and the event for the next stretch |
 | A march recalled | the march and the army record | 3 or 4: the march, its arrival called off, its coming home, and the army record when readiness comes back |
 | A march arriving | the march and the army record, and for an attack both nations' records, beside the run's own | 1 or 2: the march, and the army record when readiness comes back or the division is home |
 | A battle at arrival | beside the above: who holds the hex, both nations' ledger heads, army records and designs held (once a run), the defender's army number (the same read), its marches to the target (1 query, at most 20), its bases (1 query) and the attacker's base | the march, both ledgers (head and page), both army records, the battle, and for a loss the way home; for a win who holds the hex, a change of the ground when the land passes, and 2 for each division of the loser that turns home; against the Home Guard, nothing of the defender's |
@@ -497,6 +557,10 @@ once every 30 seconds at most, and the resolver's own tick fights it otherwise.
   - arrival: at war, the war over (a stop), the target yours (a move), the target another's;
   - a division away left as it is by the division changes;
   - the gate, and the ops' registration.
+- `test/ca-passage.test.mjs` (in `test:fx`), passage (#925): the passability map, routes around closed land and what they cost,
+  who is a friend, the refusals, the host's line with a pause, slower ground, a recall and a computer nation, and the host's
+  page. The planner's half is in `test/ca-send.test.mjs`; `test/ca-passage-e2e.mjs` (`npm run test:ca-passage`) plays it in real
+  pages.
 - `test/ca-battles.test.mjs` (in `test:fx`), the battle at arrival (#828) and who defends (#829):
   - the ground of a battle against the game's own map, every region, and its grid the bases';
   - the numbers, the Home Guard's, the ranges, and digging in optional;

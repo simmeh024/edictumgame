@@ -10,7 +10,7 @@
    Nothing here moves by itself: the map is drawn once a minute by the game's clock, and the markers step on with it. */
 (window.EdictumLazy || (window.EdictumLazy = {})).camarchmap = function (G) {
   'use strict';
-  const { S, caPzClock, CMR, CDV, CAB, MAP, HEX_W, MAP_FONT, clamp, esc, list, lzMod, mapTW, fmtDur, peaceWhen, placePhrase, taken, flag, bold, big } = G;
+  const { S, caPzClock, CMR, CDV, CAB, MAP, HEX_W, MAP_FONT, clamp, esc, list, lzMod, mapTW, fmtDur, peaceWhen, placePhrase, taken, flag, bold, big, nameOf } = G;
   const fin = x => typeof x === 'number' && Number.isFinite(x);
   const X = () => lzMod('camarchcore'), K = () => lzMod('cadivcore');
   const cellOk = c => Number.isInteger(c) && c >= 0 && c < MAP.N;
@@ -211,9 +211,9 @@
   }
   const baseAt = c => { const b = (Array.isArray(CAB.mine) ? CAB.mine : []).find(b => b.c === c); return b ? b.nm || 'its base' : ''; };
   function wayText(w, now) {
-    const by = w.end > now ? 'at ' + when(w.end, now) : 'any moment now', sea = w.k !== 'hm' && typeof w.m.g === 'string' && w.m.g.includes('s') ? ' Part of its way is over the sea.' : '';
+    const by = w.end > now ? 'at ' + when(w.end, now) : 'any moment now', sea = w.k !== 'hm' && typeof w.m.g === 'string' && w.m.g.includes('s') ? ' Part of its way is over the sea.' : '', via = w.k !== 'hm' && Array.isArray(w.m.fr) && w.m.fr.length ? ` It passes through the land of ${list([...new Set(w.m.fr.map(r => nameOf(r.u)))])}, as a friend.` : '';
     if (w.k === 'hm') return `is on its way home${baseAt(w.to) ? ' to ' + baseAt(w.to) : ''}: there ${by}.`;
-    return `${w.k === 'at' ? 'is on its way to attack a hex' : 'is on its way to a hex'} ${placePhrase(w.to)}: there ${by}.${sea}`;
+    return `${w.k === 'at' ? 'is on its way to attack a hex' : 'is on its way to a hex'} ${placePhrase(w.to)}: there ${by}.${sea}${via}`;
   }
   /* the hex chosen on the map: what stands on it, set out from it or is on its way to it. None chosen, and no nation
      either: every march, and every division in the field */

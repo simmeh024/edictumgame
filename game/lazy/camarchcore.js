@@ -39,8 +39,8 @@ const {} = G;
    four times the speed).
 
    The march rules (#827; ideas 144, 145, 458, 466, 467 and 470):
-     - a march passes only through your own land, hexes you hold, the land of a nation you are at war with, your sea
-       tunnels and shallow sea (marchRules; friendly land and granted passage come with #925);
+     - a march passes only through your own land, hexes you hold, the land of a nation you are at war with, friendly land
+       (#925, below), your sea tunnels and shallow sea (marchRules);
      - a march to a hex you hold is a move; one to enemy land is an attack, whose last step starts from a hex you hold (the
        target borders it). An attack spends one readiness point and reserves a place in the conquest cap when it sets out;
      - a recall before half the way gives back half the readiness spent, rounded up, and nothing after (marchShare,
@@ -48,7 +48,14 @@ const {} = G;
      - at arrival, an attack whose target is now yours becomes a move, and one whose target passed to a nation you are not
        at war with stops on the last hex it holds (marchStopAt), with its readiness back;
      - a defending division that reaches the target first defends dug in (marchDugIn, for the battle, #828);
-     - a change of hands is seen from each march's own side (marchOwned): its own land, or another's.
+     - a change of hands is seen from each march's own side (marchOwned): its own land, a host's, or another's.
+
+   Passage (#925; ideas 679, 681, 682 and 692). Whose land is open to a nation's armies is a map of its own (passMap): its own
+   land and the hexes it holds, the land of a nation at war with it, and friendly land. A nation is friendly while the two
+   share an alliance, of any type, and are not at war with each other. A march goes through friendly land by its roads, and
+   never fights, ends or stops there; the nation whose land it is, its host, is named for every such hex as an enemy is.
+   Every other nation's land is closed. A route goes round it, and passAsk says what that costs: whose land the straight way
+   crosses, and how much sooner it is there.
 
    Range (#829; idea 468: "a range table stands beside the speeds"). Hexes from its base a division reaches, by branch and
    tier: the config's march.range.<branch>, given for tiers I, V and X like the speeds. A division reaches as far as its
@@ -97,18 +104,19 @@ const MARCH_WHY = Object.freeze({
   ca_mar_tunnel: 'That is not a sea tunnel of yours.',
   ca_mar_to: 'A march ends on land.',
   ca_mar_slow: 'That division has no units to march with.',
-  ca_mar_pass: 'A march passes only through your own land, hexes you hold, and the land of a nation you are at war with.',
+  ca_mar_pass: 'A march passes only through your own land, hexes you hold, friendly land, and the land of a nation you are at war with.',
+  ca_mar_stay: 'A march only passes through friendly land: it never ends there.',
   ca_mar_border: 'An attack starts from a hex you hold: its target must border your land.',
-  ca_mar_owner: 'Every enemy hex on the way needs the nation it belongs to.',
+  ca_mar_owner: 'Every hex of another nation on the way needs the nation it belongs to.',
   ca_mar_foes: 'That route crosses the land of too many nations.',
 });
 /* the two kinds of march (idea 470): an attack, on enemy land, and a move, to a hex you hold. A kind is added, never
    renamed: every march stores it */
 const MARCH_KIND = Object.freeze({ at: 'an attack', mv: 'a move' });
-/* the ground a march may set out over (friendly land, f, opens with granted passage, #925), and the ground you hold */
-const MARCH_PASS = 'otehs';
+/* the ground a march may set out over, and the ground you hold */
+const MARCH_PASS = 'oftehs';
 const MARCH_HOLD = 'oh';
-/* the most nations whose land one route crosses */
+/* the most nations whose land one route crosses: of those at war with the marcher, and of its hosts */
 const MARCH_FOES_MAX = 6;
 /* a recall gives readiness back only before this share of the way (idea 458) */
 const MARCH_HALF = 0.5;
@@ -331,29 +339,88 @@ function marchAgain(m, T, change, scale) {
 /* ── the march rules (#827) ── */
 
 /* where a march may go and what it is, from the route the page sends: h, g the route and its ground; e: {[hex]: nation}, the
-   nation each enemy hex on it belongs to (whose land is whose is the game's word, as the ground is); uid: the marcher.
-   → {k, to, fo, foes} (the kind, the target, the target's nation for an attack, every nation whose land it crosses), or
-   {why} */
-function marchRules({ h, g, e, uid }) {
+   nation each enemy hex on it belongs to (whose land is whose is the game's word, as the ground is); f: the same for each
+   friendly hex (#925); uid: the marcher.
+   → {k, to, fo, foes, hosts} (the kind, the target, the target's nation for an attack, every nation at war with it whose land
+   it crosses, every friendly one), or {why} */
+function marchRules({ h, g, e, f, uid }) {
   const n = Array.isArray(h) ? h.length : 0;
   if (n < 2 || typeof g !== 'string' || g.length !== n) return { why: 'ca_mar_route' };
   for (const c of g) if (!MARCH_PASS.includes(c)) return { why: 'ca_mar_pass' };
   const to = h[n - 1], last = g[n - 1];
+  if (last === 'f') return { why: 'ca_mar_stay' };
   const k = MARCH_HOLD.includes(last) ? 'mv' : last === 'e' ? 'at' : '';
   if (!k) return { why: 'ca_mar_to' };
   if (k === 'at' && !MARCH_HOLD.includes(g[n - 2])) return { why: 'ca_mar_border' };
-  if (e != null && !plain(e)) return { why: 'ca_mar_owner' };
-  const need = new Set(), foes = new Set(), E = e || {};
-  for (let i = 0; i < n; i++) if (g[i] === 'e') need.add(String(h[i]));
-  const keys = Object.keys(E);
-  if (keys.length !== need.size) return { why: 'ca_mar_owner' };
+  const foes = namedOn(h, g, 'e', e, uid), hosts = namedOn(h, g, 'f', f, uid);
+  if (!foes || !hosts || hosts.some(u => foes.includes(u))) return { why: 'ca_mar_owner' };
+  if (foes.length > MARCH_FOES_MAX || hosts.length > MARCH_FOES_MAX) return { why: 'ca_mar_foes' };
+  return { k, to, fo: k === 'at' ? e[String(to)] : '', foes, hosts };
+}
+/* the nations of every hex of a route whose ground is letter k, as the page names them (by: {[hex]: nation}): each of those
+   hexes and no other, each with a nation, never the marcher's own. → their ids in order, or null */
+function namedOn(h, g, k, by, uid) {
+  if (by != null && !plain(by)) return null;
+  const need = new Set(), out = new Set(), B = by || {}, keys = Object.keys(B);
+  for (let i = 0; i < h.length; i++) if (g[i] === k) need.add(String(h[i]));
+  if (keys.length !== need.size) return null;
   for (const key of keys) {
-    const w = E[key];
-    if (!need.has(key) || !uidOk(w) || w === uid) return { why: 'ca_mar_owner' };
-    foes.add(w);
+    if (!need.has(key) || !uidOk(B[key]) || B[key] === uid) return null;
+    out.add(B[key]);
   }
-  if (foes.size > MARCH_FOES_MAX) return { why: 'ca_mar_foes' };
-  return { k, to, fo: k === 'at' ? E[String(to)] : '', foes: [...foes].sort() };
+  return [...out].sort();
+}
+
+/* ── passage (#925) ── */
+
+/* what a hex is to a nation's armies, and the letter a route has there: '' where they may not go. A kind is added, never
+   renamed. grant: passage a nation gave for a time, once it can be asked for (#927); free: nobody's land */
+const PASS_KINDS = Object.freeze({ own: 'o', held: 'h', war: 'e', friend: 'f', grant: 'f', shut: '', free: '' });
+/* what another nation's land is to them. war: the two are at war; open: marches may set out in that war (its first attack may,
+   and there is no ceasefire); friend: they share an alliance, of any type; grant: it let them through. A war comes before
+   either: nobody passes as a friend through the land of a nation it is at war with */
+const passOf = ({ war = false, open = true, friend = false, grant = false }) => (war ? (open ? 'war' : 'shut') : friend ? 'friend' : grant ? 'grant' : 'shut');
+/* the map of where the armies of nation me may go. ownerOf(c): the nation whose land hex c is, '' for nobody's; held: the hexes
+   its divisions hold in the field; of(id): passOf's for nation id, asked once a nation. → hex c → its kind (PASS_KINDS) */
+function passMap({ me, ownerOf, held, of }) {
+  const kin = new Map();
+  return c => {
+    const o = ownerOf(c);
+    if (o === me) return 'own';
+    if (held.has(c)) return 'held';
+    if (!o) return 'free';
+    if (!kin.has(o)) kin.set(o, of(o));
+    return kin.get(o);
+  };
+}
+/* the stretches of friendly land on a route, in the order it meets them: [{u: the host, i, j: its first and last hex, by their
+   place on the route}] */
+function passRuns(h, g, f) {
+  const out = [];
+  for (let i = 0; i < h.length; i++) {
+    if (g[i] !== 'f') continue;
+    const u = f[String(h[i])], last = out[out.length - 1];
+    if (last && last.u === u && last.j === i - 1) last.j = i; else out.push({ u, i, j: i });
+  }
+  return out;
+}
+/* what going round closed land costs. way: marchRoute's own question; w: its answer, or null for no way at all; shutOf(c): the
+   nation whose closed land hex c is, '' where it is not closed or nothing can be done about it. Closed land is taken as the
+   land of an enemy, which it would be. Where one nation's land alone saves time, the one that saves the most; otherwise every
+   nation the straight way crosses.
+   → {over: [their ids, in the order of the way], ms: the time of that way, more: how much longer w takes, or null without one},
+   or null when nothing is gained */
+function passAsk(way, w, shutOf) {
+  const via = ok => marchRoute({ ...way, groundOf: c => { const k = way.groundOf(c); if (k) return k; const u = shutOf(c); return u && ok(u) ? 'e' : ''; } });
+  const gain = r => !!r && (!w || r.ms < w.ms), all = via(() => true);
+  if (!gain(all)) return null;
+  let best = all, over = [...new Set(all.h.slice(1).map(c => (way.groundOf(c) ? '' : shutOf(c))).filter(Boolean))];
+  if (!over.length || over.length > MARCH_FOES_MAX) return null;
+  if (over.length > 1) {
+    const one = over.map(u => ({ u, r: via(x => x === u) })).filter(x => gain(x.r)).sort((a, b) => a.r.ms - b.r.ms)[0];
+    if (one) { over = [one.u]; best = one.r; }
+  }
+  return { over, ms: best.ms, more: w ? w.ms - best.ms : null };
 }
 
 /* the share of its way a march has gone at T: the legs behind it and the share of the leg under way, over all its legs */
@@ -425,19 +492,21 @@ function groundOwners(w) {
   }
   return n >= 1 && n <= GROUND_MAX ? out : null;
 }
-/* a change of hands seen from one nation's march (uid's): the land of its route its own ('o') or another's ('e'), and the
-   target's nation now (fo, when the target changed hands). → {change: {[hex]: letter}, fo?} */
+/* a change of hands seen from one nation's march (uid's): the land of its route its own ('o'), one of its hosts' ('f', #925: the
+   nations it set out through as a friend, fr) or another's ('e'), and the target's nation now (fo, when the target changed
+   hands). → {change: {[hex]: letter}, fo?} */
 function marchOwned(m, uid, w) {
   const h = m && Array.isArray(m.h) ? m.h : [], g = m && typeof m.g === 'string' ? m.g : '', change = {};
+  const host = u => !!m && Array.isArray(m.fr) && m.fr.some(r => plain(r) && r.u === u);
   if (!plain(w)) return { change };
   for (let i = 1; i < h.length; i++) {
     const key = String(h[i]);
-    if (has(w, key) && GROUND_LAND.includes(g[i])) change[key] = w[key] === uid ? 'o' : 'e';
+    if (has(w, key) && GROUND_LAND.includes(g[i])) change[key] = w[key] === uid ? 'o' : host(w[key]) ? 'f' : 'e';
   }
   const to = String(h[h.length - 1]);
   return h.length && has(w, to) ? { change, fo: w[to] } : { change };
 }
 /* the model catalogue (functions/ca-models.json) */
 const CAT = {"boltRifle":{"branch":"infantry","tier":1},"subMachineGun":{"branch":"infantry","tier":2},"lightMachineGun":{"branch":"infantry","tier":2},"assaultRifle":{"branch":"infantry","tier":3},"semiAutoRifle":{"branch":"infantry","tier":3},"gpMachineGun":{"branch":"infantry","tier":3},"landship":{"branch":"tanks","tier":1},"cavalryTank":{"branch":"tanks","tier":2},"infantryTank":{"branch":"tanks","tier":2},"assaultGun":{"branch":"tanks","tier":3},"mediumTank":{"branch":"tanks","tier":3},"tankDestroyer":{"branch":"tanks","tier":3},"fieldGun":{"branch":"artillery","tier":1},"lightHowitzer":{"branch":"artillery","tier":2},"antiTankGun":{"branch":"artillery","tier":2},"rocketArtillery":{"branch":"artillery","tier":3},"spHowitzer":{"branch":"artillery","tier":3},"antiAircraftGun":{"branch":"artillery","tier":3}};
-return Object.freeze({MARCH_GROUND, GROUND_LAND, MARCH_BRANCHES, MARCH_TIER_AT, MARCH_KEYS, MARCH_DEF, HOUR_MS, GROUND_MAX, MARCH_WHY, MARCH_KIND, MARCH_PASS, MARCH_HOLD, MARCH_FOES_MAX, MARCH_HALF, marchCfg, tierSpeed, marchPace, marchRange, marchDist, marchUnits, marchSupply, groundMult, legMs, marchTimes, marchSea, marchNbrs, marchCheck, marchRoute, groundChange, marchAgain, marchRules, marchShare, marchWhen, marchRefund, marchHome, marchAt, marchHolds, marchStopAt, marchDugIn, groundOwners, marchOwned, CAT});
+return Object.freeze({MARCH_GROUND, GROUND_LAND, MARCH_BRANCHES, MARCH_TIER_AT, MARCH_KEYS, MARCH_DEF, HOUR_MS, GROUND_MAX, MARCH_WHY, MARCH_KIND, MARCH_PASS, MARCH_HOLD, MARCH_FOES_MAX, MARCH_HALF, marchCfg, tierSpeed, marchPace, marchRange, marchDist, marchUnits, marchSupply, groundMult, legMs, marchTimes, marchSea, marchNbrs, marchCheck, marchRoute, groundChange, marchAgain, marchRules, PASS_KINDS, passOf, passMap, passRuns, passAsk, marchShare, marchWhen, marchRefund, marchHome, marchAt, marchHolds, marchStopAt, marchDugIn, groundOwners, marchOwned, CAT});
 };
