@@ -16,10 +16,12 @@
 const CSN={q:new Map(),c:-1,div:'',part:'',mv:false,busy:'',msg:'',asked:0};
 /* the water hexes under this nation's sea tunnels, as the server counts them (functions/ca-march.js marchTunnels) */
 function csnTunnels(now){const s=new Set();try{for(const V of jvList(myId()))if(V.k==='tunnel'&&jvLive(V,now)&&Array.isArray(V.path))for(const c of V.path)if(MAP.T[c]<2)s.add(c);}catch(e){}return s;}
-LZ_API.casend=()=>({S,CSN,caPzOn,caPzSay,CDV,CMR,CAB,CPW_TITLES,MAP,MAP_T0,esc,list,toast,caCfg,lzMod,pol,regMs,fmtWait,rel,peaceWhen,territory,cityState,myId,warWith,sameAlliance,conqCap,wrAttackWhy,wrSafeUntil,casHere,cundHold,cundAsk,ccfHold:(id,now)=>ccfHold(id,now),ccfWaitSay:id=>ccfWaitSay(id),cmrDue,updateMapPanel,redrawMaps,tunnels:csnTunnels,alSame,warCan:x=>{const k=csnWar(x);return k==='wait'?null:k!=='';},warToo:csnToo});
+LZ_API.casend=()=>({S,CSN,caPzOn,caPzSay,CDV,CMR,CAB,CPW_TITLES,MAP,MAP_T0,esc,list,toast,caCfg,lzMod,pol,regMs,fmtWait,rel,peaceWhen,territory,cityState,myId,warWith,sameAlliance,conqCap,wrAttackWhy,wrSafeUntil,casHere,cundHold,cundAsk,ccfHold:(id,now)=>ccfHold(id,now),ccfWaitSay:id=>ccfWaitSay(id),cmrDue,updateMapPanel,redrawMaps,tunnels:csnTunnels,alSame,warCan:csnMay,warToo:csnToo});
 /* how this nation could go to war with nation x now, by what its own war box offers: 'form' the casus belli, 'ask' the plain
    declaration, or '' (#925); 'wait' while that box is being fetched, and the panel is drawn again once it is here */
 function csnWar(x){let h='';try{h=warControls(x);}catch(e){}return /class="lz-wait"/.test(h)?'wait':/data-cas="open"/.test(h)?'form':/data-act="war-(ask|declare)"/.test(h)?'ask':'';}
+/* whether it could go to war with that nation; null while the box is being fetched */
+function csnMay(x){const k=csnWar(x);return k==='wait'?null:k!=='';}
 /* "Go to war with … too?": the form opens over the hex the player is planning for; the plain one is asked in that nation's box */
 function csnToo(id,el){
   const x=findNation(id),k=x?csnWar(x):'';if(k==='form'||k==='wait'){if(typeof CCB==='object')CCB.opener=el;casOpen(id);return;}
