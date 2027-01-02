@@ -42,7 +42,7 @@
 //                        (answer time in ms, summed, and how many), last (last mentor op), rem?, mon {YYYY-MM: {th, s, a}}};
 //                        the mentor, ambassadors and admins
 //   mentorMail/{uid}/items/{id}  {k, x, t, by?, nm?, hr?, m?}: letters from the Edictum team; the player
-//   mentorMonth/current and /{YYYY-MM}  {m, uid, nm, th, s, a, t}: Mentor of the Month; everyone
+//   mentorMonth/current and /{YYYY-MM}  {m, uid, nm, th, s, a, t, v}: Mentor of the Month; everyone. v: MT_MONTH_RULES
 //   mentorSweep/last     {t, th}: when the sweep last ran, and its hourly part; nobody
 // The bell: mentions/{uid}/m/{id} {k: 'mentor', reg: 'mentor', by: 'mentor-desk', nm: 'Mentor Desk', ev, x, hr, t}.
 //
@@ -288,12 +288,13 @@ export const mtMonthKey = t => new Date(t).toISOString().slice(0, 7);
 export const mtLastMonth = t => { const d = new Date(t); return mtMonthKey(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)); };
 export const mtMonthName = m => { const [y, mo] = String(m).split('-').map(Number); return new Date(Date.UTC(y, mo - 1, 1)).toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
 /* Mentor of the Month among the stats rows [{uid, mon}]: the most thanks, then the most solved, then the most answered,
-   with at least one thank; a tie after all three goes to the lower id, so every instance picks the same. null if nobody */
-export function mtPickWinner(rows, m) {
+   with at least one thank; a tie after all three goes to the lower id, so every instance picks the same. null if nobody.
+   staff: the ids of the admins and moderators among them, who never win (the owner, 2 Jan 2027); an ambassador may */
+export function mtPickWinner(rows, m, staff = new Set()) {
   let best = null;
   for (const row of Array.isArray(rows) ? rows : []) {
     const c = (row && row.mon && row.mon[m]) || {}, th = num(c.th), s = num(c.s), a = num(c.a);
-    if (th < 1 || !uidOf(row.uid)) continue;
+    if (th < 1 || !uidOf(row.uid) || staff.has(row.uid)) continue;
     if (!best || th > best.th || (th === best.th && (s > best.s || (s === best.s && (a > best.a || (a === best.a && row.uid < best.uid))))))
       best = { uid: row.uid, th, s, a };
   }
@@ -412,23 +413,38 @@ async function sweepOne(db, ref, now) {
     mtWrite(tx, ref, r);
   });
 }
+/* the admins and moderators among these players, by their claims: an admin's staff/{uid} mark is written by their own page,
+   so it may be missing. A failed lookup throws, and the next sweep tries again, rather than an award to the wrong one */
+async function staffAmong(uids) {
+  const out = new Set();
+  for (let i = 0; i < uids.length; i += 100) {
+    const r = await getAuth().getUsers(uids.slice(i, i + 100).map(uid => ({ uid })));
+    for (const u of r.users) if (u.customClaims?.admin === true || u.customClaims?.mod === true) out.add(u.uid);
+  }
+  return out;
+}
+/* the rules an award was chosen by (its v). Last month's award chosen by older ones is chosen once more: December 2026
+   went to an admin. 2: no admins or moderators */
+const MT_MONTH_RULES = 2;
 async function sweepMonth(db, now) {
-  const last = mtLastMonth(now), cur = db.doc('mentorMonth/current'), c0 = await cur.get();
-  if (c0.exists && c0.get('m') === last) return;
+  const last = mtLastMonth(now), cur = db.doc('mentorMonth/current'), done = c => c.exists && c.get('m') === last && num(c.get('v')) >= MT_MONTH_RULES;
+  if (done(await cur.get())) return;
   const qs = await db.collection('mentorStats').where(new FieldPath('mon', last, 'th'), '>', 0).limit(500).get();
-  const win = mtPickWinner(qs.docs.map(d => ({ uid: d.id, mon: d.get('mon') })), last);
+  const win = mtPickWinner(qs.docs.map(d => ({ uid: d.id, mon: d.get('mon') })), last, await staffAmong(qs.docs.map(d => d.id)));
   await db.runTransaction(async tx => {
     const c = await tx.get(cur);
-    if (c.exists && c.get('m') === last) return;
+    if (done(c)) return;
+    /* chosen again, and the same winner: they have their letter already */
+    const told = c.exists && c.get('m') === last ? c.get('uid') : null;
     let nm = '';
     if (win) {
       const [m, sm] = await tx.getAll(db.doc('mentors/' + win.uid), db.doc('summaries/' + win.uid));
       nm = line(m.exists ? m.get('nm') : '', 80) || line(sm.exists ? sm.get('name') : '', 80) || 'A mentor';
     }
-    const doc = { m: last, uid: win ? win.uid : null, nm, th: win ? win.th : 0, s: win ? win.s : 0, a: win ? win.a : 0, t: now };
+    const doc = { m: last, uid: win ? win.uid : null, nm, th: win ? win.th : 0, s: win ? win.s : 0, a: win ? win.a : 0, t: now, v: MT_MONTH_RULES };
     tx.set(cur, doc);
     tx.set(db.doc('mentorMonth/' + last), doc);
-    if (win) mtLetter(tx, db, win.uid, 'motm', `You are Mentor of the Month for ${mtMonthName(last)}: ${win.th} ${win.th === 1 ? 'thank' : 'thanks'}, ${win.s} solved and ${win.a} answered. The gold star is yours for the whole of ${mtMonthName(mtMonthKey(now))}.`, now, { m: last });
+    if (win && win.uid !== told) mtLetter(tx, db, win.uid, 'motm', `You are Mentor of the Month for ${mtMonthName(last)}: ${win.th} ${win.th === 1 ? 'thank' : 'thanks'}, ${win.s} solved and ${win.a} answered. The gold star is yours for the whole of ${mtMonthName(mtMonthKey(now))}.`, now, { m: last });
   });
 }
 async function sweepIdle(db, now) {
