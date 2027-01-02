@@ -8,7 +8,7 @@
   'use strict';
   const { S, CAK, MAP, HEX_R, HEX_W, hexFill, edgeList, esc, list, hexWord, peaceWhen, casName, casLeft, casUI, casGone, regMs, lzMod, corCost, cabHave, enemies, findNation, allies, may, act, pay, look, go } = G;
   const K = () => lzMod('caaskcore'), HOUR = 3600000, el = id => document.getElementById(id);
-  const when = t => esc(peaceWhen(t, Date.now())), left = t => `<b data-cas-t="${t}">${esc(casLeft(t))}</b>`, hours = n => (n === 1 ? 'one hour' : n + ' hours');
+  const when = t => esc(peaceWhen(t, Date.now())), left = t => `<b data-cas-t="${t}">${esc(casLeft(t))}</b>`, hours = n => (n === 1 ? 'one hour' : n + ' hours'), cap = s => s[0].toUpperCase() + s.slice(1);
   const waits = (c, t) => !!c && c.st === 'ask' && t < c.x, lets = (c, t) => !!c && c.st === 'yes' && t < c.x;
   const copy = () => (CAK.f ? CAK.all.get(CAK.f.id) || null : null), nm = () => esc(casName(CAK.f.id, (copy() || {}).on));
   const btn = (k, label, cls = 'btn', more = '') => `<button type="button" class="${cls}" data-cak="${k}"${more}>${label}</button>`;
@@ -22,7 +22,7 @@
     const mine = c.s === 'u', r = c.r || {}, some = Object.keys(r).length > 0, net = some ? K().askNet(r) : {};
     const pays = !some ? '' : mine ? `<li>You offer ${esc(corCost(r))}. It is set aside. ${nm()} gets ${esc(corCost(net))} once the passage has run its time.</li>`
       : `<li>${nm()} offers ${esc(corCost(r))}, which is set aside. You get ${esc(corCost(net))} once the passage has run its time${Object.keys(r).some(k => k !== 'gold') ? ': a tenth of the materials goes in stamp duty' : ''}.</li>`;
-    return `<ul class="cas-then cak-terms"><li>${hexWord(c.hx.length)} of ${mine ? 'their' : 'your'} land, for ${hours(c.n)}.${land(c.o, c.hx)}</li>${c.tg ? `<li>Against ${esc(casName(c.tg.u, c.tg.n))}.</li>` : mine ? '' : '<li>It does not say against whom.</li>'}${pays}${c.vow && K().ASK_VOWS[c.vow] ? `<li>${mine ? 'You promise' : 'It promises'}: “${esc(K().ASK_VOWS[c.vow])}.” The game does not hold anyone to it.</li>` : ''}${some || c.vow ? '' : `<li>${mine ? 'You offer' : 'It offers'} nothing for it.</li>`}</ul>`;
+    return `<ul class="cas-then cak-terms"><li>${cap(hexWord(c.hx.length))} of ${mine ? 'their' : 'your'} land, for ${hours(c.n)}.${land(c.o, c.hx)}</li>${c.tg ? `<li>Against ${esc(casName(c.tg.u, c.tg.n))}.</li>` : mine ? '' : '<li>It does not say against whom.</li>'}${pays}${c.vow && K().ASK_VOWS[c.vow] ? `<li>${mine ? 'You promise' : 'It promises'}: “${esc(K().ASK_VOWS[c.vow])}.” The game does not hold anyone to it.</li>` : ''}${some || c.vow ? '' : `<li>${mine ? 'You offer' : 'It offers'} nothing for it.</li>`}</ul>`;
   }
   /* what became of one that is over */
   function past(c) {
@@ -42,7 +42,7 @@
     if (waits(c, t) && c.s === 'u') return `<p>You asked ${him} to let your armies over its land. It can answer for another ${left(c.x)}, until ${when(c.x)}.</p>${terms(c)}<p class="hint">Only the two of you see this. Whatever ${him} answers, it may tell its allies.</p>${foot(btn('back', 'Take the request back', 'btn ghost') + shut())}`;
     if (waits(c, t)) return `<p><b>${him} asks to let its armies over your land.</b> You can answer for another ${left(c.x)}, until ${when(c.x)}.</p>${terms(c)}
       <ul class="cas-then"><li>They may use those hexes and no others. They fight nobody there, take nothing and do not stop.</li><li>You take no side in their war by it, and nothing public says so.</li><li>You can call it off with ${hours(K().ASK_RULES.notice)}’ notice. You are then not paid.</li></ul>${told(c)}
-      ${foot(btn('yes', 'Let them through') + btn('no', 'Refuse', 'btn ghost') + btn('tell', 'Tell your allies…', 'btn ghost'))}`;
+      ${foot(btn('yes', 'Let them through') + btn('no', 'Refuse', 'btn ghost') + btn('tell', 'Tell your allies…', 'btn ghost') + shut('Later'))}`;
     if (c && c.st === 'yes') {
       const me = c.s === 'u', soon = !(c.x > t + regMs(K().ASK_RULES.notice * HOUR)), note = c.rv ? `<p class="cas-sum">${me ? `${him} called it off` : 'You called it off'}: the land closes ${when(c.x)}.</p>` : '';
       if (!lets(c, t)) return `<p>Its time is up. What is still on ${me ? 'their' : 'your'} land is being moved off it now.</p>${foot(shut())}`;
@@ -73,21 +73,21 @@
   const NAMES = { food: 'Food', timber: 'Timber', iron: 'Iron', goods: 'Goods', gold: 'Gold bars' };
   function formBody() {
     const f = CAK.f, him = nm(), Q = K(), foes = enemies().filter(x => x.id !== f.id);
-    const pick = (id, label, val, opts) => `<label class="cas-pick" for="${id}"><span class="lbl">${label}</span><select class="input" id="${id}">${opts.map(([v, n]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+    const pick = (id, label, val, opts, wide = '') => `<label class="cas-pick${wide}" for="${id}"><span class="lbl">${label}</span><select class="input" id="${id}">${opts.map(([v, n]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
     return `<p>Only ${him} sees this request. It lets your armies through, or refuses. Whatever it answers, it may tell its allies.</p>
       <p>Your way crosses <b>${hexWord(f.hx.length)}</b> of its land.${f.need ? ` The soonest of your divisions needs about ${esc(casLeft(f.need, 0))} for the whole way.` : ''}</p>
       ${pick('cak-n', 'For how long, from the moment it agrees', f.n, SPANS.map(n => [n, n === 1 ? 'One hour' : n + ' hours']))}
       ${foes.length ? pick('cak-tg', 'Against whom', f.tg, [['', 'Do not say'], ...foes.map(x => [x.id, x.n.name])]) : ''}
-      ${pick('cak-vow', 'You promise', f.vow, [['', 'Nothing'], ...Object.entries(Q.ASK_VOWS)])}
+      ${pick('cak-vow', 'You promise', f.vow, [['', 'Nothing'], ...Object.entries(Q.ASK_VOWS)], ' cak-w')}
       <fieldset class="cas-f"><legend class="lbl">You offer</legend><div class="cak-r">${Q.ASK_PAYS.map(k => `<label for="cak-r-${k}"><span>${NAMES[k] || k}</span><input class="input" type="number" inputmode="numeric" min="0" max="${k === 'gold' ? Q.ASK_RULES.gold : Q.ASK_RULES.max}" step="1" id="cak-r-${k}" data-r="${k}" value="${f.r[k] || ''}" placeholder="0"></label>`).join('')}</div></fieldset>
-      <p class="cas-sum" id="cak-sum" aria-live="polite">${sum(f)}</p>${foot(btn('send', 'Send the request', 'btn', ` id="cak-go"${stop(f) ? ' disabled' : ''}`) + shut('Cancel'))}`;
+      <p class="cas-sum${stop(f) ? ' cak-no' : ''}" id="cak-sum" aria-live="polite">${sum(f)}</p>${foot(btn('send', 'Send the request', 'btn', ` id="cak-go"${stop(f) ? ' disabled' : ''}`) + shut('Cancel'))}`;
   }
 
   /* ── telling allies, and calling it off ── */
   function tellBody(c) {
     const f = CAK.f, L = allies().filter(a => a.id !== f.id), fresh = L.filter(a => !(c.tl && c.tl[a.id]));
     if (!L.length) return `<p>You share an alliance with no other player’s nation, so there is nobody to tell.</p>${foot(btn('room0', 'Back', 'btn ghost') + shut())}`;
-    return `<p>The allies you choose learn that ${nm()} asked, for which hexes${c.tg ? ` and against ${esc(casName(c.tg.u, c.tg.n))}` : ''}. They do not learn what you answer, and ${nm()} does not learn that you told them.</p>
+    return `<p>The allies you choose learn that ${nm()} asked, ${c.tg ? `for which hexes, and against ${esc(casName(c.tg.u, c.tg.n))}` : 'and for which hexes'}. They do not learn what you answer, and ${nm()} does not learn that you told them.</p>
       <ul class="cas-ds">${fresh.length > 1 ? `<li><label class="cas-d"><input type="checkbox" id="cak-all"${fresh.every(a => f.to.has(a.id)) ? ' checked' : ''}><span><b>All of them</b></span></label></li>` : ''}${L.map(a => { const had = !!(c.tl && c.tl[a.id]); return `<li><label class="cas-d"><input type="checkbox" data-to="${esc(a.id)}"${had || f.to.has(a.id) ? ' checked' : ''}${had ? ' disabled' : ''}><span><b>${esc(a.n)}</b>${had ? '<small>Knows it already</small>' : ''}</span></label></li>`; }).join('')}</ul>
       ${foot(btn('tellNow', 'Tell them', 'btn', ` id="cak-go"${f.to.size ? '' : ' disabled'}`) + btn('room0', 'Back', 'btn ghost'))}`;
   }
@@ -141,7 +141,7 @@
       for (const x of document.querySelectorAll('.cak [data-to]:not(:disabled)')) x.checked = f.to.has(x.dataset.to); const all = el('cak-all'); if (all) all.checked = L.every(x => f.to.has(x));
       el('cak-go').disabled = !f.to.size; return;
     } else return;
-    const s = el('cak-sum'), go = el('cak-go'); if (s) s.innerHTML = sum(f); if (go) go.disabled = !!stop(f);
+    const s = el('cak-sum'), go = el('cak-go'); if (s) { s.innerHTML = sum(f); s.classList.toggle('cak-no', !!stop(f)); } if (go) go.disabled = !!stop(f);
   }
 
   /* ── the War Room's list ── */
