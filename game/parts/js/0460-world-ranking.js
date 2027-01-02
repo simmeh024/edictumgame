@@ -432,6 +432,7 @@ function regionHaps(all,now){
     if(l.k==='host')return `${nm} hosted ${esc(l.a)}.`;
     if(l.k==='hostwin')return `${nm} won the right to host ${esc(l.a)}.`;
     if(l.k==='bid')return `${nm} bid to host ${esc(l.a)}.`;
+    if(l.k==='capmove')return `${nm} moved its capital from ${esc(l.a)} to ${esc(l.b)}.`;
     if(l.k==='cityren')return `${nm} renamed the city of ${esc(l.b)} to ${esc(l.a)}.`;
     if(l.k==='natren')return `${nm} changed its name from ${esc(l.b)} to ${esc(l.a)}.`;
     if(l.k==='rvren')return l.b?`${nm} renamed ${esc(l.b)} to ${esc(l.a)}.`:`${nm} named a river ${esc(l.a)}.`;

@@ -1483,6 +1483,15 @@ function settle(){
 }
 /* the time the capital took its place, whichever way it got there (founding, settling, moving, waking): see capSince */
 COMMIT_HOOKS.push((n,old,now)=>{const c=cellOf(n.loc);if(c>=0&&(!old||old.founded!==n.founded||cellOf(old.loc)!==c))n.capAt=now;});
+/* the capitals its own government left (n.cpm, capMoves; docs/move-capital.md): the first and the latest of them kept, and
+   none once the land begins anew (founded again, another region, woken, or off the map) */
+const CPM_MAX=60,cpmKeep=L=>L.length>CPM_MAX?[L[0],...L.slice(1-CPM_MAX)]:L;
+NORM_HOOKS.push((n,d)=>{
+  if(!Array.isArray(d.cpm)||d.cv!==undefined&&d.cv!==MAP_VER)return;const lim=Date.now()+DAY,out=[];
+  for(const m of d.cpm)if(m&&Number.isInteger(m.c)&&m.c>=0&&m.c<MAP.N&&Number.isFinite(m.s)&&m.s>0&&Number.isFinite(m.t)&&m.t>=m.s&&m.t<=lim&&!(out.length&&m.t<=out[out.length-1].t))out.push({c:m.c,s:Math.round(m.s),t:Math.round(m.t)});
+  if(out.length)n.cpm=cpmKeep(out);
+});
+COMMIT_HOOKS.push((n,old)=>{if(n.cpm&&!(old&&old.founded===n.founded&&cellOf(old.loc)>=0&&cellOf(n.loc)>=0))delete n.cpm;});
 
 /* map markup */
 function mapBox(kind,cls,id){

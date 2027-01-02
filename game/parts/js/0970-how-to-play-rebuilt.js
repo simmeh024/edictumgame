@@ -23,7 +23,7 @@ const HELP_CH=[
   ['first','Starting out',['start','early-game','tut','time','track','navigation-polish','glossary'],'What the game is, and your first days in it.'],
   ['rule','Edicts and government',['issues','cab','tax','works','leadbld','portraits','assembly','delegate','council'],'The decisions on your desk, your ministers, and the Assembly.'],
   ['land','Land and people',['land','pop','people','mig','giants','borders','landdeals','provinces','map-development','rails','landing'],'Claiming land, growing your people, and joining it all up.'],
-  ['city','Cities and buildings',['cities','city-build','city-upgrades','buildings','city-page','captured','terrain-specialties','cb3','statues','goldtown'],'Founding cities, and every building in them.'],
+  ['city','Cities and buildings',['cities','city-build','city-upgrades','buildings','city-page','capital','captured','terrain-specialties','cb3','statues','goldtown'],'Founding cities, and every building in them.'],
   ['res','Research',['research','research-tree','research-opens'],'The laboratory, and every technology in the tree.'],
   ['econ','Trade and money',['trade','market','supply','svc','warehouses','currency','gold','airroutes','gateway'],'Materials, markets, money, and airlines.'],
   ['map','The map',['inspect','rivers','seasons','skylines','newsmap','trade-routes'],'What the map shows, and how to read it.'],
@@ -59,6 +59,7 @@ const HELP_SUM={
   provinces:'Dividing your nation into provinces or states.',
   'map-development':'City production areas, transport links and annexing islands.',
   cities:'Founding cities, building in them, queues, upgrades and Factory tiers.',
+  capital:'Making another of your cities the capital: what changes, and when it can be done.',
   trade:'The five resources, your stockpile, the Bureau’s market and trade deals.',
   market:'Who in your region can spare what, and offers that wait for an answer.',
   airroutes:'Airports, how far they reach, and the four kinds of route they fly.',
@@ -771,12 +772,13 @@ function wrOpenCaps(T,now){
 }
 function wrMine(T){const me=myId();return new Set([T.byId[me],...alliesOf(me).map(id=>T.byId[id])].filter(i=>i!==undefined));}
 /* a capital that can be besieged: all the land its nation has left, or every land hex around it held by this nation or
-   its allies */
+   its allies. Round a capital its government moved to (capMoves), land that is nobody's protects nothing: nobody may claim
+   it there, and its nation could give up a hex to be safe for good */
 function wrCapExposed(T,ei){
   const cap=T.list[ei].cap;let land=0;for(let c=0;c<MAP.N;c++)if(T.owner[c]===ei&&MAP.T[c]>=2&&++land>1)break;
   if(land<=1)return true;
   const mine=wrMine(T);let any=false;
-  for(let d=0;d<6;d++){const nb=MAP.nbr[cap*6+d];if(nb<0||MAP.T[nb]<2)continue;if(!mine.has(T.owner[nb]))return false;any=true;}
+  for(let d=0;d<6;d++){const nb=MAP.nbr[cap*6+d];if(nb<0||MAP.T[nb]<2||T.list[ei].mvs&&T.owner[nb]<0)continue;if(!mine.has(T.owner[nb]))return false;any=true;}
   return any;
 }
 /* within reach as other hexes are (frontier): next to this nation's or its allies' land, or up to 3 hexes beyond across

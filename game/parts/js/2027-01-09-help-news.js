@@ -6,6 +6,7 @@
    the parts; run it when the guide's texts change. A topic it lacks shows no date. */
 /*@lazy help*/
 const HELP_NEW=[
+  {d:'2027-01-02',t:'Your capital can move',x:'Make another of your cities the capital, on the Cities page under More. No land changes hands, every building stays, and the Daily Dispatch reports it.',k:'capital'},
   {d:'2027-01-02',t:'Demolish on the Moon',x:'A building on the Moon can be demolished, at once. Up to a quarter of its price comes back in the first 48 hours, less by the hour, and nothing after that.',k:'space'},
   {d:'2027-01-02',t:'Edicts without pictures',x:'The drawings on your edicts can be turned off, under Your layout in Settings › Display.',k:'issues'},
   {d:'2027-01-01',t:'Edicts that leave a keepsake',x:'A hundred edicts now also bring a small design for Customise, a different one for each answer: an epithet, a decree stamp, a banner pattern or a marker over your capital.',k:'issues'},

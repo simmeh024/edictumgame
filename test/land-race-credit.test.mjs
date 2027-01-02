@@ -37,7 +37,7 @@ function kit(world) {
     allNations: () => [...Object.entries(ctx.S.world).map(([id, n]) => ({ id, n })), { id: 'me', n: ctx.S.nation, me: true }],
     cellOf: l => (l && l.c >= 0 ? l.c : -1), popNow: () => 5, npcLand: () => 1, npcWeight: () => 1, budgetOf: () => 1, weightOf: () => 1, nationColor: () => '#000',
     claimLand: c => c >= 0 && c < N, hexDist: (a, b) => Math.abs(a - b), CAP_REACH: 30, inReach: (x, c) => Math.abs(c - x.cap) <= 30,
-    capSince: n => Math.max(n.founded || 0, n.capAt || 0), warCovers: () => false,
+    capSince: n => Math.max(n.founded || 0, n.capAt || 0), warCovers: () => false, capPast() {}, CAP_MV0: [], // no capital here fell or moved
     grow(list, over) {
       const owner = new Int16Array(N).fill(-1), held = new Int32Array(list.length), grown = new Int32Array(list.length);
       if (over) for (const [c, i] of over) { owner[c] = i; held[i]++; }

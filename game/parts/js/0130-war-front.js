@@ -481,7 +481,7 @@ document.addEventListener('toggle',e=>{const d=e.target,k=d&&d.dataset&&d.datase
 const C3_QMAX=3,C3_RAISE={timber:30,goods:25,iron:10},C3_RAISE_PTS=12,C3_RAISE_MAX=3,C3_WD=0.75,C3_HOSTILE=-25;
 function c3CleanName(v,max){return String(v==null?'':v).replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,max);}
 NORM_HOOKS.push((n,d)=>{
-  if(Array.isArray(n.cities))for(const c of n.cities)c.nm=c3CleanName(c.nm,30);
+  if(Array.isArray(n.cities))for(const c of n.cities)c.nm=c3CleanName(c.nm,40);
   const db=d&&d.games&&Array.isArray(d.games.bids)?d.games.bids:[];
   if(n.games&&Array.isArray(n.games.bids))for(const b of n.games.bids){const o=db.find(x=>x&&x.e===b.e);if(o&&Number.isInteger(o.r)&&o.r>0)b.r=Math.min(o.r,C3_RAISE_MAX);}
 });

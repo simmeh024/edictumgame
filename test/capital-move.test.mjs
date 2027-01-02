@@ -49,7 +49,7 @@ test('the final assault: a move marks the siege fallen with the new capital, a l
   /* a siege: a capital it lost before is no bar to another, and only the same capital's siege stands for it */
   assert.match(ref, /if \(x\.st === 'fell'\) \{ if \(typeof x\.ni !== 'string'\) return \{ ok: false, why: 'gone' \};/);
   assert.match(ref, /if \(x\.a === uid && x\.st === 'on' && x\.c === c && siegeStands\(x, now, callerMs\)\)/);
-  assert.match(ref, /const cn = str\(\(moved && moved\.nn\) \|\| \(npc \? data\.cn : them\.capital\)\);/, 'named after the city it moved to');
+  assert.match(ref, /const cn = str\(npc \? data\.cn : capitalName\(them, capitalsLost\(q\.docs\.map\(s => s\.data\(\)\), them\)\)\);/, 'named after the city it moved to, until its record says where it stands (test/move-capital.test.mjs)');
 });
 test('the letter: the capital has fallen, the government moved, the war goes on', () => {
   const L = warLetter({ site: 'https://x', from: 'a@x' }, { to: 'p@x', kind: 'moved', by: 'Axe', nation: 'Vesad', capital: 'Adler', nn: 'Brill', tok: 't' });
