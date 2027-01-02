@@ -17,6 +17,10 @@ A nation's population is still one figure, `popNow`, growing towards its ceiling
 - **The countryside** holds whatever the cities do not, spread over the hexes by their land.
 - **The share in towns and cities** (`ppu`) moves towards its natural value gradually instead of at once.
 - **A besieged capital** loses up to `PP_FLEE` (30%) of its people to the rest of its nation.
+- **A city’s reach** (`mpReachPeople`, 2 January 2027, VIT-V8A95): a city works three hexes from two million people, counted
+  as the page shows them, with those still arriving and the people it kept when it changed hands. Before, the reach went by
+  its natural share alone, so a city shown with 2.4 million could stay at two hexes. It never falls below what the share
+  gives: a siege or a sack takes no land away. What a city eats still goes by its share.
 - **Day one:** a record with no anchors and no `ppu` has the same figures as before (idea 24).
 
 ## People who change nations
