@@ -780,6 +780,20 @@
       ]
     },
     {
+      "collectionGroup": "summaries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "reg",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "f",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "posts",
       "queryScope": "COLLECTION",
       "fields": [
