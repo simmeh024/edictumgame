@@ -274,16 +274,22 @@ test('an admin appoints an ambassador and stands one down: the claim, the public
   await assert.rejects(call(amb, { op: 'moderate', action: 'close_report', target: m.uid, reason: 'x' }), e => e.status === 'PERMISSION_DENIED');
   await assert.rejects(call(amb, { op: 'note', uid: m.uid, text: 'x' }), e => e.status === 'PERMISSION_DENIED');
   assert.ok((await call(a, { op: 'audit', target: p.uid })).events.some(e => e.action === 'amb_appointed' && e.actor === a.uid && e.name === 'Envoyland'));
+  /* a nation they welcomed goes back on the Mentor Desk's list with the role (docs/newcomers.md) */
+  const theirs = 'ambGreet/' + m.uid, welcomed = () => put(theirs, { by: p.uid, nm: 'Envoyland', wrote: true, x: 'Welcome!', t: Date.now(), until: Date.now() + 864e5 }), freed = async () => (await get(theirs)).fields.left?.booleanValue === true && Number((await get(theirs)).fields.sw?.integerValue) > 0;
+  await welcomed();
   assert.deepEqual(await call(a, { op: 'setAmb', uid: p.uid, on: false }), { uid: p.uid, amb: false });
+  assert.equal(await freed(), true);
   assert.equal(await get('ambassadors/' + p.uid), null);
   assert.equal((await fresh(p)).claims.amb, undefined);
   assert.ok((await call(a, { op: 'audit', target: p.uid })).events.some(e => e.action === 'amb_removed'));
   /* made a moderator, an ambassador is one no longer */
-  await call(a, { op: 'setAmb', uid: p.uid, on: true });
+  await call(a, { op: 'setAmb', uid: p.uid, on: true }); await welcomed();
   await call(a, { op: 'setMod', uid: p.uid, on: true });
   const now = await fresh(p);
   assert.equal(now.claims.mod, true); assert.equal(now.claims.amb, undefined);
   assert.equal(await get('ambassadors/' + p.uid), null);
+  assert.equal(await freed(), false, 'another role, and still their mentor');
+  await call(a, { op: 'setMod', uid: p.uid, on: false }); assert.equal(await freed(), true);
 });
 test('an admin names a wiki administrator: a public mark and the audit, no claim, and it goes with every other role', async () => {
   const a = await user(true), m = await user(), p = await user(); await seed(p.uid, 'Wikiland');

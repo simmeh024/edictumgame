@@ -21,10 +21,11 @@
 // Who may take a nation: its own region's desk at once; anyone else's once it is NW_FIRST old, or at once while nobody
 // from its region is on duty. The first to take it has it, as it always was (ambassador.js, ambGreet).
 //
-// ambGreet/{uid} {by, nm, r, mr, reg, f, t, g, x, wrote, until, bx?, bt?, o1?, o2?, sn?, sw?, rp?, h?}: by, nm, r and mr the
-// mentor, their desk role and region; reg and f the nation's region and founding time (summaries/); t when it was
-// welcomed and until the end of its two weeks; g the nation's birth as the server knows it; x the letter; bx the box,
-// o1, o2 when its halves were opened and bt the time of the letter it came with, when that was an earlier mentor's; sn when the letter was read; sw when it asked for another mentor; rp the report's
+// ambGreet/{uid} {by, nm, r, mr, reg, f, t, g, x, wrote, until, bx?, bt?, o1?, o2?, sn?, sw?, left?, rp?, h?}: by, nm, r
+// and mr the mentor, their desk role and region; reg and f the nation's region and founding time (summaries/); t when it
+// was welcomed and until the end of its two weeks; g the nation's birth as the server knows it; x the letter; bx the box,
+// o1, o2 when its halves were opened and bt the time of the letter it came with, when that was an earlier mentor's; sn
+// when the letter was read; sw when it asked for another mentor, or (left) when its mentor lost the role; rp the report's
 // ticket. h {by, nm, t, until} is a reservation over whatever is there. Records from before 2 January 2027 are {by, nm,
 // t, reg, wrote}. Written here (and by ambGreet) only; the newcomer and the mentor read it (firestore.rules).
 // The letter itself is an ordinary one (letters/), written here in the same transaction, so a box never comes without it.
@@ -68,12 +69,13 @@ export function nwOfNation(v, { f = 0, born = 0 } = {}) {
   if (f && v.f) return v.f === f;
   return !f || num(v.t) > f - 10 * MIN;
 }
-/* who has it now: {st: 'hold', by, nm, until} reserved, 'done' welcomed, 'other' it asks for another mentor, '' free */
+/* who has it now: {st: 'hold', by, nm, until} reserved, 'done' welcomed, 'other' it asks for another mentor (left: its own
+   has stopped), '' free */
 export function nwState(v, nation, now) {
   const mine = nwOfNation(v, nation), h = v && v.h && typeof v.h === 'object' ? v.h : null;
   if (h && num(h.until) > now) return { st: 'hold', by: String(h.by || ''), nm: line(h.nm, 80), until: num(h.until) };
   if (!mine) return { st: '' };
-  if (v.sw) return { st: now - num(v.t) < NW_KEEP ? 'other' : 'done', by: String(v.by), nm: line(v.nm, 80) };
+  if (v.sw) return { st: now - num(v.t) < NW_KEEP ? 'other' : 'done', by: String(v.by), nm: line(v.nm, 80), ...(v.left ? { left: true } : {}) };
   return { st: 'done', by: String(v.by), nm: line(v.nm, 80) };
 }
 /* when someone of region `mine` may take a nation of region `reg` founded at f: 0 for now */
@@ -145,7 +147,7 @@ async function mineOf(db, uid, now) {
     const v = s.data(), [m, p, l] = got.slice(3 * i, 3 * i + 3);
     if (!m.exists || !v.wrote || !nwOfNation(v, { f: num(m.get('f')) })) return null;
     return { uid: s.id, name: line(m.get('name'), 80), reg: line(m.get('reg'), 40), f: num(m.get('f')), at: num(v.t), save: num(m.get('t')), on: p.exists ? ms(p.get('t')) : 0,
-      rp: l.exists && ms(l.get('l')) > num(v.t) ? ms(l.get('l')) : 0, sn: num(v.sn), bx: v.bx || '', o1: num(v.o1), o2: num(v.o2), ...(v.sw ? { sw: num(v.sw) } : {}) };
+      rp: l.exists && ms(l.get('l')) > num(v.t) ? ms(l.get('l')) : 0, sn: num(v.sn), bx: v.bx || '', o1: num(v.o1), o2: num(v.o2), ...(v.sw ? { sw: num(v.sw) } : {}), ...(v.left ? { left: true } : {}) };
   }).filter(Boolean);
   L.mine.set(uid, { at: now, rows });
   if (L.mine.size > 200) L.mine.clear();
@@ -156,7 +158,7 @@ async function nwDesk(db, who, d, me) {
   const [L, mine, stats] = await Promise.all([listOf(db, now), mineOf(db, who.uid, now).catch(e => { console.warn('newcomers: one’s own list failed:', e.message); return []; }), db.doc('mentorStats/' + who.uid).get()]);
   const rows = L.rows.filter(r => r.uid !== who.uid).map(({ v, ...r }) => {
     const s = nwState(v, { f: r.f }, now), at = nwFrom({ reg: r.reg, f: r.f, mine: me.reg, duty: L.duty[r.reg] || 0, now });
-    return { ...r, st: s.st, ...(s.st ? { by: s.by, nm: s.nm } : {}), ...(s.until ? { until: s.until } : {}), ...(s.st === 'done' ? { at: num(v.t), wrote: v.wrote === true } : {}), ...(at && s.st !== 'done' ? { from: at } : {}) };
+    return { ...r, st: s.st, ...(s.st ? { by: s.by, nm: s.nm } : {}), ...(s.until ? { until: s.until } : {}), ...(s.left ? { left: true } : {}), ...(s.st === 'done' ? { at: num(v.t), wrote: v.wrote === true } : {}), ...(at && s.st !== 'done' ? { from: at } : {}) };
   });
   return { now, reg: me.reg, rows, mine, duty: L.duty, left: nwLeft(stats.exists ? stats.get('nwd') : null, now) };
 }
@@ -175,7 +177,7 @@ async function target(tx, db, who, uid, now, me) {
   const v = g.exists ? g.data() : null, f = num(sum.get('f')), s = nwState(v, { f, born }, now), reg = line(sum.get('reg'), 40);
   if (s.st === 'hold' && s.by !== who.uid) refuse('nw_held', `${s.nm || 'Another mentor'} is writing to this nation now.`);
   if (s.st === 'done') refuse('nw_taken', `${s.by === who.uid ? 'You have' : (s.nm || 'Another mentor') + ' has'} already welcomed this nation.`);
-  if (nwOfNation(v, { f, born }) && v.sw && v.by === who.uid) refuse('nw_swap', 'This nation asked for another mentor.');
+  if (nwOfNation(v, { f, born }) && v.sw && !v.left && v.by === who.uid) refuse('nw_swap', 'This nation asked for another mentor.');
   const again = nwOfNation(v, { f, born }) && !!v.sw;
   if (!again && now - born > NW_SPAN + HOUR) refuse('nw_old', 'That nation is no longer new.');
   /* one box for an account, ever: bx stays on the record whoever welcomes it next (had) */

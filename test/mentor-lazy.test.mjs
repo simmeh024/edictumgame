@@ -179,11 +179,11 @@ test('Newcomers, from the file: the list, the letter and its box, and one\u2019s
   let h = D.M.deskView(); assert.match(h, /Reading the list/); assert.deepEqual(D.calls.find(c => c[0] === 'nw'), ['nw', false]);
   const row = (uid, o = {}) => ({ uid, name: uid, reg: 'mer', pop: 1, f: now - 6e4, t: now, on: now, st: '', ...o });
   D.NWM.desk = { reg: 'mer', left: 7, mine: [{ uid: 'm1', name: 'Mineland', reg: 'mer', f: now - 5 * 864e5, at: now - 5 * 864e5, save: now, on: now, rp: now, sn: 0, bx: 'b', o1: 1, o2: 0 }, { uid: 'm2', name: 'Quietland', reg: 'sea', f: 1, at: 1, save: 2, on: 0, rp: 0, sn: 5, bx: '' }],
-    rows: [row('Free<b>'), row('Held', { st: 'hold', by: 'x', nm: 'Otherland', until: now + 9e5 }), row('Done', { st: 'done', by: 'x', nm: 'Otherland', at: now, wrote: true }), row('Later', { reg: 'sea', from: now + 3 * 6e4 - 500 }), row('Swap', { reg: 'sea', st: 'other', by: 'me' })] };
+    rows: [row('Free<b>'), row('Held', { st: 'hold', by: 'x', nm: 'Otherland', until: now + 9e5 }), row('Done', { st: 'done', by: 'x', nm: 'Otherland', at: now, wrote: true }), row('Later', { reg: 'sea', from: now + 3 * 6e4 - 500 }), row('Swap', { reg: 'sea', st: 'other', by: 'me' }), row('Left', { reg: 'sea', st: 'other', left: true, by: 'me' })] };
   h = D.M.deskView();
   assert.match(h, /data-v="new" aria-selected="true">Newcomers <span class="rgn-tab-n">1</); assert.match(h, /Free&lt;b&gt;/); assert.ok(!h.includes('Free<b>'));
   assert.match(h, /data-nwm="hold" data-id="Free&lt;b&gt;">Write a welcome/); assert.match(h, /Otherland is writing to it/); assert.match(h, /sea’s own mentor goes first\. Yours in 3 min\./);
-  assert.match(h, /Asks for another mentor/); assert.ok(!/data-nwm="hold" data-id="Swap"/.test(h), 'not by the mentor they had'); assert.match(h, /Already welcomed \(1\)/);
+  assert.match(h, /Asks for another mentor/); assert.ok(!/data-nwm="hold" data-id="Swap"/.test(h), 'not by the mentor they had'); assert.match(h, /Its mentor has stopped/); assert.match(h, /data-nwm="hold" data-id="Left"/, 'one who has the role again may'); assert.match(h, /Already welcomed \(1\)/);
   assert.match(h, /Mineland[\s\S]*Wrote back[\s\S]*Came back another day[\s\S]*Half the box opened/); assert.match(h, /Quietland[\s\S]*Read your letter[\s\S]*Gone quiet/);
   /* taken: what it has done, one's own saved welcome with its name in it, and the line for it alone */
   D.MTR.stats = { wl: 'Hello {name}!\n\nI am here to help.' }; D.nwp('hold', { id: 'Free' }); assert.deepEqual(D.calls.at(-2), ['nwhold', { op: 'nwHold', uid: 'Free' }]);

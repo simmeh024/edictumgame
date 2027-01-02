@@ -42,7 +42,7 @@ import { onceAdmin, onceStatus } from './once.js';
 import { recruitHeld, recruitRule, recruitNoteClear, rcEventSet, recruitInfo } from './recruit.js';
 import { m1000LineClear, dblSet, DBL_DOC } from './m1000.js';
 import { councilAdmin, WAC_ADMIN_OPS } from './council.js';
-import { mentorAdmin, MT_ADMIN_OPS } from './mentors.js';
+import { mentorAdmin, mtLeftDesk, MT_ADMIN_OPS } from './mentors.js';
 import { surveyAdmin } from './survey.js';
 import { roleplayAdmin, RP_REG } from './roleplay.js';
 import { ADMIN_ONLINE_MS, onlineHistory, onlineRange } from './online-log.js';
@@ -602,6 +602,8 @@ export const AMB_ACTIONS = ['support_reply'];
 /* How long a ban lasts, in days; 0 is until an admin lifts it (functions/bans.js explains how one is lifted). */
 export const BAN_DAYS = [1, 3, 7, 30, 90, 0];
 const banUntil = b => +b.get('until') || 0;
+/* the nations they welcomed go back on the Mentor Desk's list (functions/mentors.js); the role is gone whether that works or not */
+const leftDesk = (db, uid) => mtLeftDesk(db, uid).catch(e => console.warn('admin: freeing the newcomers failed:', e.message));
 /* an admin appoints a moderator, or stands one down: the custom claim mod (the player's game sees it at the next load) and
    staff/<uid> {t, m: true}, which shows the other players the green Mod pill at once. A moderator is no longer an
    ambassador (setAmb): the moderator's powers hold the ambassador's */
@@ -619,6 +621,7 @@ async function setMod(db, actor, data) {
   else if (claims.admin !== true) await db.doc('staff/' + uid).delete();
   if (!on) await Promise.all([db.doc('deskStaff/' + uid).delete(), db.doc('deskView/' + uid).delete()]);
   if (wasAmb) await db.doc('ambassadors/' + uid).delete();
+  if (!on) await leftDesk(db, uid);
   const nation = await db.doc('nations/' + uid).get();
   await db.collection('adminAudit').doc().set({ actor, action: on ? 'mod_appointed' : 'mod_removed', target: uid, ...(nation.exists ? { name: text(nation.get('name'), 80) } : {}),
     reason: on ? 'Appointed as moderator' : 'No longer a moderator', outcome: 'completed', at: FieldValue.serverTimestamp() });
@@ -655,7 +658,7 @@ async function setAmb(db, actor, data) {
   if (on) claims.amb = true; else delete claims.amb;
   await getAuth().setCustomUserClaims(uid, claims);
   if (on) await db.doc('ambassadors/' + uid).set({ t: Date.now() });
-  else await db.doc('ambassadors/' + uid).delete();
+  else { await db.doc('ambassadors/' + uid).delete(); await leftDesk(db, uid); }
   const nation = await db.doc('nations/' + uid).get();
   await db.collection('adminAudit').doc().set({ actor, action: on ? 'amb_appointed' : 'amb_removed', target: uid, ...(nation.exists ? { name: text(nation.get('name'), 80) } : {}),
     reason: on ? 'Appointed as ambassador' : 'No longer an ambassador', outcome: 'completed', at: FieldValue.serverTimestamp() });
