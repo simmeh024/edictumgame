@@ -5,7 +5,8 @@
    stays on the nation as it is founded. The ticket waits on the server, so a page closed halfway, or another device, goes on
    from there: mod/<uid>.rp says that one waits (S.rpw, read at the start: 0440, modRemoved in 0490).
    In the region, achievements, museum and passport pay half their land credits (rpLc, 0090). The staff's warnings open a
-   window of their own until they are read. CSS prefix rpm. */
+   window of their own until they are read. A new player founds there from the founding page, with the same promise (rpmJoin).
+   CSS prefix rpm. */
 const RPM={st:null,at:0,busy:false,err:'',tick:false,nm:'',to:'',tk:null,res:false,rerr:'',again:0};
 const RPM_KEY='edictum.rpm',RPM_BAR='edictum.rpm.bar',RPM_TTL=15*6e4,RPM_BAR_TO=RPS_OPEN+28*864e5;
 const rpmFlag=v=>{try{if(v===undefined)return Number(sessionStorage.getItem(RPM_KEY))||0;if(v)sessionStorage.setItem(RPM_KEY,String(v));else sessionStorage.removeItem(RPM_KEY);}catch(e){}return 0;};
@@ -25,8 +26,8 @@ function rpmHonours(n,reg){const x={...n,reg};let v=0;try{v=achRankCredits(x)+ac
 function rpmAct(R,vis,visHint){
   const n=S.nation,into=R.id===RP_RID,home=rpmHome();
   if(!into&&home&&R.id!==home&&!regDisabled(home))return `<p class="hint">From ${esc(REG.the)} you can move back to your original region, ${esc(regName(home))}.</p>${vis?`<div class="row">${vis}</div>${visHint}`:''}`;
-  return `<p class="hint">${into?`${esc(R.name)} has a move of its own. ${esc(n.name)} starts again there, and keeps its achievements, museum and passport stamps.`:`You can move back at any time. ${esc(n.name)} then starts again.`}</p>
-    <div class="row"><button type="button" class="btn" data-act="rpm-open" data-id="${R.id}">${into?'Move here…':'Move back here…'}</button>${vis}</div>${visHint}`;
+  return `<p class="hint">${into?`${esc(R.name)} has a move of its own. ${esc(n.name)} starts again there, and keeps its achievements, museum and passport stamps.`:home?`You can move back at any time. ${esc(n.name)} then starts again.`:`You can move to another region at any time. ${esc(n.name)} then starts again.`}</p>
+    <div class="row"><button type="button" class="btn" data-act="rpm-open" data-id="${R.id}">${into||!home?'Move here…':'Move back here…'}</button>${vis}</div>${visHint}`;
 }
 
 /* ── the window ── */
@@ -35,11 +36,11 @@ const RPM_GOES=['Your people (back to 5 million), cities, buildings, land, provi
 const RPM_STAYS=['Your achievements and the rank they gave you','Your museum with its artefacts, and your passport stamps','Everything you have unlocked in Customise','Your name, flag and look, which you can change as you move','Shop purchases, the Club, Par Pari, letters and settings'];
 function rpmForm(){
   const n=S.nation,R=REG_BY_ID[RPM.to];if(!n||!R)return '';
-  const into=R.id===RP_RID,st=RPM.st||{},dis=RPM.busy?' disabled':'',nm=esc(R.name),held=into?cquHeld():[];
+  const into=R.id===RP_RID,back=!into&&!!rpmHome(),st=RPM.st||{},dis=RPM.busy?' disabled':'',nm=esc(R.name),held=into?cquHeld():[];
   const stop=into&&st.ban?`<p>A moderator has closed ${nm} to you${st.ban.why?`: “${esc(st.ban.why)}”`:'.'}</p>`
     :into&&st.wait>0?`<p>You left ${nm} less than 14 days ago. You can move in again in ${esc(fmtWait(st.wait))}.</p>`
     :held.length?`<p>${esc(n.name)} cannot move now.</p><ul>${held.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'';
-  const head=`<div class="dwb-in"><p class="eyebrow">${into?'A region for roleplay':'The way back'}</p><h2 id="rpm-h" tabindex="-1">${into?`Move to ${nm}?`:`Move back to ${nm}?`}</h2>`;
+  const head=`<div class="dwb-in"><p class="eyebrow">${into?'A region for roleplay':back?'The way back':'Another region'}</p><h2 id="rpm-h" tabindex="-1">${back?`Move back to ${nm}?`:`Move to ${nm}?`}</h2>`;
   if(stop)return head+stop+`<div class="row"><button type="button" class="btn" data-act="rpm-close">Close</button></div></div>`;
   const full=rpmHonours(n,'meridian'),half=rpmHonours(n,RP_RID),li=L=>L.map(t=>`<li>${t}</li>`).join('');
   return head+`<p class="dwb-lede">${esc(n.name)} starts again there as a new nation.</p>
@@ -107,7 +108,7 @@ async function rpmResume(){
 }
 function rpmNote(){
   const tk=RPM.tk,into=REG.id===RP_RID,nm=esc(tk.nm||'Your nation');
-  return `<div class="info rpm-note" role="status"><p><b>${tk.by==='staff'?`A moderator moved ${nm} out of ${esc(regName(RP_RID))}.`:into?`${nm} is moving to ${esc(REG.name)}.`:`${nm} is moving back to ${esc(REG.name)}.`}</b>${tk.by==='staff'&&tk.why?` “${esc(tk.why)}”`:''}</p>
+  return `<div class="info rpm-note" role="status"><p><b>${tk.by==='staff'?`A moderator moved ${nm} out of ${esc(regName(RP_RID))}.`:into||tk.first?`${nm} is moving to ${esc(REG.name)}.`:`${nm} is moving back to ${esc(REG.name)}.`}</b>${tk.by==='staff'&&tk.why?` “${esc(tk.why)}”`:''}</p>
     <p>Answer the founding questions and found it here. Your achievements, museum, passport stamps, everything you unlocked and your nation’s look are packed and come along, also if you choose another name or flag.</p></div>`;
 }
 foundView=(f=>function(){
@@ -118,15 +119,31 @@ foundView=(f=>function(){
   return h.replace(/<p class="found-back">[\s\S]*?<\/p>/,'').replace('<div class="found-intro">',()=>rpmNote()+'<div class="found-intro">');
 })(foundView);
 /* the region is settled, and it has room: a move in is let in to a full region, as any move is */
-foundRegionBox=(f=>function(){return RPM.tk?'':f.apply(this,arguments);})(foundRegionBox);
+foundRegionBox=(f=>function(){return RPM.tk?'':f.apply(this,arguments)+(rpmJoins(REG.id)?rpmJoinHTML():'');})(foundRegionBox);
 regFull=(f=>function(id){return RPM.tk&&id===REG.id?false:f.apply(this,arguments);})(regFull);
 /* what the founding page draws at random for a newcomer (flag, motto, capital left as offered) stays as the nation had it */
 hmAutoFlag=(f=>function(){return RPM.tk?undefined:f.apply(this,arguments);})(hmAutoFlag);
 hmAutoFacts=(f=>function(){return RPM.tk?undefined:f.apply(this,arguments);})(hmAutoFacts);
-/* nobody founds in the roleplay region without a ticket: once it is open it is not on the
-   founding page's list (before that it says there that it is coming) */
-regionsForFounding=(f=>function(){return f.apply(this,arguments).filter(R=>R.id!==RP_RID||RPM.tk||regDisabled(RP_RID));})(regionsForFounding);
-wrFoundCarry=(f=>function(n,now){const r=f.apply(this,arguments);if(RPM.tk)rpmCarry(n,now);return r;})(wrFoundCarry);
+/* ── a new player founds there from the founding page, once the region is open (the owner, 2 January 2027) ──
+   The page says what the region is and asks for the promise, in the quick card and in the charter; the nation carries it to
+   the server (n.rp.k 'new'), which refuses one without it. The tick stays over the reload into the region (this tab only). */
+const RPM_JOIN='edictum.rpm.join',RPM_TICK='Tick the promise first.';
+function rpmJoin(v){try{if(v===undefined)return RPM.join===true||sessionStorage.getItem(RPM_JOIN)==='1';RPM.join=!!v;if(v)sessionStorage.setItem(RPM_JOIN,'1');else sessionStorage.removeItem(RPM_JOIN);}catch(e){}return RPM.join===true;}
+const rpmJoins=id=>id===RP_RID&&!S.nation&&!RPM.tk&&S.mode!=='local'&&!OBS&&!PV&&!regDisabled(RP_RID);
+function rpmJoinHTML(){
+  return `<div class="rpm-join"><p><b>${esc(regName(RP_RID))} is a region for roleplay only.</b> Everybody there joins in with the roleplay. A moderator can warn a player who does not, move them out, or close the region to them. Achievements, museum and passport pay half their land credits there.</p>
+    <label class="rps-promise"><input type="checkbox" id="rpm-join"${rpmJoin()?' checked':''}> <span>I promise to join in with fair roleplay. I know that I am free to move to another region at any time, and that my nation is then reset.</span></label></div>`;
+}
+function rpmJoinAsk(){S.foundErr=RPM_TICK;render();const el=document.getElementById('rpm-join');if(el)try{el.scrollIntoView({block:'center'});el.focus({preventScroll:true});}catch(e){}}
+document.addEventListener('change',e=>{if(e.target.id!=='rpm-join')return;rpmJoin(e.target.checked);if(S.foundErr===RPM_TICK){S.foundErr='';for(const p of document.querySelectorAll('.err'))if(p.textContent===RPM_TICK)p.textContent='';}});
+hmQuickCard=(f=>function(){
+  const h=f.apply(this,arguments);if(typeof h!=='string'||!rpmJoins(hmSel()))return h;
+  let i=h.indexOf('<p class="err" role="alert">');if(i<0)i=h.indexOf('<button class="btn big hm-go-q"');return i<0?h:h.slice(0,i)+rpmJoinHTML()+h.slice(i);
+})(hmQuickCard);
+/* asked before the page loads again in the region; the charter asks on its own page */
+hmReady=(f=>function(act){if(act==='quick'&&rpmJoins(hmSel())&&!rpmJoin()){rpmJoinAsk();return false;}return f.apply(this,arguments);})(hmReady);
+hmLabChip=(f=>function(id){return id===RP_RID?' <span class="chip hi">Roleplay</span>':f.apply(this,arguments);})(hmLabChip);
+wrFoundCarry=(f=>function(n,now){const r=f.apply(this,arguments);if(RPM.tk)rpmCarry(n,now);else if(rpmJoins(REG.id)){n.rp={k:'new',t:now};rpmJoin(false);}return r;})(wrFoundCarry);
 /* what stays, on the nation as it is founded (found, before its first commit) */
 function rpmCarry(n,now){
   const tk=RPM.tk,c=tk.c&&typeof tk.c==='object'?tk.c:{},bare=landEarned(n);
@@ -144,12 +161,17 @@ function rpmCarry(n,now){
 /* whether a ticket waits is known once the account's records are in (S.rpw: connect, 0440; modRemoved, 0490), or from the
    page this one came from (rpmFlag) */
 setInterval(()=>{if(!S.nation&&S.mode==='world'&&!RPM.tk&&(S.rpw||rpmFlag())&&Date.now()>=RPM.again)rpmResume();},500);
-/* nobody founds in the roleplay region without a ticket, but a player of that region who starts over there (the server
-   refuses it too: rpGate) */
+/* founding there takes the promise, and a player the region is closed to, or who left it less than 14 days ago, is told so
+   before the nation is made (the server has the last word: rpGate). No answer in eight seconds is no reason to wait */
 found=(f=>function(){
-  if(REG.id!==RP_RID||RPM.tk||S.mode!=='world'||RPM.may)return f.apply(this,arguments);
-  const go=()=>f.apply(this,arguments);rpmAsk(true).then(st=>{if(S.nation)return;if(st&&st.in&&!st.ban){RPM.may=true;go();return;}
-    S.foundErr=st?`Found your nation in another region first. From there you can move to ${REG.name} on the World page.`:'The region could not be asked just now. Try again in a moment.';render();});
+  if(!rpmJoins(REG.id)||S.mode!=='world'||RPM.may)return f.apply(this,arguments);
+  if(!rpmJoin()){HM.wait='';rpmJoinAsk();return;}
+  if(RPM.asked)return;RPM.asked=true;hmEngage();if(!HM.wait)HM.wait='quick';S.foundErr='';render();
+  const go=()=>f.apply(this,arguments);
+  Promise.race([rpmAsk(true),new Promise(ok=>setTimeout(ok,8000))]).then(st=>{
+    RPM.asked=false;HM.wait='';if(S.nation)return;
+    const no=!st?'':st.ban?`A moderator has closed ${REG.name} to you. Choose another region.`:!st.in&&st.wait>0?`You left ${REG.name} less than 14 days ago. Choose another region, or come back in ${fmtWait(st.wait)}.`:'';
+    if(no){S.foundErr=no;render();return;}RPM.may=true;go();});
 })(found);
 
 /* ── the staff's word: a window until it is read ── */
@@ -191,6 +213,6 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 });
 /* in How to play, under The known world (0140), from the day the region is open */
 function rpmHelp(){return regDisabled(RP_RID)?'':`<p><b>The roleplay region.</b> ${esc(regName(RP_RID))} is a region for roleplay only. It is connected to the world like any other region, and its moderators see to it that everybody joins in with the roleplay.</p>
-  <p>You move there on <a href="#world">the World page</a>. Your nation starts again, and keeps its achievements, museum, passport stamps and everything you unlocked. Achievements, museum and passport pay half their land credits there. You can move back to your original region at any time: your nation is then reset again, and you can move in again after 14 days.</p>
+  <p>New players can found their nation there. If you already have a nation, you move there on <a href="#world">the World page</a>. Your nation starts again, and keeps its achievements, museum, passport stamps and everything you unlocked. Achievements, museum and passport pay half their land credits there. You can move back to your original region at any time: your nation is then reset again, and you can move in again after 14 days.</p>
   <p>A moderator can warn a player who does not join in, move them out, or close the region to them.</p>`;}
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.rpm=()=>({RPM,ACH_BY_ID,COL_BY_ID,landEarned});}catch(e){}

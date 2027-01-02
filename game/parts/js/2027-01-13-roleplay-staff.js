@@ -7,8 +7,8 @@
    (2027-01-12-roleplay-admin.js). CSS prefix rpp. */
 const RPP={d:null,busy:false,err:'',tab:'',act:null,why:'',werr:'',doing:false,q:''};
 const RPP_DO={warn:{b:'Warn',h:nm=>`Warn ${nm}`,t:()=>'The player reads your words in a window of their own, at their next look at the game. The warning stays on this page.',go:'Send the warning',ok:nm=>`${nm} has been warned.`},
-  out:{b:'Move out',h:nm=>`Move ${nm} out of the region`,t:r=>`The nation is reset and starts again in ${r.home?regName(r.home):'its original region'}. It keeps its achievements, museum and passport stamps. The player can move in again after 14 days. An admin can restore the old nation for 8 days, under Recently dissolved.`,go:'Move out',ok:nm=>`${nm} has been moved out.`},
-  ban:{b:'Ban',h:nm=>`Ban ${nm} from the region`,t:r=>`${r.in?`The nation is reset and starts again in ${r.home?regName(r.home):'its original region'}, and the player`:'The player'} cannot move in again until the ban is lifted here. They keep playing in every other region.`,go:'Ban from the region',ok:nm=>`The region is closed to ${nm}.`}};
+  out:{b:'Move out',h:nm=>`Move ${nm} out of the region`,t:r=>`The nation is reset and starts again in ${r.home?regName(r.home):'another region'}. It keeps its achievements, museum and passport stamps. The player can move in again after 14 days. An admin can restore the old nation for 8 days, under Recently dissolved.`,go:'Move out',ok:nm=>`${nm} has been moved out.`},
+  ban:{b:'Ban',h:nm=>`Ban ${nm} from the region`,t:r=>`${r.in?`The nation is reset and starts again in ${r.home?regName(r.home):'another region'}, and the player`:'The player'} cannot move in again until the ban is lifted here. They keep playing in every other region.`,go:'Ban from the region',ok:nm=>`The region is closed to ${nm}.`}};
 async function rppLoad(){
   if(RPP.busy)return;RPP.busy=true;RPP.err='';if(S.view==='admin-roleplay')render();
   try{RPP.d=await adminRequest({op:'rpList'});}catch(e){RPP.err=(e&&e.message)||'The region’s players could not be fetched.';}

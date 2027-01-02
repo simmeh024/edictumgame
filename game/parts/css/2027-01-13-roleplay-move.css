@@ -7,6 +7,10 @@
 .rpm-two .rpm-stay{border-color:#8a6aa6}
 .rpm-note{margin:18px 0 0}
 .rpm-half{margin:0 0 18px}
+.rpm-join{margin:14px 0;padding:12px 14px;border:1px solid #8a6aa6;border-radius:6px;font-size:14px;line-height:1.45}
+.fr-box+.rpm-join{margin:0 0 30px}
+.rpm-join p{margin:0 0 10px}
+.rpm-join .rps-promise{margin:0}
 .rpm-d .field{margin:14px 0 6px}
 .rpm-d .field+.err{margin:0}
 .rpm-d .row{margin-top:14px}

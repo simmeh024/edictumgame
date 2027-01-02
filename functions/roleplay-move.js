@@ -10,9 +10,15 @@
 //      nation with it. The save that founds it names the ticket (n.rp.k) and uses it up (rpGate, in functions/civic.js
 //      settleSave). Until then the ticket waits, for as long as it takes.
 //
-// rpTicket/{uid} {k, t, to, from, nm, by, why, z, na, used}   k its name, by 'staff' when a moderator moved the player out,
+// A new player founds there without a move, once the region is open (the owner, 2 January 2027): the founding page asks for
+// the same promise, and the nation says so (n.rp.k RP_NEW). Not while the region is closed to them, or within 14 days of
+// leaving it.
+//
+// rpTicket/{uid} {k, t, to, from, first, nm, by, why, z, na, used}   k its name, first when the nation was founded in the region
+//                and has no region to go back to, by 'staff' when a moderator moved the player out,
 //                z the carry as packed JSON, na the founding time the account's records go by, used when it founded a nation
-// rpMember/{uid} {in, home, at, left, n, w, ws, ban}   in: lives in the region; home: the region it came from; left: when it
+// rpMember/{uid} {in, home, at, f, left, n, w, ws, ban}   in: lives in the region; home: the region it came from, none for a
+//                nation founded in the region; at: when it last moved; f: when it was founded in the region; left: when it
 //                last left; w: the staff's warnings [{t, by, x}] and ws up to when the player has read them;
 //                ban {t, by, why}: may not come back. Server only, both (firestore.rules); deleted with the account.
 // mod/{uid}.rp   the ticket's name: the sign for the player's own browsers, on any device, that a ticket waits
@@ -38,7 +44,7 @@ export const RP_MOVE_OPS = ['rpState', 'rpMove', 'rpTicket', 'rpSeen'];
 export const isRpMoveOp = op => RP_MOVE_OPS.includes(op);
 /* how long after leaving a player waits before moving in again; the most warnings kept; a used ticket still founds the
    same nation for this long (a founding whose save had to be tried again) */
-export const RP_WAIT = 14 * DAY, RP_WARNS = 20, RP_AGAIN = 10 * 60000;
+export const RP_NEW = 'new', RP_WAIT = 14 * DAY, RP_WARNS = 20, RP_AGAIN = 10 * 60000;
 /* the most a nation founded on a ticket may start with: it is a new nation (the game founds one with 5 million people; its first
    save can come later than its founding) */
 export const RP_FRESH = { pop: 12, cities: 2 };
@@ -136,7 +142,7 @@ async function leave(db, uid, o, now) {
     const na = acct.exists && acct.get('nationGeneration') === born && acct.get('nationAt') ? acct.get('nationAt') : born;
     const [gid, gdoc] = goneRecord(uid, snaps.slice(0, PARTS.length), 'rp', now);
     tx.set(db.doc('gone/' + gid), gdoc);
-    tx.set(R.T, { k, t: now, to, from, nm, na, z: deflateNation(JSON.stringify(rpCarry(n))), ...(o.staff ? { by: 'staff', why: line(o.why, 300) } : {}) });
+    tx.set(R.T, { k, t: now, to, from, ...(from === RP_REG && !M.home ? { first: true } : {}), nm, na, z: deflateNation(JSON.stringify(rpCarry(n))), ...(o.staff ? { by: 'staff', why: line(o.why, 300) } : {}) });
     tx.set(R.M, { ...M, in: false, home: to === RP_REG ? from : M.home || to, nm, ...(from === RP_REG ? { left: now } : {}), ...(o.ban ? { ban: { t: now, by: o.staff, why: line(o.why, 300) } } : {}) });
     /* as a removed nation: every browser of this player drops its copy, and finds the ticket (rp) */
     tx.set(R.mod, { hidden: false, t: now, by: o.staff || uid, ...(mod.exists ? mod.data() : {}), removed: now, rp: k });
@@ -176,13 +182,13 @@ export async function rpMover(db, who, d, now = Date.now()) {
   if (d.op !== 'rpTicket') throw new HttpsError('invalid-argument', 'Unknown roleplay step.');
   if (!on) return { ok: true, tk: null };
   const carry = parse(nationText({ z: T.get('z') })) || { d: {}, c: {} };
-  return { ok: true, tk: { k: T.get('k'), t: num(T.get('t')), to: T.get('to'), from: T.get('from'), nm: T.get('nm'), by: T.get('by') || '', why: T.get('why') || '', d: carry.d, c: carry.c } };
+  return { ok: true, tk: { k: T.get('k'), t: num(T.get('t')), to: M.ban && T.get('to') === RP_REG ? T.get('from') : T.get('to'), from: T.get('from'), ...(T.get('first') ? { first: true } : {}), nm: T.get('nm'), by: T.get('by') || '', why: T.get('why') || '', d: carry.d, c: carry.c } };
 }
 
 /* ── step 2: the save that founds the nation (functions/civic.js settleSave) ──
    Called for a record that is new or changes its region, before anything is written. It refuses a border crossed any
    other way, and returns null, or {free: true when a ticket founds it, note(tx): what to write with the save}. */
-export async function rpGate(tx, db, { uid, saved, from, to, n, pop, now }) {
+export async function rpGate(tx, db, { uid, saved, from, to, n, pop, now, admin = false }) {
   if (saved) {
     if (from !== to && (from === RP_REG || to === RP_REG)) refuse('rp_move', 'The roleplay region has a move of its own, on the World page.');
     return null;
@@ -191,12 +197,18 @@ export async function rpGate(tx, db, { uid, saved, from, to, n, pop, now }) {
   const k = isObj(n.rp) && typeof n.rp.k === 'string' ? n.rp.k : '', open = live(T, now), mine = open && k === T.get('k');
   if (open && !T.get('used') && !mine) refuse('rp_ticket', 'Your nation’s move is not finished yet. Load the page again to finish it.');
   if (mine && (pop > RP_FRESH.pop || (Array.isArray(n.cities) ? n.cities.length : 0) > RP_FRESH.cities)) refuse('rp_fresh', 'A nation that moves into or out of the roleplay region starts again.');
-  if (to === RP_REG && (M.ban || !(mine ? T.get('to') === RP_REG : M.in === true))) refuse('rp_found', 'Found your nation in another region first: from there you can move into the roleplay region.');
-  if (!mine && !M.in) return null;
   const going = to === RP_REG;
+  if (going && M.ban) refuse('rp_banned', 'A moderator has closed the roleplay region to you. Found your nation in another region.');
+  if (going && mine && T.get('to') !== RP_REG) refuse('rp_found', 'This nation moves out of the roleplay region. Found it in another region.');
+  /* a first nation there, or one brought along into another account of the same player: it says the promise was given */
+  const fresh = going && !mine && !M.in;
+  if (fresh && !admin && waitOf(M, now) > 0) refuse('rp_wait', 'You left the roleplay region less than 14 days ago. Found your nation in another region.');
+  if (fresh && k !== RP_NEW && !/^rp[0-9a-z]/.test(k)) refuse('rp_promise', 'Tick the promise first.');
+  if (!mine && !M.in && !fresh) return null;
   return { free: mine, na: mine ? num(T.get('na')) : 0, note(tx) {
     if (mine) tx.set(R.T, { used: now }, { merge: true });
-    if (mine || !going) tx.set(R.M, { in: going, at: now, ...(mine && going ? { n: num(M.n) + 1 } : {}), ...(!mine ? { left: now } : {}) }, { merge: true });
+    if (fresh) tx.set(R.M, { in: true, f: now }, { merge: true });
+    else if (mine || !going) tx.set(R.M, { in: going, at: now, ...(mine && going ? { n: num(M.n) + 1 } : {}), ...(!mine ? { left: now } : {}) }, { merge: true });
     if (mod.exists && mod.get('rp')) { const { removed, rp, ...rest } = mod.data(); if (rest.hidden) tx.set(R.mod, rest); else tx.delete(R.mod); }
   } };
 }
@@ -223,7 +235,7 @@ export async function rpList(db, now = Date.now()) {
   const M = new Map(mem.docs.map(s => [s.id, s.data()])), S = new Map(sums.docs.map(s => [s.id, s]));
   const ids = [...new Set([...S.keys(), ...[...M].filter(([, v]) => v.ban).map(([u]) => u)])];
   return { ok: true, at: now, rows: ids.map(uid => { const s = S.get(uid), m = M.get(uid) || {};
-    return { uid, nm: line(s ? s.get('name') : m.nm, 80), in: !!s, pop: s ? num(s.get('pop')) : 0, t: s ? num(s.get('t')) : 0, at: num(m.at), home: line(m.home, 40),
+    return { uid, nm: line(s ? s.get('name') : m.nm, 80), in: !!s, pop: s ? num(s.get('pop')) : 0, t: s ? num(s.get('t')) : 0, at: Math.max(num(m.at), num(m.f)), home: line(m.home, 40),
       w: (Array.isArray(m.w) ? m.w : []).map(x => ({ t: num(x.t), x: line(x.x, 300), r: num(x.t) <= num(m.ws) })), ban: m.ban ? { t: num(m.ban.t), why: line(m.ban.why, 300) } : null }; }) };
 }
 const WORD = { warn: ['A moderator has a word about roleplay', 'Open the game to read it.'], out: ['Your nation was moved out of the roleplay region', 'Open the game to found it again in your original region.'],
@@ -244,6 +256,6 @@ export async function rpAct(db, actor, d, role, now = Date.now()) {
   else if (here) await leave(db, uid, { staff: actor, why, ban: a === 'ban', to: M.home || d.to || 'meridian' }, now);
   else await R.M.set({ ban: { t: now, by: actor, why } }, { merge: true });
   await db.collection('adminAudit').add({ actor, action: 'rp_' + a, target: uid, name: nm, reason: why || 'Opened the roleplay region to this player again', outcome: 'completed', at: FieldValue.serverTimestamp() });
-  if (WORD[a]) await pushTo(db, uid, { title: WORD[a][0], body: WORD[a][1], tag: 'rp', url: '/' }, { ttl: 3 * 86400 }).catch(e => console.warn('rp push', uid, String(e && e.message).slice(0, 200)));
+  if (WORD[a]) await pushTo(db, uid, { title: WORD[a][0], body: a === 'out' && !M.home ? 'Open the game to found it again in another region.' : WORD[a][1], tag: 'rp', url: '/' }, { ttl: 3 * 86400 }).catch(e => console.warn('rp push', uid, String(e && e.message).slice(0, 200)));
   return { ok: true };
 }

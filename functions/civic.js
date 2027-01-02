@@ -302,7 +302,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   if (regionClosed(control, p.reg) && !who.admin) refuse('region_disabled', regionMessage(control));
   /* the border of the roleplay region (functions/roleplay-move.js): a nation crosses it only by the region's own move, which
      founds it anew. Read only for a record that is new or changes its region */
-  const rpx = !inFr() && (!e.saved.exists || (e.n && e.n.reg !== p.reg)) ? await rpGate(tx, db, { uid: who.uid, saved: e.saved.exists, from: e.n && e.n.reg, to: p.reg, n, pop: p.pop, now: Date.now() }) : null;
+  const rpx = !inFr() && (!e.saved.exists || (e.n && e.n.reg !== p.reg)) ? await rpGate(tx, db, { uid: who.uid, saved: e.saved.exists, from: e.n && e.n.reg, to: p.reg, n, pop: p.pop, now: Date.now(), admin: who.admin === true }) : null;
   /* The room the region has (functions/efo.js, the Frontier Orchestrator). Read only when the record is new, so an
      ordinary save reads nothing more than it did; read here, inside this transaction, so the check and the count that
      follows it are one atomic step with the create and two players racing for the last place cannot both have it.

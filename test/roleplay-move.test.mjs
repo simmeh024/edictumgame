@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { rpMover, rpGate, rpWhole, rpCarry, rpWhy, rpList, rpAct, rpRestored, rpLanded, isRpMoveOp, RP_MOVE_OPS, RP_WAIT, RP_KEEP, RP_LOOK, RP_WARNS, RP_AGAIN } from '../functions/roleplay-move.js';
+import { nwMoved } from '../functions/newcomers.js';
+import { rpMover, rpGate, rpWhole, rpCarry, rpWhy, rpList, rpAct, rpRestored, rpLanded, isRpMoveOp, RP_MOVE_OPS, RP_WAIT, RP_KEEP, RP_LOOK, RP_WARNS, RP_AGAIN, RP_NEW } from '../functions/roleplay-move.js';
 import { GONE_HOW, goneRecord } from '../functions/gone.js';
 import { RP_REG } from '../functions/roleplay.js';
 import { AMB_CONSOLE_OPS, MOD_CONSOLE_OPS, CONSOLE_READS } from '../functions/admin.js';
@@ -95,12 +96,30 @@ test('the save that founds the nation uses the ticket up', async () => {
 test('no other way in or out', async () => {
   const gate = (o, db = fakeDb(open)) => rpGate({ getAll: db.getAll }, db, { uid: 'p1', saved: true, from: 'borealis', to: RP_REG, n: {}, pop: 5, now: NOW, ...o });
   await no(gate({}), 'rp_move'); await no(gate({ from: RP_REG, to: 'borealis' }), 'rp_move'); assert.equal(await gate({ to: 'aurelia' }), null);
-  await no(gate({ saved: false, from: undefined }), 'rp_found'); await no(gate({ saved: false, n: { rp: { k: 'made-up' } } }), 'rp_found'); assert.equal(await gate({ saved: false, to: 'aurelia' }), null);
+  await no(gate({ saved: false, from: undefined }), 'rp_promise'); await no(gate({ saved: false, n: { rp: { k: 'made-up' } } }), 'rp_promise'); assert.equal(await gate({ saved: false, to: 'aurelia' }), null);
   /* starting over inside the region: for who lives there, unless it is closed to them */
-  assert.equal((await gate({ saved: false }, inside())).free, false); await no(gate({ saved: false }, inside({ 'rpMember/p1': { in: true, ban: { t: 1 } } })), 'rp_found');
+  assert.equal((await gate({ saved: false }, inside())).free, false); await no(gate({ saved: false }, inside({ 'rpMember/p1': { in: true, ban: { t: 1 } } })), 'rp_banned');
   /* a player moved out cannot use that ticket to come back in */
   const db = inside(); await rpAct(db, 'staff1', { a: 'out', uid: 'p1abcd', why: 'never plays along' }, 'admin', NOW).catch(() => {});
   const T = { k: 'k1', t: 1, to: 'borealis', from: RP_REG }; await no(gate({ saved: false, n: { rp: { k: 'k1' } } }, fakeDb({ ...open, 'rpTicket/p1': T })), 'rp_found');
+});
+
+/* the owner, 2 January 2027: once the region is open, new players can join it as they sign up */
+test('a new player founds there with the promise, and is a newcomer like any other', async () => {
+  const db = fakeDb(open), gate = (o, d = db) => rpGate({ getAll: d.getAll }, d, { uid: 'n1', saved: false, from: undefined, to: RP_REG, n: { rp: { k: RP_NEW } }, pop: 5, now: NOW, ...o });
+  const g = await gate(); assert.equal(g.free, false, 'a full region stays full for a founding'); assert.equal(g.na, 0);
+  g.note({ set: (r, v, o) => db.D.set(r.path, { ...(o && o.merge ? db.D.get(r.path) : {}), ...v }), delete: () => {} });
+  assert.deepEqual(db.D.get('rpMember/n1'), { in: true, f: NOW }, 'it lives there, and no move is on record, so the mentors welcome it'); assert.equal(nwMoved(undefined, NOW), false); assert.ok(nwMoved(NOW, NOW - 5));
+  /* brought along into another account of the same player, its ticket's name on it */
+  assert.ok(await gate({ uid: 'n2', n: { rp: { k: 'rpabc-p1' } }, pop: 812 }));
+  const left = { 'rpMember/n1': { in: false, home: 'borealis', left: NOW - 3 * DAY } };
+  await no(gate({}, fakeDb({ ...open, ...left })), 'rp_wait'); assert.ok(await gate({ admin: true }, fakeDb({ ...open, ...left }))); assert.ok(await gate({ now: NOW + 12 * DAY }, fakeDb({ ...open, ...left })));
+  await no(gate({}, fakeDb({ ...open, 'rpMember/n1': { ban: { t: 1, why: 'no' } } })), 'rp_banned');
+});
+test('a nation founded there has no region to go back to: it moves to the one its player picks', async () => {
+  const m = nation({ reg: RP_REG }), db = fakeDb({ ...m, ...open, 'rpMember/p1': { in: true, f: NOW - 20 * DAY } });
+  const r = await rpMover(db, { uid: 'p1' }, { op: 'rpMove', to: 'aurelia', rev: 12 }, NOW); assert.equal(r.to, 'aurelia');
+  const k = (await rpMover(db, { uid: 'p1' }, { op: 'rpTicket' }, NOW)).tk; assert.equal(k.first, true); assert.equal(k.to, 'aurelia'); assert.equal(db.D.get('rpMember/p1').home, 'aurelia', 'which is its original region from then on');
 });
 
 const U = 'player1', staffed = (o = {}) => { const m = nation({ reg: RP_REG }), D = {}; for (const [k, v] of Object.entries(m)) D[k.replace('p1', U)] = v; D['summaries/' + U].reg = RP_REG; return fakeDb({ ...D, ...open, ['rpMember/' + U]: { in: true, home: 'borealis', at: NOW - DAY }, ...o }); };
@@ -149,7 +168,7 @@ test('the Orchestrator never opens the region, and never sends newcomers there',
 const land = read('game/parts/js/2027-01-13-roleplay-land.js'), move = read('game/parts/js/2027-01-13-roleplay-move.js'), staff = read('game/parts/js/2027-01-13-roleplay-staff.js');
 test('achievements, museum and passport pay half in the region, and in full elsewhere', () => {
   const H = [], U = [], c = { S: { nation: null }, OBS: null, REG_BY_ID: { borealis: {} }, UNLOCKS: { a: { src: 'bld' }, c: { src: 'club' }, f: { src: 'free' }, s: { src: 'packx' } }, UNLOCK_SOURCES: U, NORM_HOOKS: H, num0: v => Number.isFinite(v) ? v : 0, fmt0: String, shopIs: id => id === 's',
-    achRankCredits: n => n.r, achTierCredits: n => n.t, dsCredits: () => 9, digCredits: () => 11, ppCredits: () => 10, hrLand: k => k + ' land credits' };
+    achRankCredits: n => n.r, achTierCredits: n => n.t, dsCredits: () => 9, digCredits: () => 11, ppCredits: () => 10, hrLand: k => k + ' land credits', found: () => {} };
   c.czU = id => c.UNLOCKS[id] || null; vm.createContext(c); vm.runInContext(land + ';this.sum=n=>[achRankCredits(n),achTierCredits(n),dsCredits(n),digCredits(n),ppCredits(n)];', c);
   assert.deepEqual([...c.sum({ reg: 'borealis', r: 1320, t: 3750 })], [1320, 3750, 9, 11, 10]); assert.deepEqual([...c.sum({ reg: RP_REG, r: 1320, t: 3750 })], [660, 1875, 4, 5, 5]);
   assert.equal(c.hrLand(15), '15 land credits'); c.S.nation = { reg: RP_REG }; assert.equal(c.hrLand(15), '7.5 land credits'); assert.equal(c.hrLand(2), '1 land credit');
@@ -171,10 +190,10 @@ function part(over = {}) {
   const c = { S: { mode: 'world', nation: { name: 'Playeria', reg: 'borealis', ach: {} }, view: 'nation', uid: 'p1' }, OBS: null, PV: null, REG: { id: 'borealis', name: 'Borealis', the: 'Borealis' }, REG_BY_ID: { borealis: { id: 'borealis', name: 'Borealis' }, aurelia: { id: 'aurelia', name: 'Aurelia' }, [RP_REG]: { id: RP_REG, name: 'The Crownlands [RP]', the: 'The Crownlands [RP]' } },
     RP_RID: RP_REG, RPS_OPEN: Date.UTC(2027, 1, 1), RPS_CROWN: '', rpsAsk: noop, rpsT: () => 5, regDisabled: () => false, regName: id => c.REG_BY_ID[id].name, mtrCall: async d => { c.asked.push(d); return { ok: true }; }, asked: [], myId: () => 'p1', num0: v => Number.isFinite(v) ? v : 0, esc: String, fmt0: String, fmtWait: () => '3 days', fmtDate: () => '5 Feb 2027', clone: structuredClone, nameFold: s => String(s).toLowerCase().trim(),
     cquHeld: () => [], achRankCredits: n => n.reg === RP_REG ? 50 : 100, achTierCredits: () => 0, dsCredits: () => 0, digCredits: () => 0, ppCredits: () => 0, landEarned: n => 17 + (n.m100 ? 5 : 0) + c.achRankCredits(n) * (n.ach && n.ach.a ? 1 : 0) - (n.mvl || 0), unlocksOf: n => new Set(n.fresh || []), rpuOk: id => id !== 'paid',
-    newDraft: () => ({ name: 'Idea', answers: [1] }), REGIONS: [], HELP_EXT: [], VIEWS_EXT: V, nationView: () => '<p>page</p>', foundView: () => '<div class="found"><p class="found-back">x</p><div class="found-intro"></div></div>', window: {}, foundRegionBox: () => 'box', hmAutoFlag() { c.S.draft.flag = { l: 'random' }; }, hmAutoFacts() { c.S.draft.motto = 'random'; }, regFull: () => true, regionsForFounding: () => Object.values(c.REG_BY_ID), wrFoundCarry: noop, found() { c.founded = (c.founded || 0) + 1; }, myFall: () => null, toast: noop, render: noop,
+    newDraft: () => ({ name: 'Idea', answers: [1] }), REGIONS: [], HELP_EXT: [], VIEWS_EXT: V, nationView: () => '<p>page</p>', foundView: () => '<div class="found"><p class="found-back">x</p><div class="found-intro"></div></div>', window: {}, foundRegionBox: () => 'box', hmQuickCard: () => '<form><button class="btn big hm-go-q">Quick Found</button></form>', hmSel: () => c.REG.id, hmReady: () => true, hmLabChip: () => '', hmEngage: noop, HM: { wait: '' }, hmAutoFlag() { c.S.draft.flag = { l: 'random' }; }, hmAutoFacts() { c.S.draft.motto = 'random'; }, regFull: () => true, regionsForFounding: () => Object.values(c.REG_BY_ID), wrFoundCarry: noop, found() { c.founded = (c.founded || 0) + 1; }, myFall: () => null, toast: noop, render: noop,
     sessionStorage: { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = v; }, removeItem(k) { delete this.m[k]; } }, localStorage: { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = v; }, removeItem(k) { delete this.m[k]; } }, location: { reload() { c.reloads = (c.reloads || 0) + 1; } }, document: { addEventListener: noop, getElementById: () => null, querySelector: () => null, createElement: el, body: { appendChild: noop } }, setTimeout: noop, setInterval: noop, structuredClone, Date: class extends Date { static now() { return NOW; } }, ...over };
   c.Date.UTC = Date.UTC; vm.createContext(c);
-  vm.runInContext(move + ';this.X={RPM,rpmAct,rpmForm,rpmDraft,rpmTarget,rpmCarry,rpmNote,rpmResume,rpmWarn,rpmBarHTML,rpmBarOn,rpmHelp,foundView,foundRegionBox,regFull,regionsForFounding,nationView,found,hmAutoFlag,hmAutoFacts};', c); return c;
+  vm.runInContext(move + ';this.X={RPM,rpmAct,rpmForm,rpmDraft,rpmTarget,rpmCarry,rpmNote,rpmResume,rpmWarn,rpmBarHTML,rpmBarOn,rpmHelp,foundView,foundRegionBox,regFull,regionsForFounding,nationView,found,hmQuickCard,hmReady,hmLabChip,wrFoundCarry,rpmJoin,rpmJoinHTML,hmAutoFlag,hmAutoFacts};', c); return c;
 }
 const tk = o => ({ k: 'k1', to: RP_REG, from: 'borealis', nm: 'Playeria', by: '', why: '', d: { name: 'Playeria', flag: { l: 'x' }, capital: 'Old Town' }, c: { ach: { a: 1 }, m100: 1, cz: { u: ['bld1', 'paid', 'have'] } }, ...o });
 test('the founding page takes the nation’s look, and the new nation all that stays', async () => {
@@ -190,19 +209,28 @@ test('the founding page takes the nation’s look, and the new nation all that s
   /* the region closed meanwhile: back to the one it came from */
   const d = part({ regDisabled: id => id === RP_REG }); assert.equal(d.X.rpmTarget(tk()), 'borealis'); assert.equal(d.X.rpmTarget(tk({ to: RP_REG, from: RP_REG })) === RP_REG, true);
 });
-test('nobody founds in the region without a ticket, but one who lives there', async () => {
+test('a new player founds there once it is open, with the promise', async () => {
   const at = { S: { mode: 'world', nation: null }, REG: { id: RP_REG, name: 'The Crownlands [RP]' } };
-  const c = part({ ...at, mtrCall: async () => ({ ok: true, in: false }) }); assert.ok(!c.X.regionsForFounding().some(R => R.id === RP_REG)); assert.ok(part({ ...at, regDisabled: id => id === RP_REG }).X.regionsForFounding().some(R => R.id === RP_REG), 'listed as coming soon until it opens'); c.X.found(); await new Promise(r => setImmediate(r)); assert.ok(!c.founded); assert.match(c.S.foundErr, /another region first/);
-  const d = part({ ...at, mtrCall: async () => ({ ok: true, in: true }) }); d.X.found(); await new Promise(r => setImmediate(r)); assert.equal(d.founded, 1);
+  const tick = () => new Promise(r => setImmediate(r)), box = c => c.X.foundRegionBox();
+  const c = part({ ...at, mtrCall: async () => ({ ok: true, in: false }) }); assert.ok(c.X.regionsForFounding().some(R => R.id === RP_REG), 'on the list'); assert.match(box(c), /^box<div class="rpm-join">.*region for roleplay only.*I promise/s); assert.match(c.X.hmQuickCard(), /rpm-join[\s\S]*hm-go-q/); assert.match(c.X.hmLabChip(RP_REG), /Roleplay/);
+  c.X.found(); await tick(); assert.ok(!c.founded); assert.equal(c.S.foundErr, 'Tick the promise first.'); assert.equal(c.X.hmReady('quick'), false); assert.equal(c.X.hmReady('custom'), true, 'the charter asks by itself');
+  c.X.rpmJoin(true); assert.equal(c.X.hmReady('quick'), true); c.X.found(); await tick(); assert.equal(c.founded, 1); const n = {}; c.X.wrFoundCarry(n, NOW); assert.deepEqual(JSON.parse(JSON.stringify(n.rp)), { k: 'new', t: NOW }); assert.equal(c.X.rpmJoin(), false, 'asked again another time');
+  /* closed to them, or left it lately: told so before the nation is made; no answer is no obstacle, for the server has the last word */
+  for (const [st, re, n2] of [[{ ok: true, ban: { why: 'x' } }, /closed The Crownlands \[RP\] to you/, 0], [{ ok: true, in: false, wait: 5 }, /less than 14 days ago/, 0], [{ ok: true, in: true, wait: 5 }, /^$/, 1], [null, /^$/, 1]]) {
+    const d = part({ ...at, S: { mode: 'world', nation: null }, mtrCall: async () => { if (!st) throw new Error('offline'); return st; } }); d.X.rpmJoin(true); d.X.found(); await tick(); assert.equal(d.founded || 0, n2, JSON.stringify(st)); assert.match(d.S.foundErr || '', re); }
+  const shut = part({ ...at, regDisabled: id => id === RP_REG }); assert.equal(box(shut), 'box', 'nothing of it before the region opens'); assert.match(read('game/parts/js/0470-front-page.js'), /R\.id!=='storiedrealms'&&!regDisabled/, 'nobody is put there without choosing it');
   const e = part({ S: { mode: 'world', nation: null } }); e.X.found(); assert.equal(e.founded, 1, 'everywhere else as ever');
 });
 test('every text a player reads has its French and Spanish', () => {
-  const un = new Set(), add = h => { for (const t of String(h).split(/<[^>]+>/)) { const x = t.replace(/\s+/g, ' ').trim(); if (x && !/^(Edictum|Playeria|Borealis|5 Feb 2027|The Crownlands \[RP\]|Stop that|“Stop that”|w|m|a|p|x|page|box)$/.test(x)) un.add(x); } };
+  const un = new Set(), add = h => { for (const t of String(h).split(/<[^>]+>/)) { const x = t.replace(/\s+/g, ' ').trim(); if (x && !/^(Edictum|Playeria|Borealis|Aurelia|5 Feb 2027|The Crownlands \[RP\]|Stop that|“Stop that”|w|m|a|p|x|page|box)$/.test(x)) un.add(x); } };
   const into = part(), back = part({ REG: { id: RP_REG, name: 'The Crownlands [RP]', the: 'The Crownlands [RP]' } }), rp = into.REG_BY_ID[RP_REG];
   add(into.X.rpmAct(rp, '', '')); into.X.RPM.to = RP_REG; add(into.X.rpmForm()); into.X.RPM.busy = true; add(into.X.rpmForm()); into.X.RPM.busy = false;
   for (const st of [{ ban: { why: 'Stop that' } }, { ban: { why: '' } }, { wait: 5 }]) { into.X.RPM.st = st; add(into.X.rpmForm()); } into.X.RPM.st = null; into.cquHeld = () => ['Playeria']; add(into.X.rpmForm()); add(into.X.rpmBarHTML()); assert.equal(into.X.rpmBarOn(), true); add(into.X.rpmHelp()); assert.equal(part({ regDisabled: () => true }).X.rpmHelp(), '', 'not in the guide before it is open');
   add(back.X.rpmAct(back.REG_BY_ID.borealis, '', '')); back.X.RPM.st = { home: 'borealis', w: [{ t: 1, x: 'Stop that' }] }; add(back.X.rpmAct(back.REG_BY_ID.aurelia, '', '')); back.X.RPM.to = 'borealis'; add(back.X.rpmForm()); back.X.rpmWarn(); add(back.shown.innerHTML); add(back.VIEWS_EXT.museum());
   for (const t of [tk(), tk({ by: 'staff', why: 'Stop that' })]) { back.X.RPM.tk = t; add(back.X.rpmNote()); into.X.RPM.tk = t; add(into.X.rpmNote()); }
+  const own = part({ REG: { id: RP_REG, name: 'The Crownlands [RP]', the: 'The Crownlands [RP]' } }); add(own.X.rpmAct(own.REG_BY_ID.aurelia, '', '')); own.X.RPM.to = 'aurelia'; add(own.X.rpmForm()); assert.match(own.X.rpmForm(), /Move to Aurelia\?/); add(own.X.rpmJoinHTML()); add(own.X.hmLabChip(RP_REG)); own.X.RPM.tk = tk({ first: true }); own.REG = { id: 'aurelia', name: 'Aurelia' }; assert.match(own.X.rpmNote(), /is moving to/);
+  for (const t of ['A moderator has closed The Crownlands [RP] to you. Choose another region.', 'You left The Crownlands [RP] less than 14 days ago. Choose another region, or come back in 3 days.']) un.add(t);
+  for (const m of read('functions/roleplay-move.js').matchAll(/refuse\('rp_(?:banned|wait|found|promise)', '([^']+)'\)/g)) un.add(m[1]);
   const wait = part({ S: { mode: 'world', nation: null, rpw: 'k' } }); add(wait.X.foundView()); wait.X.RPM.rerr = 'Your nation’s papers could not be fetched just now.'; add(wait.X.foundView());
   for (const m of move.matchAll(/RPM\.err='([^']+)'/g)) un.add(m[1]); for (const m of move.matchAll(/new Error\('([^']+)'\)/g)) un.add(m[1]);
   assert.ok(un.size > 45, String(un.size));

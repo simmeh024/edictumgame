@@ -15,6 +15,8 @@ digCredits=(f=>function(n){return rpLc(n,f.apply(this,arguments));})(digCredits)
 ppCredits=(f=>function(n){return rpLc(n,f.apply(this,arguments));})(ppCredits);
 /* and the honours pages say what is paid there: a Prismatic achievement's 15 is 7.5 */
 hrLand=(f=>function(k){if(!rpIn(S.nation)||OBS)return f.apply(this,arguments);const v=k/2;return `${Number.isInteger(v)?fmt0(v):v} land ${v===1?'credit':'credits'}`;})(hrLand);
+/* a founding there waits for the page that asks for the promise (found in 2027-01-13-roleplay-move.js, which comes after start-up) */
+found=(f=>function(){if(REG.id===RP_RID&&S.mode==='world'&&!S.nation&&typeof rpmJoins!=='function'){setTimeout(()=>found(),300);return;}return f.apply(this,arguments);})(found);
 /* a piece that may be kept by name: one of the game's own, not one that is paid for (the shop, the Club), which its
    owner has for as long as it is theirs */
 function rpuOk(id){const u=czU(id);return !!u&&u.src!=='free'&&u.src!=='club'&&u.src!=='ppclub'&&!shopIs(id);}

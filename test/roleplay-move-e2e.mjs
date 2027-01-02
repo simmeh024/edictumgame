@@ -1,6 +1,6 @@
 // Moving into and out of the roleplay region, The Crownlands [RP] (docs/roleplay-region.md), the whole way: the window on the
 // World page, the founding in the other region with what stays, half the land credits there, a warning read, the way back, a
-// moderator moving a player out while they play, a ban from the region and its end, and no founding there from outside. What the
+// moderator moving a player out while they play, a ban from the region and its end, and a new player who founds there. What the
 // server refuses is in test/roleplay-move.test.mjs too. RPM_SHOTS=<folder> keeps pictures.
 import path from 'node:path';
 import { FS_HOST, PROJECT, player, open, ready, found, localNation, until, check, finish, text, sleep, setClaims, clearEmulators } from './lib.mjs';
@@ -106,7 +106,20 @@ await A.evaluate(() => document.querySelector('[data-act="rpp-unban"]').click())
 check('every step is in the audit log', (await list('adminAudit')).map(d => d.fields.action.stringValue).filter(a => /^rp_/.test(a)).sort().join() === 'rp_ban,rp_out,rp_unban,rp_warn');
 const no = await ask(M, { op: 'rpAct', a: 'ban', uid: uidA, why: 'A moderator and an admin' }); check('a moderator cannot do it to an admin', /cannot do that to an admin/.test(no && no.err || ''), JSON.stringify(no));
 
-/* ── a newcomer does not found there ── */
-const N = await player('newcomer'); await open(N); await N.evaluate(rp => localStorage.setItem('statehood.region', rp), RP); await N.reload(); await ready(N); await N.evaluate(() => { G.S.foundFull = true; G.render(); }); await N.waitForSelector('#d-name'); await N.fill('#d-name', 'Strayland'); await N.evaluate(() => document.getElementById('found-btn').click());
-check('a newcomer is told to found elsewhere first', await until(async () => /another region first/.test(await N.evaluate(() => document.body.innerText)), 30000) && await N.evaluate(() => !G.S.nation));
+/* ── a new player joins there as they sign up (the owner, 2 January 2027) ── */
+const N = await player('newcomer'), card = () => text(N, '.hm-qf'); const uidN = await open(N);
+await N.waitForSelector('#found-btn'); await until(async () => !!(await N.$('[data-act="hm-browse"][data-v="card"]')), 20000); await N.evaluate(() => document.querySelector('[data-act="hm-browse"][data-v="card"]').click());
+const row = `.hm-br-b[data-id="${RP}"]`; check('the region is on the list of the front page, for roleplay', await until(async () => /Roleplay/.test(await text(N, row)), 20000) && !(await N.$(row + '[aria-disabled="true"]')), await text(N, row));
+check('and nobody is put there without choosing it', !/Crownlands/.test(await text(N, '.hm-qf-reg')) && !(await N.$('.rpm-join')), await text(N, '.hm-qf-reg'));
+await N.evaluate(r => document.querySelector(r).click(), row); check('chosen, the card says what the region is, and what it pays', await until(async () => /region for roleplay only.*half their land credits/s.test(await text(N, '.hm-qf .rpm-join')), 15000), await card());
+await N.fill('#d-name', 'Newcrown'); await N.evaluate(() => document.getElementById('found-btn').click()); check('no founding there without the promise', await until(async () => /Tick the promise first/.test(await card()), 10000) && await N.evaluate(() => !G.S.nation && document.activeElement?.id === 'rpm-join'), await card()); await shot(N, 'newcomer-card');
+await N.setViewportSize({ width: 390, height: 844 }); check('the card fits a phone', await N.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)); await N.evaluate(() => document.querySelector('.rpm-join').scrollIntoView({ block: 'center' })); await shot(N, 'newcomer-phone'); await N.setViewportSize({ width: 1280, height: 800 });
+await N.check('#rpm-join'); check('ticked, the complaint goes', await until(async () => !/Tick the promise first/.test(await card()), 5000)); await N.evaluate(() => document.getElementById('found-btn').click());
+check('with it the nation is founded there', await until(async () => await N.evaluate(rp => !!window.G && G.S.nation?.reg === rp, RP).catch(() => false), 90000) && await saved(N)); const nd = await doc('nations/' + uidN), nm = await doc('rpMember/' + uidN);
+check('the server has it, living there and never moved', nd?.reg.stringValue === RP && nm?.in.booleanValue === true && !!nm.f && !nm.at, JSON.stringify(nm));
+const R = await ask(A, { op: 'rpList' }); check('the moderators see it, with no region it came from', R.rows?.some(r => r.uid === uidN && r.in && r.home === '' && r.at > 0), JSON.stringify(R.rows?.find(r => r.uid === uidN)));
+await openWin(N, 'meridian'); check('and it may move to a region its player picks', /Move to Meridian/.test(await text(N, '#rpm-h')) && /Another region/.test(await text(N, '#rpm-d')), await text(N, '#rpm-d')); await N.evaluate(() => document.querySelector('#rpm-d [data-act="rpm-close"]').click());
+/* the charter asks for the same */
+const Q = await player('charter'); await open(Q); await Q.evaluate(rp => localStorage.setItem('statehood.region', rp), RP); await Q.reload(); await ready(Q); await Q.evaluate(() => { G.S.foundFull = true; G.render(); }); await Q.waitForSelector('#rpm-join'); await shot(Q, 'newcomer-charter'); await Q.fill('#d-name', 'Strayland'); await Q.evaluate(() => document.getElementById('found-btn').click());
+check('so does the charter', await until(async () => /Tick the promise first/.test(await Q.evaluate(() => document.body.innerText)), 30000) && await Q.evaluate(() => !G.S.nation));
 await finish();

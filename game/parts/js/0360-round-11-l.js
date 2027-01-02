@@ -2943,7 +2943,6 @@ const FR_UI={};
 "Move there…":"Y déménager…",
 "Not now":"Pas maintenant",
 "The roleplay region.":"La région de jeu de rôle.",
-"You move there on":"Vous y déménagez sur",
 "the World page":"la page Monde",
 ". Your nation starts again, and keeps its achievements, museum, passport stamps and everything you unlocked. Achievements, museum and passport pay half their land credits there. You can move back to your original region at any time: your nation is then reset again, and you can move in again after 14 days.":". Votre nation recommence, et garde ses succès, son musée, les tampons de son passeport et tout ce que vous avez débloqué. Les succès, le musée et le passeport y rapportent la moitié de leurs crédits de terre. Vous pouvez revenir dans votre région d’origine à tout moment : votre nation est alors de nouveau réinitialisée, et vous pourrez y déménager encore après 14 jours.",
 "A moderator can warn a player who does not join in, move them out, or close the region to them.":"Un modérateur peut avertir un joueur qui ne participe pas, le faire sortir ou lui fermer la région.",
@@ -2952,9 +2951,20 @@ const FR_UI={};
 "Your nation already lives there.":"Votre nation y vit déjà.",
 "Found and save a nation first.":"Fondez et enregistrez d’abord une nation.",
 "A nation that moves into or out of the roleplay region starts again.":"Une nation qui entre dans la région de jeu de rôle ou en sort repart de zéro.",
-"Found your nation in another region first: from there you can move into the roleplay region.":"Fondez d’abord votre nation dans une autre région : de là, vous pourrez rejoindre la région de jeu de rôle.",
+"New players can found their nation there. If you already have a nation, you move there on":"Les nouveaux joueurs peuvent y fonder leur nation. Si vous avez déjà une nation, vous y déménagez sur",
+"Everybody there joins in with the roleplay. A moderator can warn a player who does not, move them out, or close the region to them. Achievements, museum and passport pay half their land credits there.":"Tout le monde y participe au jeu de rôle. Un modérateur peut avertir un joueur qui ne participe pas, le faire sortir ou lui fermer la région. Les succès, le musée et le passeport y rapportent la moitié de leurs crédits de terre.",
+"I promise to join in with fair roleplay. I know that I am free to move to another region at any time, and that my nation is then reset.":"Je promets de participer loyalement au jeu de rôle. Je sais que je suis libre de déménager dans une autre région à tout moment, et que ma nation est alors réinitialisée.",
+"Another region":"Une autre région",
+"Roleplay":"Jeu de rôle",
+"A moderator has closed the roleplay region to you. Found your nation in another region.":"Un modérateur vous a fermé la région de jeu de rôle. Fondez votre nation dans une autre région.",
+"You left the roleplay region less than 14 days ago. Found your nation in another region.":"Vous avez quitté la région de jeu de rôle il y a moins de 14 jours. Fondez votre nation dans une autre région.",
+"This nation moves out of the roleplay region. Found it in another region.":"Cette nation quitte la région de jeu de rôle. Fondez-la dans une autre région.",
 
 },p:[
+["{x} is a region for roleplay only.","{x} est une région réservée au jeu de rôle."],
+["A moderator has closed {x} to you. Choose another region.","Un modérateur vous a fermé {x}. Choisissez une autre région."],
+["You left {x} less than 14 days ago. Choose another region, or come back in {x}.","Vous avez quitté {x} il y a moins de 14 jours. Choisissez une autre région, ou revenez dans {x}."],
+["You can move to another region at any time. {x} then starts again.","Vous pouvez déménager dans une autre région à tout moment. {x} recommence alors."],
 
 
 ["From {x} you can move back to your original region, {x}.","Depuis {x}, vous pouvez revenir dans votre région d’origine, {x}."],
@@ -2973,7 +2983,6 @@ const FR_UI={};
 ["A moderator moved {x} out of {x}.","Un modérateur a fait sortir {x} de {x}."],
 ["{x} is moving to {x}.","{x} déménage à {x}."],
 ["{x} is moving back to {x}.","{x} revient à {x}."],
-["Found your nation in another region first. From there you can move to {x} on the World page.","Fondez d’abord votre nation dans une autre région. De là, vous pourrez déménager à {x} sur la page Monde."],
 ["{x} is open","{x} est ouverte"],
 ["In {x}, achievements, museum and passport pay half their land credits.","À {x}, les succès, le musée et le passeport rapportent la moitié de leurs crédits de terre."],
 ["{x} is a region for roleplay only. It is connected to the world like any other region, and its moderators see to it that everybody joins in with the roleplay.","{x} est une région réservée au jeu de rôle. Elle est reliée au monde comme toute autre région, et ses modérateurs veillent à ce que chacun participe au jeu de rôle."],

@@ -47,17 +47,22 @@ unless it is added there.** Unlocks that came from something reset (a building, 
    save uses the ticket up (`rpGate`). Until then it waits, however long: a closed page or another device goes on from there.
 
 The server refuses every other way across the border: an ordinary move (`rp_move`), a founding while a ticket waits (`rp_ticket`),
-a grown nation on a ticket (`rp_fresh`), and a founding in the region by somebody who does not live there (`rp_found`). A new
-player founds elsewhere first. Somebody who lives there may start over there.
+a grown nation on a ticket (`rp_fresh`), and a founding in the region without the promise (`rp_promise`), within 14 days of
+leaving it (`rp_wait`) or by a player it is closed to (`rp_banned`). Somebody who lives there may start over there.
 
 - **Going in** needs the promise, 14 days since last leaving (`RP_WAIT`), no region ban, and no war, casus belli or divisions
   away, like any move. A full region lets a move in.
 - **Going back** is never refused and goes to the original region; to another only while that one is closed.
+- **New players** found their first nation there from the front page or the charter, once the region is open (the owner, 2 January
+  2027). The page says what the region is and asks for the promise (`rpmJoin`); the nation says it was given (`n.rp.k` `new`).
+  Nobody is put there without choosing it. A full region takes no founding. Such a nation has no original region: it may move to
+  any open one, and a moderator moves it to Meridian Reach. `rpMember.f` is its founding; with no `at`, the mentors welcome it
+  as any newcomer (docs/newcomers.md).
 - **Gifts:** some gift marks pay land credits for as long as they stand. What they would pay a second time is taken off as
   `n.mvl`.
 - **Restoring** the old nation from Recently dissolved uses up the ticket (`rpRestored`).
 
-Records, server only, deleted with the account: `rpMember/{uid}` `{in, home, at, left, n, w, ws, ban}` and `rpTicket/{uid}`.
+Records, server only, deleted with the account: `rpMember/{uid}` `{in, home, at, f, left, n, w, ws, ban}` and `rpTicket/{uid}`.
 
 Only an admin opens the region, in Region control: the Frontier Orchestrator (`functions/efo.js`) leaves it out, so it never
 opens the region by itself and never sends newcomers there, and it cannot be the region new visitors start in.
