@@ -3,8 +3,10 @@
    2027: what it is, and a button that opens the rules and the sign-up. Signing up takes a tick at the promise to join in
    with fair roleplay. The list is the server's (civic ops rpMine, rpJoin, rpLeave, functions/roleplay.js); this browser
    remembers its own player's answer and asks again twice a day at most, so a sign-up on another device shows here too.
-   It moves nobody: the move itself is not built yet. CSS prefix rps. */
+   It moves nobody: the move itself is not built yet. Since 2 January 2027 (the owner's word) the bar tops the World page and
+   the Great Map as well (RPS_VIEWS). CSS prefix rps. */
 const RPS_REG='storiedrealms',RPS_OPEN=Date.UTC(2027,1,1),RPS_KEY='edictum.rps',RPS_TTL=12*36e5;
+const RPS_VIEWS=['nation','world','greatmap'];
 const RPS={busy:'',err:'',tick:false,ask:0,me:null};
 function rpsOn(now=Date.now()){return now<RPS_OPEN&&S.mode==='world'&&!!S.nation&&!OBS&&!PV&&!!REG_BY_ID[RPS_REG];}
 /* what this browser knows: {u: whose, t: signed up at (0 not), at: asked at}; another player's answer is not ours */
@@ -15,7 +17,7 @@ const rpsT=()=>num0((rpsKept()||{}).t);
 function rpsAsk(force){
   const k=rpsKept(),now=Date.now();if(!force&&(k&&now-num0(k.at)<RPS_TTL||now-RPS.ask<6e5))return;
   RPS.ask=now;const was=rpsT(),u=myId();
-  mtrCall({op:'rpMine'}).then(r=>{if(!r||u!==myId()||RPS.busy)return;rpsKeep(r.t);if(rpsT()!==was){rpsPaint();if(S.view==='nation')quietRender();}},()=>{});
+  mtrCall({op:'rpMine'}).then(r=>{if(!r||u!==myId()||RPS.busy)return;rpsKeep(r.t);if(rpsT()!==was){rpsPaint();if(RPS_VIEWS.includes(S.view))quietRender();}},()=>{});
 }
 const RPS_CROWN='<svg class="rps-i" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M4 9l6 6 6-9 6 9 6-6-2.5 13h-19z"/><path d="M6.5 24.5h19v2.5h-19z"/></svg>';
 function rpsBar(){
@@ -68,7 +70,7 @@ async function rpsSend(op){
   RPS.busy=op;RPS.err='';rpsPaint();let r=null;
   try{r=await mtrCall(op==='rpJoin'?{op,promise:true}:{op});}catch(e){RPS.err=(e&&e.message)||'That did not work. Try again in a moment.';}
   RPS.busy='';if(r){rpsKeep(r.t);RPS.tick=false;toast(r.t?`You have signed up for ${regName(RPS_REG)}.`:'Your sign-up is taken back.');}
-  rpsPaint(r?'#rps-h':'');if(r&&S.view==='nation')render();
+  rpsPaint(r?'#rps-h':'');if(r&&RPS_VIEWS.includes(S.view))render();
 }
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act^="rps-"]');if(!el)return;const a=el.dataset.act;
   if(a==='rps-open'){if(rpsOn())rpsOpen();}
@@ -76,4 +78,6 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   else if(a==='rps-join')rpsSend('rpJoin');
   else if(a==='rps-leave')rpsSend('rpLeave');
 });
-nationView=(f=>function(){const h=f.apply(this,arguments);if(!rpsOn()||myFall())return h;setTimeout(rpsAsk,0);return rpsBar()+h;})(nationView);
+function rpsTop(h){if(typeof h!=='string'||!rpsOn()||myFall())return h;setTimeout(rpsAsk,0);return rpsBar()+h;}
+nationView=(f=>function(){return rpsTop(f.apply(this,arguments));})(nationView);
+for(const v of ['world','greatmap'])VIEWS_EXT[v]=(f=>function(){return rpsTop(f.apply(this,arguments));})(VIEWS_EXT[v]);

@@ -17,7 +17,7 @@ Server: `functions/roleplay.js` (ops on `civic` and `adminConsole`; no new Cloud
 
 ## What is built
 
-- **The bar** tops every tab of the player's own Nation page, until 1 February 2027 00:00 UTC (`RPS_OPEN`; the server's
+- **The bar** tops every tab of the player's own Nation page, the World page and the Great Map, until 1 February 2027 00:00 UTC (`RPS_OPEN`; the server's
   `RP_OPEN` refuses later sign-ups). Not in the observer's and "View as player" tabs, and not for a fallen nation.
 - **The window** lists the rules and takes the sign-up, with the promise to tick first. A signed-up player sees since when,
   and can take it back. The words of the promise are version `RP_PROMISE`: raise it when they change.
